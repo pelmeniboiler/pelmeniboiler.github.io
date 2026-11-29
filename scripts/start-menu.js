@@ -530,7 +530,10 @@ function setupStartMenu() {
             radios[(radios.findIndex((r) => r.checked) + 1) % radios.length].click();
         },
         l: () => {
-            const items = [...document.querySelectorAll('#language-select-custom .custom-dropdown-item')];
+            // Only the languages this page is in (a post lists them in <meta name="page-langs">):
+            // choosing one it lacks lands back on English, so the key could never get past it.
+            const has = (document.querySelector('meta[name="page-langs"]')?.content || '').split(',').map((s) => s.trim()).filter(Boolean);
+            const items = [...document.querySelectorAll('#language-select-custom .custom-dropdown-item')].filter((i) => !has.length || has.includes(i.dataset.value));
             if (!items.length) return;
             const cur = document.documentElement.lang || 'en';
             items[(items.findIndex((i) => i.dataset.value === cur) + 1) % items.length].click();

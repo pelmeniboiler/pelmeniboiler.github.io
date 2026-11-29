@@ -320,7 +320,6 @@
 body {
     font-family: var(--font-body);
     margin: 0; padding: 0; line-height: 1.5;
-    transition: background-color 0.3s ease, color 0.3s ease;
     padding-bottom: 40px;
     overflow: hidden;
 
@@ -599,7 +598,7 @@ input[type="checkbox"]:checked { background: var(--text-color); }
 input[type="checkbox"]:checked::before { opacity: 1; }
 input[type="radio"]::before {
     content: ""; width: 0.5em; height: 0.5em; border-radius: 50%;
-    background: var(--text-color); transform: scale(0); transition: transform 0.1s ease;
+    background: var(--text-color); transform: scale(0);
 }
 input[type="radio"]:checked::before { transform: scale(1); }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
@@ -615,15 +614,15 @@ label:has(> input:disabled), input:disabled + label { text-decoration: line-thro
 /* Range slider keeps the native track/thumb, tinted to the theme. */
 input[type="range"] { accent-color: var(--text-color); }
 
-/* --- Gallery background: a cross-fading slideshow of the photo-article gallery
+/* --- Gallery background: a slideshow of the photo-article gallery
        behind the whole desktop (toggled in system.settings → Appearance). Two
-       layers so images can cross-fade; sits under every window. --- */
+       layers, swapped at once (no fade); sits under every window. --- */
 #gallery-bg { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg-color); }
 body.gallery-mode #gallery-bg { display: block; }
 #gallery-bg .gallery-layer { position: absolute; inset: 0; opacity: 0;
-    background-size: cover; background-position: center; transition: opacity 1.4s ease; }
-/* E-ink gallery is a single dithered still — no cross-fade, crisp dither dots. */
-body.eink-mode #gallery-bg .gallery-layer { transition: none; image-rendering: pixelated; }
+    background-size: cover; background-position: center; }
+/* E-ink gallery is a single dithered still, crisp dither dots. (No fades anywhere: the slideshow cuts.) */
+body.eink-mode #gallery-bg .gallery-layer { image-rendering: pixelated; }
 /* E-ink must never animate a colour → snap instantly, no fade through the old
    theme's colours (which would otherwise tint the gallery dither on entry). */
 body.eink-mode, body.eink-mode * { transition: none !important; }
@@ -1534,7 +1533,6 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
 
 /* --- REDUCED MOTION: honour the OS "reduce motion" setting --- */
 @media (prefers-reduced-motion: reduce) {
-    body { transition: none; }
     *, *::before, *::after {
         animation-duration: 0.001ms !important;
         transition-duration: 0.001ms !important;
