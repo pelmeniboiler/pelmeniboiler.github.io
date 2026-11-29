@@ -2000,6 +2000,28 @@ try {
             `Sentence test: a line at a time in its passage, Hebrew right to left, kept and downloadable, G-d never written out (${JSON.stringify({ title, first: first.slice(0, 20), here: (here || '').slice(0, 20), count, saved: saved.answers, hebrew, written, name, errs })})`);
     }
 
+    // The theme's cursors, not the browser's: no page's own styles say cursor: pointer (or default, move…)
+    // unless it's the fallback inside var(--cur-…). On the CT125 manual, a button gets the theme's hand.
+    {
+        const plain = [];
+        const walk = async (dir) => {
+            for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+                const f = path.join(dir, e.name);
+                if (e.isDirectory()) { if (!['node_modules', 'data', 'logo', 'fonts'].includes(e.name)) await walk(f); continue; }
+                if (!/\.(html|css)$/.test(e.name)) continue;
+                const s = (await fs.readFile(f, 'utf8')).replace(/var\(--cur-[\w-]+,\s*[\w-]+\)/g, '').replace(/--cur-[\w-]+:[^;]*;/g, '');
+                for (const m of s.matchAll(/cursor:\s*(pointer|default|grab|grabbing|move|text)\b/g)) plain.push(`${path.relative(ROOT, f)}: ${m[0]}`);
+            }
+        };
+        await walk(ROOT);
+        const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/ct125/`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelector('button'));
+        const btn = await p.$eval('button', (b) => getComputedStyle(b).cursor.slice(0, 4));
+        await c.close();
+        ok(!plain.length && btn === 'url(', `Cursors: every page uses the theme's, and CT125's buttons get its hand (${JSON.stringify({ plain: plain.slice(0, 8), btn })})`);
+    }
+
     // Saved window positions come back only on a screen the size they were saved on: arranged on a wide
     // screen, they'd hang off a narrower one, so there the fresh arrangement stands.
     {
