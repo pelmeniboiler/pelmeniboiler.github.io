@@ -48,6 +48,36 @@
         wrap.append(svg, t);
         return wrap;
     }
+    // Flags (two Regional Indicator letters) are drawn in the theme's two colours by scripts/flags.js,
+    // fetched only by a page that has one. Until it's in, a flag waits as a placeholder (its emoji
+    // kept for copying); a country it has no flag for gets our font's glyph, as before.
+    let flags = null;
+    const RI = /^\p{RI}\p{RI}$/u;
+    const ccOf = (seq) => [...seq].map((c) => String.fromCharCode(c.codePointAt(0) - 0x1F1E6 + 97)).join('');
+    function needFlags() {
+        if (flags) return flags;
+        flags = (window.pbFlags ? Promise.resolve() : new Promise((done) => {
+            const sc = document.createElement('script'); sc.src = '/scripts/flags.js'; sc.onload = done; sc.onerror = done; document.head.append(sc);
+        })).then(() => (window.pbFlags ? window.pbFlags.load() : {})).then(() => {
+            document.querySelectorAll('.emoji-flag[data-flag]').forEach((ph) => {
+                const seq = ph.dataset.flag, cc = ccOf(seq);
+                if (window.pbFlags && window.pbFlags.has(cc)) { ph.replaceWith(window.pbFlags.element(cc, seq)); return; }
+                const g = glyphsFor(seq);
+                ph.replaceWith(...(g ? g.map((p) => (typeof p === 'string' ? p : element(p.g, p.text))) : [seq]));
+            });
+        });
+        return flags;
+    }
+    function flagOf(seq) {
+        const cc = ccOf(seq);
+        if (window.pbFlags && window.pbFlags.has(cc)) return window.pbFlags.element(cc, seq);
+        const ph = document.createElement('span');
+        ph.className = 'emoji emoji-flag'; ph.dataset.flag = seq;
+        ph.style.cssText = 'display:inline-block;width:1.333em;height:1em;vertical-align:-0.125em';
+        const t = document.createElement('span'); t.className = 'emoji-t'; t.textContent = seq; ph.append(t);
+        needFlags();
+        return ph;
+    }
     function skipped(node) {
         for (let el = node.parentElement; el; el = el.parentElement) {
             if (SKIP.has(el.tagName) || el.isContentEditable) return true;
@@ -61,6 +91,10 @@
         const frag = document.createDocumentFragment();
         let last = 0;
         for (const m of text.matchAll(RE)) {
+            if (RI.test(m[0])) {
+                if (m.index > last) frag.append(text.slice(last, m.index));
+                frag.append(flagOf(m[0])); last = m.index + m[0].length; continue;
+            }
             const parts = glyphsFor(m[0]);
             if (!parts) continue;
             if (m.index > last) frag.append(text.slice(last, m.index));

@@ -5,6 +5,7 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="preload" href="/styles/fonts/FrankRuhl.woff2" as="font" type="font/woff2" crossorigin>
     <script src="/scripts/theme-loader.js"></script>
+    <script src="/scripts/flags.js"></script>
     <link rel="stylesheet" href="/styles/pelmeni2025.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -236,6 +237,7 @@
                             const A = 0x1F1E6, a = 'A'.charCodeAt(0);
                             const flag = String.fromCodePoint(A + countryCode.charCodeAt(0) - a, A + countryCode.charCodeAt(1) - a);
                             createSymbolItem(gridDiv, flag, countryCode, null);
+                            gridDiv.lastElementChild.querySelector('.glyph').dataset.flag = countryCode.toLowerCase();   // drawn in the theme's colours below
                         });
                     } else {
                         for (let i = block.start; i <= block.end; i++) {
@@ -263,7 +265,11 @@
                 .then((stack) => {
                     render(stack);
                     void mainContainer.offsetHeight;   // lay it out, so the browser asks for the fonts it needs
-                    return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]);
+                    // Flags in the theme's two colours (scripts/flags.js), in place of the fonts' flags.
+                    const flagsIn = window.pbFlags ? pbFlags.load().then(() => {
+                        mainContainer.querySelectorAll('.glyph[data-flag]').forEach((g) => { if (pbFlags.has(g.dataset.flag)) { g.replaceChildren(pbFlags.element(g.dataset.flag, g.textContent)); } });
+                    }) : Promise.resolve();
+                    return Promise.race([Promise.all([document.fonts.ready, flagsIn]), new Promise((r) => setTimeout(r, 8000))]);
                 })
                 .then(() => { mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy'); });
         });
