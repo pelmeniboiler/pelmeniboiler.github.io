@@ -241,6 +241,7 @@ export function emojifyDocument(doc, map) {
         let last = 0;
         const text = node.data;
         for (const m of text.matchAll(EMOJI_RE)) {
+            if (/^\p{RI}\p{RI}$/u.test(m[0])) continue;   // flags: scripts/flags.js draws them in the theme's colours
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             if (m.index > last) frag.append(text.slice(last, m.index));
@@ -325,6 +326,7 @@ export function emojifySource(html, map) {
         let out = '';
         let last = 0;
         for (const m of text.matchAll(EMOJI_RE)) {
+            if (/^\p{RI}\p{RI}$/u.test(m[0])) continue;   // flags: drawn at runtime by scripts/flags.js
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             out += text.slice(last, m.index);

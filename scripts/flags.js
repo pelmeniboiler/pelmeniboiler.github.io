@@ -1,0 +1,58 @@
+// /scripts/flags.js — flags in the theme's two colours (build/flags.mjs made them from flag-icons, MIT).
+//
+// Each flag's darkest colour is drawn in --flag-dark, its lightest in --flag-light, and the ones between
+// as hatching. Which of the theme's text and background is darker plays --flag-dark: in a light theme the
+// darkest flag colour is the text colour; in a dark theme the lightest is. Worked out again whenever the
+// theme changes (its class, its inline palette, or its stylesheet arriving).
+//
+//   pbFlags.load()            → Promise of the flags (fetched once, only by a page that shows one)
+//   pbFlags.has('fr')         → is there a flag for it (after load)
+//   pbFlags.element('fr', t)  → <span class="emoji emoji-flag"> with the flag, and t (the emoji) for copying
+// Used by scripts/emoji.js (flag emoji anywhere) and tools/emojiviewer.html.
+(() => {
+    if (window.pbFlags) return;
+    const NS = 'http://www.w3.org/2000/svg', root = document.documentElement;
+    let map = null, loading = null;
+    const load = () => loading || (loading = fetch('/styles/flags/flags.json')
+        .then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => { map = m; ink(); return m; }));
+
+    // Relative luminance of a CSS colour as the browser computes it.
+    let probe = null;
+    const lum = (css) => {
+        if (!probe) { probe = document.createElement('span'); probe.style.cssText = 'position:absolute;left:-9999px;visibility:hidden'; (document.body || root).append(probe); }
+        probe.style.color = css;
+        const v = (getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+        return v.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+    };
+    function ink() {
+        const textDarker = lum('var(--text-color)') <= lum('var(--win-bg-color, var(--bg-color))');
+        root.style.setProperty('--flag-dark', textDarker ? 'var(--text-color)' : 'var(--win-bg-color, var(--bg-color))');
+        root.style.setProperty('--flag-light', textDarker ? 'var(--win-bg-color, var(--bg-color))' : 'var(--text-color)');
+    }
+    let queued = false;
+    const again = () => { if (queued || !map) return; queued = true; requestAnimationFrame(() => { queued = false; ink(); }); };
+    new MutationObserver(again).observe(root, { attributes: true, attributeFilter: ['class'] });
+    // A palette set inline (Funky, Zikit) or a theme's stylesheet arriving changes the colours too.
+    new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.tagName === 'LINK') n.addEventListener('load', again, { once: true }); again(); })
+        .observe(document.head || root, { childList: true });
+    let lastStyle = root.getAttribute('style');
+    new MutationObserver(() => { const s = root.getAttribute('style'); const strip = (x) => (x || '').replace(/--flag-[a-z]+:[^;]*;?/g, ''); if (strip(s) !== strip(lastStyle)) again(); lastStyle = s; })
+        .observe(root, { attributes: true, attributeFilter: ['style'] });
+
+    function element(cc, text) {
+        const wrap = document.createElement('span');
+        wrap.className = 'emoji emoji-flag';
+        const outer = document.createElementNS(NS, 'svg');
+        outer.setAttribute('aria-hidden', 'true'); outer.setAttribute('focusable', 'false');
+        outer.setAttribute('viewBox', '0 0 640 480');
+        outer.setAttribute('style', 'width:1.333em;height:1em;vertical-align:-0.125em');
+        const flag = new DOMParser().parseFromString(map[cc], 'image/svg+xml').documentElement;
+        flag.setAttribute('width', '640'); flag.setAttribute('height', '480');
+        outer.append(document.importNode(flag, true));
+        const t = document.createElement('span');
+        t.className = 'emoji-t'; t.textContent = text;
+        wrap.append(outer, t);
+        return wrap;
+    }
+    window.pbFlags = { load, has: (cc) => !!(map && map[cc]), element, ink };
+})();

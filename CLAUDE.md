@@ -15,7 +15,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Keyboard shortcuts must do exactly what the settings window does (scripts/start-menu.js clicks the same
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
-- Emoji are monochrome.
+- Emoji are monochrome. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/flags.json,
+  drawn by scripts/flags.js; flag-icons, MIT, licence in styles/flags/LICENSE.txt).
 
 ## Words
 

@@ -2110,6 +2110,33 @@ try {
             `Daylight leaders never touch the earth or cross, all year; ⌂← is one size everywhere (${JSON.stringify({ problems: problems.slice(0, 6), sizes })})`);
     }
 
+    // Flags in the theme's two colours (build/flags.mjs, scripts/flags.js): the emoji viewer draws every
+    // flag that way, a flag emoji anywhere becomes one, and --flag-dark is whichever of the theme's text
+    // and background is darker (the text in a light theme, the background in a dark one).
+    {
+        const res = {};
+        for (const theme of ['light', 'dark']) {
+            const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+            await c.addInitScript((t) => { localStorage.setItem('pelmeniboiler-theme', t); localStorage.setItem('pelmeniboiler-mode', 'lcd'); }, theme);
+            const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+            await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
+            await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.emoji-flag'), null, { timeout: 20000 });
+            const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag svg svg').length }));
+            await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
+            await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱 and Japan 🇯🇵'; document.querySelector('.window .content').append(q); });
+            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag svg svg').length === 2, null, { timeout: 10000 }).catch(() => {});
+            const page = await p.evaluate(() => {
+                const cs = getComputedStyle(document.documentElement), q = document.getElementById('flag-test');
+                const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
+                return { inText: q.querySelectorAll('.emoji-flag svg svg').length, copy: q.textContent.includes('🇮🇱'), dark: rgb('var(--flag-dark)'), text: rgb('var(--text-color)'), bg: rgb('var(--win-bg-color)') };
+            });
+            res[theme] = { ...viewer, ...page, errs }; await c.close();
+        }
+        const L = res.light, D = res.dark;
+        ok(L.flags > 200 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 2 && D.inText === 2 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length,
+            `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme (${JSON.stringify(res)})`);
+    }
+
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
     {
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
