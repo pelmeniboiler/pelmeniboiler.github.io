@@ -29,3 +29,6 @@ __pycache__/
 *.pt
 /runs/
 /cmudict.dict
+
+# Upload bundle for the pelmeni-theme skill (npm run skill -- --zip)
+/.claude/skills/pelmeni-theme/pelmeni-theme.zip

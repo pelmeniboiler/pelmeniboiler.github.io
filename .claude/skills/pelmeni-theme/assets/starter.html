@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tool.name</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,700;1,400&family=Noto+Emoji&display=swap">
+<style>
+/* ← paste the whole of assets/theme.css here */
+
+/* page-specific rules below: theme variables only, no new colours */
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<main class="desktop">
+
+  <section class="window" style="width: 420px">
+    <div class="title-bar">
+      <span class="title"><span class="symbol">🗀</span> tool.name</span>
+      <button class="close-btn" type="button" title="close">&times;</button>
+    </div>
+    <div class="content stack">
+      <h1>❯ Heading ❮</h1>
+      <p>Body text, 14px Frank Ruhl. <a href="#">A link</a> inverts on hover.</p>
+      <div class="row">
+        <button type="button" class="active">on</button>
+        <button type="button">off</button>
+        <button type="button" disabled>none</button>
+      </div>
+      <label><input type="checkbox" checked> checked</label>
+      <label><input type="radio" name="r" checked> one</label>
+      <label><input type="radio" name="r"> two</label>
+      <select aria-label="choice"><option>first</option><option>second</option></select>
+      <input type="date" aria-label="date">
+      <p>Press <kbd>W</kbd>.</p>
+    </div>
+  </section>
+
+</main>
+<script>
+/* ← paste the whole of assets/theme.js here */
+</script>
+</body>
+</html>
