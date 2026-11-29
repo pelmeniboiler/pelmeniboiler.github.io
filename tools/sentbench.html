@@ -38,6 +38,13 @@
         #slug { width: 100%; font-family: monospace; font-size: 1.4em; padding: 8px; }
         .glyphs { font-size: 2.6em; min-height: 1.6em; margin: 10px 0 4px; overflow-wrap: anywhere; }
         .hint { font-size: 0.9em; }
+        /* The letters, 7×7 as on maycxc.github.io/type.html (U+ECBF down each column), then ·, space and ⌫:
+           a tap puts the letter's SLUG in at the cursor. */
+        .keys { display: grid; grid-template-columns: repeat(7, 2.4rem); gap: 3px; margin: 8px 0 4px; }
+        .keys button { width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.25rem; line-height: 1; }
+        .keys button:empty { visibility: hidden; }
+        .keys .wide { grid-column: span 3; width: auto; }
+        .keys .two { grid-column: span 2; width: auto; }
         .list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border-color); }
         .list button { padding: 1px 6px; font-size: 0.85em; }
         .list button.done::after { content: " ✓"; }
@@ -64,6 +71,7 @@
             <label for="slug" class="hint" id="hint">This line in SLUG (Enter for the next line)</label>
             <input id="slug" autocomplete="off" autocapitalize="off" spellcheck="false">
             <div class="glyphs" id="glyphs" aria-label="In Graflect"></div>
+            <div class="keys" id="keys" role="group" aria-label="Graflect letters"></div>
             <div class="list" id="list" role="group" aria-label="The passages"></div>
             <div class="bar" style="margin-top: 14px">
                 <span id="status" class="grow" aria-live="polite"></span>
@@ -105,6 +113,38 @@
         return out;
     }
     let words = [], at = 0, text = {}, passages = [];
+    // The letter keys: each puts its SLUG in at the cursor, with a · where it would otherwise merge
+    // with the letter beside it (d then h is not dh).
+    (() => {
+        const slug = $('slug'), keys = $('keys');
+        const put = (ins, del = 0) => {
+            let a = slug.selectionStart ?? slug.value.length, b = slug.selectionEnd ?? a;
+            if (del && a === b) a = Math.max(0, a - 1);
+            let before = slug.value.slice(0, a), after = slug.value.slice(b);
+            if (ins && ins !== ' ' && ins !== '·') {
+                const g = toGlyphs(ins);
+                if (before && toGlyphs(before + ins) !== toGlyphs(before) + g) ins = '·' + ins;
+                if (after && toGlyphs(ins + after) !== toGlyphs(ins) + toGlyphs(after)) ins += '·';
+            }
+            slug.value = before + ins + after;
+            const at2 = before.length + ins.length; slug.setSelectionRange(at2, at2);
+            slug.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const key = (label, title, fn, cls) => {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (title) b.title = title; if (cls) b.className = cls;
+            b.addEventListener('mousedown', (e) => e.preventDefault());   // the input keeps the cursor
+            b.addEventListener('click', () => { fn(); slug.focus(); });
+            keys.append(b); return b;
+        };
+        for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+            const g = String.fromCodePoint(0xECBF + 7 * x + y), sl = slugMap[g];
+            if (sl && sl.trim()) key(g, sl, () => put(sl)).setAttribute('aria-label', sl);
+            else { const e = document.createElement('button'); e.type = 'button'; e.disabled = true; e.tabIndex = -1; keys.append(e); }
+        }
+        key('·', 'a boundary between two letters', () => put('·'), 'two');
+        key('space', '', () => put(' '), 'wide');
+        key('⌫', 'delete', () => put('', 1), 'two');
+    })();
     const state = () => readJSON(KEY, { answers: {}, at: 0 });
     const answers = () => state().answers;
     const keep = () => { const s = state(); const v = $('slug').value.trim(); if (v) s.answers[words[at]] = v; else delete s.answers[words[at]]; s.at = at; writeJSON(KEY, s); };

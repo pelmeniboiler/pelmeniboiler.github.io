@@ -253,10 +253,19 @@
                 });
             }
 
+            // Drawn hidden, then shown at once when the fonts its characters asked for have loaded:
+            // otherwise each character shows first in a fallback font and jumps (no fade, either).
+            mainContainer.style.visibility = 'hidden';
+            mainContainer.setAttribute('aria-busy', 'true');
             fetch('/styles/emoji/stack.json')
                 .then((res) => (res.ok ? res.json() : null))
                 .catch(() => null)
-                .then(render);
+                .then((stack) => {
+                    render(stack);
+                    void mainContainer.offsetHeight;   // lay it out, so the browser asks for the fonts it needs
+                    return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]);
+                })
+                .then(() => { mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy'); });
         });
     </script>
 
