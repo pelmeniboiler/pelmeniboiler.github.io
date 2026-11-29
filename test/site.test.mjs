@@ -2004,6 +2004,22 @@ try {
             `Sentence test: a line at a time in its passage, Hebrew right to left, kept and downloadable, G-d never written out (${JSON.stringify({ title, first: first.slice(0, 20), here: (here || '').slice(0, 20), count, saved: saved.answers, hebrew, written, name, errs })})`);
     }
 
+    // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
+    // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
+    {
+        const c = await browser.newContext({ viewport: { width: 1000, height: 900 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/tools/sentbench.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#keys button').length > 49);
+        const cells = await p.$$eval('#keys button', (b) => [b.length, b.filter((x) => x.getAttribute('aria-label')).length]);
+        await p.fill('#slug', '');
+        await p.click('#keys button[aria-label="d"]'); await p.click('#keys button[aria-label="h"]'); await p.click('#keys button[aria-label="ä"]');
+        const typed = await p.inputValue('#slug'), glyphs = (await p.textContent('#glyphs')).length, focused = await p.evaluate(() => document.activeElement.id);
+        await p.click('#keys button[title="delete"]'); const deleted = await p.inputValue('#slug');
+        await c.close();
+        ok(cells[0] === 52 && cells[1] === 47 && typed === 'd·hä' && glyphs === 3 && deleted === 'd·h' && focused === 'slug' && !errs.length,
+            `Sentence test: the 7×7 letter keys type SLUG at the cursor, with · where letters would merge (${JSON.stringify({ cells, typed, glyphs, deleted, focused, errs })})`);
+    }
+
     // The theme's cursors, not the browser's: no page's own styles say cursor: pointer (or default, move…)
     // unless it's the fallback inside var(--cur-…). On the CT125 manual, a button gets the theme's hand.
     {
