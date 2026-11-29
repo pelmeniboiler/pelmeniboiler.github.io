@@ -148,7 +148,7 @@
         if (sending) return; keep(); saveGh();
         const c = ghCfg(), n = Object.keys(answers()).length;
         if (!n) { $('status').textContent = 'Nothing answered yet.'; return; }
-        if (n < words.length && !confirm(`${words.length - n} line(s) have no answer yet. Send anyway?`)) return;
+        if (n < words.length && !await pelmeniDialog.confirm(`${words.length - n} line(s) have no answer yet. Send anyway?`)) return;
         if (!c.token) { $('status').textContent = 'Add a GitHub token first (under GitHub).'; document.querySelector('details.gh').open = true; $('gh-token').focus(); return; }
         sending = true; $('status').textContent = 'sending…';
         const gh = async (p, opts = {}) => {

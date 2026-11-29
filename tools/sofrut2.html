@@ -956,8 +956,8 @@
     if (!doc.children.length) doc.innerHTML = '<p><br></p>';
     showName();
     const hasContent = () => !!(doc.textContent.replace(new RegExp(ZW, 'g'), '').trim() || doc.querySelector('div[data-raw], img, iframe, hr'));
-    function newDoc() {
-        if (hasContent() && !confirm('Start a new article? This draft will be cleared.')) return;
+    async function newDoc() {
+        if (hasContent() && !await pelmeniDialog.confirm('Start a new article? This draft will be cleared.')) return;
         snap(); doc.innerHTML = '<p><br></p>'; src.value = ''; setOpened(null);
         ['title', 'desc', 'slug', 'prefix'].forEach((id) => { $(id).value = ''; delete $(id).dataset.touched; });
         [...selectedKw].forEach((k) => addChip(k, false));
@@ -1128,7 +1128,7 @@
         return r.text();
     }
     async function openPost(p) {
-        if (hasContent() && !confirm(`Open “${p.title}”? This draft will be replaced.`)) return;
+        if (hasContent() && !await pelmeniDialog.confirm(`Open “${p.title}”? This draft will be replaced.`)) return;
         closeDlg($('dlg-open'));
         const st = $('pub-status'); st.textContent = 'opening…';
         try {
@@ -1336,7 +1336,7 @@ ${articleBody}
         if (!c.token) { openGithub(); return; }
         if (!$('title').value.trim() || !slugify($('slug').value) || !slugify($('prefix').value)) { openDlg('dlg-props'); checkSlug(); return; }
         if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo || '')) { openGithub(); return; }
-        if (slugTaken() && !confirm('A post with this slug already exists. Publishing replaces its files. Continue?')) return; // (not the post that was opened)
+        if (slugTaken() && !await pelmeniDialog.confirm('A post with this slug already exists. Publishing replaces its files. Continue?')) return; // (not the post that was opened)
         const status = $('pub-status'); status.textContent = 'publishing…'; publishing = true;
         const gh = async (path, opts = {}) => {
             const r = await fetch(`https://api.github.com${path}`, { ...opts, headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });

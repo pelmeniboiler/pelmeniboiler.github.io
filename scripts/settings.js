@@ -853,7 +853,8 @@ function setupSettings() {
     const resetBtn = getElement('reset-site-btn');
     if (resetBtn) {
         resetBtn.addEventListener('click', async () => {
-            if (!window.confirm('Reset all site data (settings, caches, offline copy) and reload?')) return;
+            // The theme's dialog; if even that didn't load (the broken state this button is for), the press is the answer.
+            if (window.pelmeniDialog && !await window.pelmeniDialog.confirm('Reset all site data (settings, caches, offline copy) and reload?')) return;
             try {
                 Object.keys(localStorage)
                     .filter((k) => k.startsWith('pelmeniboiler') || k === 'graflectDictionaries')

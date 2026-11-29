@@ -1,0 +1,25 @@
+# House rules for this site
+
+These are Wendy's standing rules. They apply to every change, in every file.
+
+## The theme, always
+
+- **Always use the theme. No default browser or OS visuals or animations, ever.** That covers cursors
+  (`var(--cur-pointer, pointer)` and its kin, never a bare `cursor: pointer`), tooltips (scripts/tooltip.js),
+  dialogs (`pelmeniDialog.alert/confirm/prompt` from scripts/native.js, never `alert()`, `confirm()` or
+  `prompt()`), select menus and file buttons (drawn by scripts/native.js), date pickers (the site's own
+  calendar), scrollbars, focus rings and checkboxes (styles/pelmeni2025.css).
+- The theme's two colours only. E-ink first: no motion. No transitions, no smooth scrolling, no fades.
+- Dates come from the site's own calendar, never the browser's.
+- Emoji are monochrome.
+
+## Words
+
+- G-d is never written out, in English or in Hebrew (אלקים, יי), in content, data or code.
+- The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
+- Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
+
+## Workflow
+
+- Before every commit: `npm run -s build`, `CHROMIUM_PATH=/opt/pw-browsers/chromium npm test`,
+  `npm run -s vault:check`, `npm run -s lint:gt`, `npm run -s check:links`.

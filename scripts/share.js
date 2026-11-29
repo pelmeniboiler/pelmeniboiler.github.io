@@ -228,7 +228,7 @@ function setupShareTools() {
                 return;
             }
 
-            targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            targetElement.scrollIntoView({ behavior: 'instant', block: 'center' });   // no motion: e-ink first
 
             const walker = document.createTreeWalker(targetElement, NodeFilter.SHOW_TEXT, null, false);
             

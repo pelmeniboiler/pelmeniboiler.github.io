@@ -241,7 +241,7 @@ async function forgetPdf() {
     pdf.doc = null; pdf.n = 0; pdf.fp = ''; pdf.known = null; store.set('pdfName', null);
     refresh();
 }
-$('#pdfpick').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPdfFile(f).catch(() => alert('That file could not be read as a PDF.')); };
+$('#pdfpick').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPdfFile(f).catch(() => pelmeniDialog.alert('That file could not be read as a PDF.')); };
 
 /* ---------- search ---------- */
 const SYN = [
@@ -555,9 +555,9 @@ function renderService() {
         ${sec('Guides', D.guides.length)}${guideCards(D.guides)}`;
     v.querySelectorAll('.ms button').forEach((b) => { b.onclick = () => { setSvc(+b.dataset.col, null); renderService(); }; });
     // A tick records the day and the odometer, for a service history to hand over with the bike.
-    v.querySelectorAll('.chk input[type=checkbox]').forEach((c) => { c.onchange = () => {
+    v.querySelectorAll('.chk input[type=checkbox]').forEach((c) => { c.onchange = async () => {
         const d = store.get(key, {}), odo = parseFloat(store.get('odo', '')), had = (d[c.dataset.item] || {}).p || [];
-        if (!c.checked && had.length && !confirm(`Untick and delete its ${had.length} photo${had.length === 1 ? '' : 's'}?`)) { c.checked = true; return; }
+        if (!c.checked && had.length && !await pelmeniDialog.confirm(`Untick and delete its ${had.length} photo${had.length === 1 ? '' : 's'}?`)) { c.checked = true; return; }
         // Ticking a service well behind the odometer is back-filling: its own mileage, a date to fill in, and who owned the bike then.
         if (c.checked) d[c.dataset.item] = past ? { o: atU, u: UNIT, ...(askBy ? { by: ownerAt(atU) } : {}) } : { d: today(), ...(isNaN(odo) ? {} : { o: odo, u: UNIT }) }; else { had.forEach((h) => photoDel(BIKE.id, h)); delete d[c.dataset.item]; }
         store.set(key, d); renderService();
@@ -567,7 +567,7 @@ function renderService() {
     v.querySelectorAll('.by-dd').forEach((dd) => dd.addEventListener('click', (e) => e.preventDefault()));
     v.querySelectorAll('.tick-date').forEach((t) => { t.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (!ro) openCalendar(t, (iso) => setRec(t.dataset.item, { d: iso || undefined })); }; });
     v.querySelector('#hist').onclick = openHistory;
-    if (!ro) v.querySelector('#clr').onclick = () => { if (Object.values(store.get(key, {})).some((r) => r?.p?.length) && !confirm('Clear these ticks and their photos?')) return; Object.values(store.get(key, {})).forEach((r) => (r?.p || []).forEach((h) => photoDel(BIKE.id, h))); store.set(key, {}); renderService(); };
+    if (!ro) v.querySelector('#clr').onclick = async () => { if (Object.values(store.get(key, {})).some((r) => r?.p?.length) && !await pelmeniDialog.confirm('Clear these ticks and their photos?')) return; Object.values(store.get(key, {})).forEach((r) => (r?.p || []).forEach((h) => photoDel(BIKE.id, h))); store.set(key, {}); renderService(); };
     // Photos: thumbnails from this device; a fingerprint with no file here (an imported link) says so.
     thumbURLs.forEach((u) => URL.revokeObjectURL(u)); thumbURLs = [];
     v.querySelectorAll('.thumb').forEach(async (t) => {
@@ -590,7 +590,7 @@ $('#photopick').onchange = async (e) => {
     const d = store.get(key, {}); if (!d[item]) return;
     const rec = typeof d[item] === 'object' ? d[item] : {};
     for (const f of files) {
-        try { const added = today(), taken = await takenOn(f), blob = await shrinkPhoto(f), h = await fingerprint(blob, added); await photoPut(BIKE.id, h, blob); rec.p = [...new Set([...(rec.p || []), h])]; rec.pd = { ...(rec.pd || {}), [h]: { a: added, ...(taken ? { t: taken } : {}) } }; } catch (err) { alert(/quota|space/i.test(String(err?.name) + String(err?.message)) ? 'This device is out of space for photos.' : `${f.name} could not be read as a photo.`); break; }
+        try { const added = today(), taken = await takenOn(f), blob = await shrinkPhoto(f), h = await fingerprint(blob, added); await photoPut(BIKE.id, h, blob); rec.p = [...new Set([...(rec.p || []), h])]; rec.pd = { ...(rec.pd || {}), [h]: { a: added, ...(taken ? { t: taken } : {}) } }; } catch (err) { pelmeniDialog.alert(/quota|space/i.test(String(err?.name) + String(err?.message)) ? 'This device is out of space for photos.' : `${f.name} could not be read as a photo.`); break; }
     }
     d[item] = rec; store.set(key, d); renderService();
 };
@@ -861,7 +861,7 @@ async function readBikeFile(text) {
 }
 $('#bikefilepick').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const { p, photos } = await readBikeFile(await f.text()); importBike(p, photos); } catch { alert('That file is not a CT125 bike file.'); }
+    try { const { p, photos } = await readBikeFile(await f.text()); importBike(p, photos); } catch { pelmeniDialog.alert('That file is not a CT125 bike file.'); }
 };
 // The read-only switch: a lock that opens.
 function lockToggle(btn) { const ro = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', String(ro)); btn.innerHTML = `${lockSym(ro)} ${ro ? 'Read-only' : 'Unlocked'}`; }
@@ -1010,7 +1010,7 @@ $('#restorepick').onchange = async (e) => {
         if (j.app !== 'ct125') throw new Error('not a backup');
         Object.entries(j.data).forEach(([k, v]) => { if (k.startsWith('ct125:')) localStorage.setItem(k, v); });
         location.reload();
-    } catch { alert('That file is not a CT125 backup.'); }
+    } catch { pelmeniDialog.alert('That file is not a CT125 backup.'); }
 };
 // Install: the browser's own prompt where it offers one, otherwise where to
 // find the command (iOS and some Android browsers never offer a prompt).
@@ -1272,11 +1272,11 @@ function renderBike() {
         $('#bedit').onclick = $('#odoview').onclick = () => { editing = true; renderBike(); ($('#bname').value ? $('#odo') : $('#bname')).focus(); };
         return;
     }
-    const save = () => {
+    const save = async () => {
         const name = $('#bname').value.trim(), pick = $('#byear').dataset.value || `${modelId}:`, [year, yr] = pick.split(':'), unit = $('#bunit').dataset.value, n = $('#odo').value;
         if (BIKE.visit) { delete BIKE.visit; BIKE.id = 'b' + Date.now().toString(36); bikes.push(BIKE); ls.set('ct125:bike', BIKE.id); }
         // Each model has its own schedule; ticks made against one don't line up with the other.
-        if (year !== BIKE.model && bikeRecords().length && !confirm(`This bike's ticks were made against the ${MODEL.label} schedule and won't line up with ${MODELS.find((m) => m.id === year).label}. Change the model anyway?`)) return;
+        if (year !== BIKE.model && bikeRecords().length && !await pelmeniDialog.confirm(`This bike's ticks were made against the ${MODEL.label} schedule and won't line up with ${MODELS.find((m) => m.id === year).label}. Change the model anyway?`)) return;
         const moved = year !== BIKE.model || unit !== UNIT;
         const roWas = !!BIKE.ro;
         BIKE.name = name; BIKE.model = year; BIKE.unit = unit; BIKE.ro = $('#bro').getAttribute('aria-pressed') === 'true';
@@ -1299,7 +1299,7 @@ function renderBike() {
     $('#bro').onclick = (e) => lockToggle(e.currentTarget);
     el.querySelectorAll('input').forEach((i) => { i.onkeydown = (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { editing = false; renderBike(); } }; });
     if ($('#bdel')) $('#bdel').onclick = async () => {
-        if (!confirm(`Remove ${BIKE.name || 'this bike'} and its saved service history and photos?`)) return;
+        if (!await pelmeniDialog.confirm(`Remove ${BIKE.name || 'this bike'} and its saved service history and photos?`)) return;
         await photosDelAll(BIKE.id);
         try { Object.keys(localStorage).filter((k) => k.startsWith(`ct125:b:${BIKE.id}:`)).forEach((k) => localStorage.removeItem(k)); } catch { /* private mode */ }
         bikes = bikes.filter((b) => b.id !== BIKE.id); saveBikes(); ls.set('ct125:bike', bikes[0].id); location.reload();
