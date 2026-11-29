@@ -2064,6 +2064,26 @@ try {
             `No fades; the keys match settings: T's favicon, L to every language, the 404 still in e-ink (${JSON.stringify({ moving: moving.slice(0, 8), theme, favicon: byKey === fresh, lang, at, after, errs })})`);
     }
 
+    // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
+    {
+        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(800);
+        const theme = () => p.evaluate(() => localStorage.getItem('pelmeniboiler-theme') || 'light');
+        const t0 = await theme(); await p.keyboard.press('t'); await p.waitForTimeout(200); const t1 = await theme();
+        await p.keyboard.press('Shift+T'); await p.waitForTimeout(200); const t2 = await theme();
+        await p.keyboard.press('Shift+T'); await p.waitForTimeout(200); const t3 = await theme();
+        const langs = await p.$$eval('#language-select-custom .custom-dropdown-item', (i) => i.map((x) => x.dataset.value));
+        const lang = () => p.evaluate(() => document.documentElement.lang);
+        await p.keyboard.press('Shift+L'); await p.waitForFunction((l) => document.documentElement.lang === l, langs.at(-1), { timeout: 5000 }).catch(() => {});
+        const back = await lang();
+        await p.keyboard.press('l'); await p.waitForFunction((l) => document.documentElement.lang === l, langs[0], { timeout: 5000 }).catch(() => {});
+        const fwd = await lang();
+        await c.close();
+        ok(t1 !== t0 && t2 === t0 && t3 !== t0 && t3 !== t1 && back === langs.at(-1) && fwd === langs[0] && !errs.length,
+            `Shift steps back: Shift+T the previous theme, Shift+L the previous language (${JSON.stringify({ t0, t1, t2, t3, back, fwd, errs })})`);
+    }
+
     // The theme, never the browser: no page calls alert(), confirm() or prompt(), or scrolls smoothly; the
     // theme's dialog answers as confirm() did; a select is drawn as the theme's dropdown and still changes;
     // a date input opens the site's calendar. (The definition viewer is exempt: it relies on its colours.)

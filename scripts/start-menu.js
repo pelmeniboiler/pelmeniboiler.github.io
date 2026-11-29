@@ -524,19 +524,20 @@ function setupStartMenu() {
         s: () => openAndFocus(document.getElementById('settings-main-window')),
         c: () => { document.getElementById('tray-clock')?.click(); const w = document.getElementById('zman-clock-window'); if (w) focusWindow(w); },
         e: () => document.getElementById('eink-toggle')?.click(),
-        t: () => {
+        // T and L step through their lists, as W steps through the windows: Shift steps back.
+        t: (back) => {
             const radios = [...document.querySelectorAll('#theme-setting-group input[name="theme"]')].filter((r) => !r.disabled);
             if (!radios.length) return;
-            radios[(radios.findIndex((r) => r.checked) + 1) % radios.length].click();
+            radios[(radios.findIndex((r) => r.checked) + (back ? -1 : 1) + radios.length) % radios.length].click();
         },
-        l: () => {
+        l: (back) => {
             // Only the languages this page is in (a post lists them in <meta name="page-langs">):
             // choosing one it lacks lands back on English, so the key could never get past it.
             const has = (document.querySelector('meta[name="page-langs"]')?.content || '').split(',').map((s) => s.trim()).filter(Boolean);
             const items = [...document.querySelectorAll('#language-select-custom .custom-dropdown-item')].filter((i) => !has.length || has.includes(i.dataset.value));
             if (!items.length) return;
             const cur = document.documentElement.lang || 'en';
-            items[(items.findIndex((i) => i.dataset.value === cur) + 1) % items.length].click();
+            items[(items.findIndex((i) => i.dataset.value === cur) + (back ? -1 : 1) + items.length) % items.length].click();
         },
         h: () => { if (location.pathname !== '/') location.href = '/'; },
     };
@@ -585,7 +586,7 @@ function setupStartMenu() {
         const run = LETTERS[e.key === '?' ? '?' : e.key.toLowerCase()];
         if (!run) return;
         e.preventDefault();
-        run();
+        run(e.shiftKey && e.key !== '?');   // (? is itself a shifted key)
     });
 
     // --- Event Listener ---
