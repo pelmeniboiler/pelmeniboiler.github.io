@@ -146,7 +146,7 @@
     }
 
     // --- answering ---
-    $('lines').addEventListener('click', (e) => {
+    $('lines').addEventListener('click', async (e) => {
         const opt = e.target.closest('.opt');
         if (opt) {
             const id = opt.closest('.q').dataset.id, d = draft(), a = d.answers[id] ||= {}, i = +opt.dataset.pick;
@@ -154,7 +154,7 @@
         }
         const ask = e.target.closest('[data-ask]');
         if (ask) {
-            const text = prompt('Your question or comment about this line:'); if (!text || !text.trim()) return;
+            const text = await pelmeniDialog.prompt('Your question or comment about this line:'); if (!text || !text.trim()) return;
             const lang = shown.length === 1 ? shown[0] : '*';
             const d = draft(); d.asks.push({ key: ask.dataset.ask, lang, text: text.trim() }); saveDraft(d); render();
         }

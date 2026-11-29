@@ -160,6 +160,14 @@
         (document.head || document.documentElement).appendChild(s);
     }
 
+    // The theme's own dialogs, select menus, file buttons and calendar in place of the
+    // browser's (see native.js): the same reason, the same place.
+    {
+        const s = document.createElement('script');
+        s.src = '/scripts/native.js';
+        (document.head || document.documentElement).appendChild(s);
+    }
+
     // The Liquid Glass theme's real refraction needs an SVG displacement filter
     // present in the document (CSS `backdrop-filter: url(#…)` references it). Inject
     // it once, hidden, on every page. Inert unless the theme references it.

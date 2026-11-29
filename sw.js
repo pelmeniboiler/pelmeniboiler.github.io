@@ -23,6 +23,7 @@ const PRECACHE = [
     '/scripts/zman-clock.js',
     '/scripts/emoji.js',
     '/scripts/tooltip.js',
+    '/scripts/native.js',
     '/logo/favicon.svg',
     '/logo/shzh.svg',
     '/manifest.json',

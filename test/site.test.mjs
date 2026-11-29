@@ -45,6 +45,15 @@ function startServer() {
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { (cond ? pass++ : fail++); console.log(`${cond ? '✅' : '❌'} ${msg}`); };
+// The theme's dialogs (scripts/native.js) in place of the browser's: answer every one OK, typing `text`
+// into a prompt first, as p.on('dialog', (d) => d.accept(text)) did for the browser's.
+const acceptDialogs = (p, text) => p.addInitScript((t) => {
+    new MutationObserver(() => {
+        const d = document.querySelector('.pel-dialog:not([data-answered])'); if (!d) return;
+        d.dataset.answered = '1'; const i = d.querySelector('input'); if (i && t != null) i.value = t;
+        setTimeout(() => d.querySelector('.pel-buttons button:last-child').click(), 0);
+    }).observe(document, { childList: true, subtree: true });
+}, text ?? null);
 
 const server = await startServer();
 const browser = await chromium.launch({
@@ -517,7 +526,6 @@ try {
     {
         const ctx = await browser.newContext();
         await ctx.addInitScript(() => {
-            window.confirm = () => true;
             // Init scripts run on EVERY navigation — including the post-reset
             // reload — so seed the state to be cleared only once.
             if (!sessionStorage.getItem('reset-test-seeded')) {
@@ -526,7 +534,7 @@ try {
                 localStorage.setItem('pelmeniboiler-liquid-glass', '1');
             }
         });
-        const page = await ctx.newPage();
+        const page = await ctx.newPage(); await acceptDialogs(page);   // (it asks first, in the theme's dialog)
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         await page.waitForSelector('#reset-site-btn', { state: 'attached', timeout: 8000 });
         // The button exists once the module HTML is injected, but its handler is
@@ -1378,7 +1386,7 @@ try {
         // The 2023+ (JA65) year: km schedule with the oil filter, its own part numbers and prices, both code systems.
         {
             const p2 = await ctx.newPage();
-            p2.on('dialog', (d) => d.accept()); // (changing the model of a bike with ticks asks first)
+            await acceptDialogs(p2); // (changing the model of a bike with ticks asks first)
             await p2.goto(`${BASE}/ct125/`, { waitUntil: 'load' });
             await p2.waitForSelector('#bedit');
             await p2.click('#bedit');
@@ -1619,7 +1627,7 @@ try {
     {
         const c = await browser.newContext({ viewport: { width: 1000, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-        p.on('dialog', (d) => d.accept('Is this the right word for tyres?'));
+        await acceptDialogs(p, 'Is this the right word for tyres?');
         let tree = null;
         // A fixture, so the test doesn't depend on how far the real review has got: CT125 with every question open.
         const fixture = JSON.parse(await fs.readFile(path.join(process.cwd(), 'vault/reviews/ct125.json'), 'utf-8'));
@@ -1655,7 +1663,7 @@ try {
         const sent = tree && JSON.parse(tree.tree[0].content);
         const q = sent && sent.questions.find((x) => x.id === firstQ), asked = sent && sent.questions.at(-1);
         // Switching articles shows the new article's languages, not the old one's.
-        await p.selectOption('#pick-article', 'gtfix'); await p.waitForFunction(() => /Graflect/.test(document.getElementById('review-title').textContent));
+        await p.click('#pick-article + .pel-select .custom-dropdown-toggle'); await p.click('#pick-article + .pel-select .custom-dropdown-item >> text=/Graflect/'); await p.waitForFunction(() => /Graflect/.test(document.getElementById('review-title').textContent));
         const switched = await p.$$eval('.q[data-id] .opt', (o) => o.length);
         await c.close();
         ok(shown.lines > 20 && shown.backs > 40 && shown.qs > 5 && shown.en.trim() && tree && tree.tree[0].path === 'vault/reviews/ct125.json'
@@ -1709,7 +1717,7 @@ try {
     // one click publishes both files to GitHub (mocked), and pasted translation replies survive prose and fences.
     {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
-        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept());
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         let tree = null; const calls = [];
         await c.route('https://api.github.com/**', async (route) => {
             const req = route.request(), u = new URL(req.url()); calls.push(`${req.method()} ${u.pathname}`);
@@ -1773,7 +1781,7 @@ try {
     {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         await c.addInitScript(() => { localStorage.setItem('pelmeniboiler-theme', 'moroz'); localStorage.setItem('pelmeniboiler-mode', 'lcd'); });
-        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept());
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
         await p.waitForSelector('#dlg-props:not([hidden])');
         const native = await p.evaluate(() => document.querySelectorAll('input[type=date], input[type=time], input[type=datetime-local]').length);
@@ -1847,7 +1855,7 @@ try {
     // left alone, writes back the very same files; an edit changes only what was edited; a sketch goes in as an SVG.
     {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
-        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept());
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         const SRC = process.cwd();
         await c.route('https://api.github.com/**', async (route) => {
             const m = new URL(route.request().url()).pathname.match(/\/contents\/(.+)$/);
@@ -1861,8 +1869,9 @@ try {
         const posts = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8')).filter((x) => x.translationSource && x.slug);
         const open = async (i) => {
             await p.click('#doc'); await p.keyboard.press('Control+O');
+            await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });   // so "done" can't be the old status
             await p.click(`#open-list button[data-i="${i}"]`);
-            await p.waitForFunction(() => document.querySelector('#pub-status').textContent !== 'opening…');
+            await p.waitForFunction(() => !document.querySelector('.pel-dialog') && !['·', 'opening…'].includes(document.querySelector('#pub-status').textContent));
         };
         const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json'), notes: await p.inputValue('#out-notes') }; await p.keyboard.press('Escape'); return o; };
         const differ = [];
@@ -2020,6 +2029,44 @@ try {
         const btn = await p.$eval('button', (b) => getComputedStyle(b).cursor.slice(0, 4));
         await c.close();
         ok(!plain.length && btn === 'url(', `Cursors: every page uses the theme's, and CT125's buttons get its hand (${JSON.stringify({ plain: plain.slice(0, 8), btn })})`);
+    }
+
+    // The theme, never the browser: no page calls alert(), confirm() or prompt(), or scrolls smoothly; the
+    // theme's dialog answers as confirm() did; a select is drawn as the theme's dropdown and still changes;
+    // a date input opens the site's calendar. (editor and definitionviewer: old tools without the theme.)
+    {
+        const LEGACY = new Set(['tools/editor.html', 'tools/definitionviewer.html', 'scripts/native.js']);   // (native.js names what it replaces)
+        const found = [];
+        const walk = async (dir) => {
+            for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+                const f = path.join(dir, e.name);
+                if (e.isDirectory()) { if (!['node_modules', 'data', 'logo', 'fonts'].includes(e.name)) await walk(f); continue; }
+                if (!/\.(html|js)$/.test(e.name) || LEGACY.has(path.relative(ROOT, f))) continue;
+                const s = await fs.readFile(f, 'utf8');
+                for (const m of s.matchAll(/(?<![.\w$])(?:window\.)?(alert|confirm|prompt)\s*\(|behavior:\s*['"]smooth|scroll-behavior:\s*smooth/g)) found.push(`${path.relative(ROOT, f)}: ${m[0]}`);
+            }
+        };
+        await walk(ROOT);
+        const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        let native = 0; p.on('dialog', (d) => { native++; d.dismiss(); });
+        await p.goto(`${BASE}/tools/sofrut.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pelmeniDialog && document.querySelector('.pel-select'));
+        const asked = p.evaluate(() => pelmeniDialog.confirm('Sure?'));
+        await p.waitForSelector('.pel-dialog'); const look = await p.$eval('.pel-dialog', (d) => [getComputedStyle(d).borderTopStyle, d.querySelector('p').textContent]);
+        await p.click('.pel-dialog .pel-buttons button:first-child'); const no = await asked;
+        const shown = await p.$$eval('select', (s) => s.filter((x) => x.offsetParent).length);
+        await p.click('#eink + .pel-select .custom-dropdown-toggle');
+        const items = await p.$$eval('#eink + .pel-select .custom-dropdown-item', (i) => i.map((x) => x.textContent));
+        const want = await p.$eval('#eink', (s) => [...s.options].findIndex((o, i) => i !== s.selectedIndex));
+        let changed = false; await p.exposeFunction('__changed', () => { changed = true; }); await p.evaluate(() => document.getElementById('eink').addEventListener('change', () => window.__changed()));
+        await p.click(`#eink + .pel-select .custom-dropdown-item:nth-child(${want + 1})`); await p.waitForTimeout(100);
+        const picked = await p.$eval('#eink', (s) => s.selectedIndex);
+        const dateShown = await p.$eval('#date', (d) => !!d.offsetParent);
+        await p.click('#date + .pel-btn'); await p.waitForSelector('.cal'); await p.click('.cal-foot button:last-child');
+        const day = await p.$eval('#date', (d) => d.value);
+        await c.close();
+        ok(!found.length && look[0] === 'solid' && look[1] === 'Sure?' && no === false && !shown && items.length > 1 && picked === want && changed && !dateShown && /^\d{4}-\d\d-\d\d$/.test(day) && !native && !errs.length,
+            `The theme, never the browser: no alert/confirm/prompt or smooth scrolling anywhere; the theme's dialog, dropdown and calendar work (${JSON.stringify({ found: found.slice(0, 8), look, no, shown, items: items.length, picked, want, changed, dateShown, day, native, errs })})`);
     }
 
     // Saved window positions come back only on a screen the size they were saved on: arranged on a wide
