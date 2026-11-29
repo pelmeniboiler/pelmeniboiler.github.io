@@ -35,18 +35,26 @@
     <script src="/scripts/module-loader.js" defer></script>
 
     <!-- When motion is welcome (not e-ink, not reduce-motion), the 404 window
-         skitters away from the cursor — you have to corner it to click Return. -->
+         skitters away from the cursor — you have to corner it to click Return. In
+         e-ink it holds still, however the mode is reached: at load, or switched to
+         here with E or in settings (it's checked on every move, not once). -->
     <script>
     (function () {
         const win = document.querySelector('.window');
-        const eink = document.documentElement.classList.contains('eink-mode');
         const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!win || eink || reduce) return;
-        const r0 = win.getBoundingClientRect();
-        let x = r0.left, y = r0.top;
-        Object.assign(win.style, { position: 'fixed', left: x + 'px', top: y + 'px', transform: 'none',
-            transition: 'left .12s ease-out, top .12s ease-out', margin: '0' });
+        if (!win || reduce) return;
+        const still = () => document.documentElement.classList.contains('eink-mode');
+        let x = 0, y = 0, loose = false;
+        const loosen = () => {   // fixed where it stands, so it can move
+            if (loose) return; loose = true;
+            const r0 = win.getBoundingClientRect(); x = r0.left; y = r0.top;
+            Object.assign(win.style, { position: 'fixed', left: x + 'px', top: y + 'px', transform: 'none', margin: '0' });
+        };
+        const slide = () => { win.style.transition = still() ? 'none' : 'left .12s ease-out, top .12s ease-out'; };
+        document.addEventListener('einkmodechange', slide);
         addEventListener('mousemove', (e) => {
+            if (still()) return;
+            loosen(); slide();
             const r = win.getBoundingClientRect();
             const dx = (r.left + r.width / 2) - e.clientX, dy = (r.top + r.height / 2) - e.clientY;
             const d = Math.hypot(dx, dy), R = 200;

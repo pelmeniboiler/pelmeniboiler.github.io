@@ -1477,9 +1477,9 @@ try {
         const zw = await pz.evaluate(() => document.documentElement.scrollWidth);
         await pz.context().close(); await c1.close();
         ok(zw <= 412, `Roundup: the zine's pictures fit a phone screen (page ${zw}px wide)`);
-        // Pages that once ran wider than a phone: Graflect text (its own word space now wraps) and three tools.
+        // Pages that once ran wider than a phone: Graflect text (its own word space now wraps) and two tools.
         const pw2 = await browser.newContext({ ...phone, serviceWorkers: 'block' }); const widths = {};
-        for (const u of ['/blog/graflect.html', '/tools/gt.html', '/tools/editor.html', '/tools/definitionviewer.html']) { const p = await pw2.newPage(); await p.goto(`${BASE}${u}`, { waitUntil: 'load' }); widths[u] = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('aside')].map((a) => a.scrollWidth - a.clientWidth + 412))); await p.close(); }
+        for (const u of ['/blog/graflect.html', '/tools/gt.html', '/tools/definitionviewer.html']) { const p = await pw2.newPage(); await p.goto(`${BASE}${u}`, { waitUntil: 'load' }); widths[u] = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('aside')].map((a) => a.scrollWidth - a.clientWidth + 412))); await p.close(); }
         await pw2.close();
         ok(Object.values(widths).every((w) => w <= 412), `Roundup: Graflect text and the tools fit a phone (${JSON.stringify(widths)})`);
         // Right-to-left: the RSS menu opens inwards in Hebrew instead of widening the page.
@@ -1498,17 +1498,12 @@ try {
         const ww = await pw.evaluate(() => document.querySelector('.start-menu').getBoundingClientRect().right);
         await cw.close();
         ok(ww <= 412, `Roundup: WordArt's launcher fits a phone (right edge ${Math.round(ww)}px)`);
-        // Funky: every random palette keeps title-bar text and body text readable (read after the body's
-        // 0.3 s colour fade, or a half-faded colour looks unreadable).
+        // Funky: every random palette keeps title-bar text and body text readable. (There are no fades;
+        // the wait for running colour transitions stays as a guard.)
         const cf = await themed('funky'); const pf = await cf.newPage(); let worst = 99;
         for (let i = 0; i < 30; i++) { await pf.goto(`${BASE}/`, { waitUntil: 'load' }); await pf.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && /color/i.test(a.transitionProperty || ''))); const [bar, text, bg] = await pf.evaluate(() => { const t = getComputedStyle(document.querySelector('.title-bar')); return [t.backgroundColor, getComputedStyle(document.body).color, getComputedStyle(document.body).backgroundColor].concat([t.color]); }).then((v) => [[v[3], v[0]], [v[1], v[2]]]).then(([a, b]) => [ratio(...a), ratio(...b), 0]); worst = Math.min(worst, bar, text); }
         await cf.close();
         ok(worst >= 3, `Roundup: Funky's random palettes stay readable (worst contrast over 30 draws ${worst.toFixed(2)})`);
-        // Editor: the two export buttons keep their own colours.
-        const ce = await browser.newContext({ serviceWorkers: 'block' }); const pe = await ce.newPage(); await pe.goto(`${BASE}/tools/editor.html`, { waitUntil: 'load' });
-        const eb = await pe.evaluate(() => ['export-button', 'json-button'].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [c.color, c.backgroundColor]; }));
-        await ce.close();
-        ok(eb.every((x) => ratio(...x) >= 4.5), `Roundup: the editor's export buttons are readable (${eb.map((x) => ratio(...x).toFixed(1)).join(', ')})`);
     }
 
     // A link to a window opens it: the clock link in the proportional-hours post, and arriving at /index.html#zman-clock-window.
@@ -2031,11 +2026,49 @@ try {
         ok(!plain.length && btn === 'url(', `Cursors: every page uses the theme's, and CT125's buttons get its hand (${JSON.stringify({ plain: plain.slice(0, 8), btn })})`);
     }
 
+    // No fades, no motion: no stylesheet or page declares a transition or an animation (but none).
+    // The keys do what settings does: T's favicon is the one a fresh load of that theme draws; L reaches
+    // every language a post is in; and the 404 window holds still once e-ink is switched on.
+    {
+        const moving = [];
+        const walk = async (dir) => {
+            for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+                const f = path.join(dir, e.name);
+                if (e.isDirectory()) { if (!['node_modules', 'data', 'logo', 'fonts'].includes(e.name)) await walk(f); continue; }
+                if (!/\.(html|css)$/.test(e.name) || path.relative(ROOT, f) === 'tools/definitionviewer.html') continue;
+                const s = await fs.readFile(f, 'utf8');
+                for (const m of s.matchAll(/(?:transition|animation)(?:-duration)?\s*:\s*([^;}"']+)/g)) if (!/^\s*(none|0s?)\b/.test(m[1]) && !/0\.001ms/.test(m[1])) moving.push(`${path.relative(ROOT, f)}: ${m[0].slice(0, 60)}`);
+            }
+        };
+        await walk(ROOT);
+        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(800);
+        const fav = () => p.evaluate(() => document.getElementById('dynamic-favicon')?.href);
+        let theme = '';
+        for (let i = 0; i < 8 && theme !== 'techelet'; i++) { await p.keyboard.press('t'); await p.waitForTimeout(300); theme = await p.evaluate(() => localStorage.getItem('pelmeniboiler-theme')); }
+        await p.waitForTimeout(1200); const byKey = await fav();
+        const q = await c.newPage(); await q.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await q.waitForFunction(() => window.translationsData); await q.waitForTimeout(1500);
+        const fresh = await q.evaluate(() => document.getElementById('dynamic-favicon')?.href); await q.close();
+        await p.goto(`${BASE}/blog/this-blog-might-support-your-e-reader/en/`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(500);
+        await p.keyboard.press('l'); await p.waitForURL(/\/gt\/$/, { timeout: 5000 }).catch(() => {});
+        const lang = new URL(p.url()).pathname;
+        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+        const box = async () => p.$eval('.window', (w) => { const r = w.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+        await p.evaluate(() => { document.documentElement.classList.add('eink-mode'); document.dispatchEvent(new CustomEvent('einkmodechange', { detail: { isEink: true } })); });
+        const at = await box(), r = await p.$eval('.window', (w) => w.getBoundingClientRect().toJSON());
+        for (let i = 0; i < 6; i++) await p.mouse.move(r.left + r.width / 2 + i * 10, r.top + r.height / 2);
+        await p.waitForTimeout(300); const after = await box();
+        await c.close();
+        ok(!moving.length && theme === 'techelet' && byKey === fresh && /\/gt\/$/.test(lang) && at.join() === after.join() && !errs.length,
+            `No fades; the keys match settings: T's favicon, L to every language, the 404 still in e-ink (${JSON.stringify({ moving: moving.slice(0, 8), theme, favicon: byKey === fresh, lang, at, after, errs })})`);
+    }
+
     // The theme, never the browser: no page calls alert(), confirm() or prompt(), or scrolls smoothly; the
     // theme's dialog answers as confirm() did; a select is drawn as the theme's dropdown and still changes;
-    // a date input opens the site's calendar. (editor and definitionviewer: old tools without the theme.)
+    // a date input opens the site's calendar. (The definition viewer is exempt: it relies on its colours.)
     {
-        const LEGACY = new Set(['tools/editor.html', 'tools/definitionviewer.html', 'scripts/native.js']);   // (native.js names what it replaces)
+        const LEGACY = new Set(['tools/definitionviewer.html', 'scripts/native.js']);   // (the definition viewer is exempt: its colours are its point; native.js names what it replaces)
         const found = [];
         const walk = async (dir) => {
             for (const e of await fs.readdir(dir, { withFileTypes: true })) {

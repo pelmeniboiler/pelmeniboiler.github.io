@@ -73,9 +73,11 @@ function setupSettings() {
      * This version parses the SVG and directly manipulates its path elements
      * for a more robust result than regex replacement.
      */
+    let faviconSeq = 0;   // only the newest call may set the icon: a theme picked meanwhile wins
     async function updateFavicon() {
         const faviconLink = document.getElementById('dynamic-favicon');
         if (!faviconLink) return; // Exit if the favicon link isn't in the HTML
+        const mine = ++faviconSeq;
 
         try {
             // Read the active theme's colours.
@@ -131,7 +133,7 @@ function setupSettings() {
             ctx.fillRect(0, 0, size, size);
             const pad = Math.round(size * 0.08);
             ctx.drawImage(img, pad, pad, size - 2 * pad, size - 2 * pad);
-            setFaviconHref(canvas.toDataURL('image/png'));
+            if (mine === faviconSeq) setFaviconHref(canvas.toDataURL('image/png'));
 
         } catch (error) {
             console.error('Failed to update favicon:', error);
@@ -252,7 +254,7 @@ function setupSettings() {
     }
 
     // --- Gallery background: the photo-article gallery behind the desktop. In
-    // colour (LCD) mode it's a slow cross-fading slideshow; in e-ink mode it's a
+    // colour (LCD) mode it's a slow slideshow that cuts (no fades); in e-ink mode it's a
     // single random photo, dithered (ordered, Bayer) to the theme, held still. ---
     const galleryToggle = getElement('gallery-toggle');
     const GALLERY_KEY = 'pelmeniboiler-gallery';
@@ -522,11 +524,18 @@ function setupSettings() {
         // The theme's own stylesheet, if the build split it out and this page
         // hasn't linked it yet (theme-loader.js links the one active at load).
         const themeCss = window.pbThemeCss && window.pbThemeCss[theme];
-        if (themeCss && !document.querySelector(`link[data-theme-css="${theme}"]`)) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet'; link.href = themeCss; link.dataset.themeCss = theme;
-            document.head.appendChild(link);
+        let themeLink = document.querySelector(`link[data-theme-css="${theme}"]`);
+        if (themeCss && !themeLink) {
+            themeLink = document.createElement('link');
+            themeLink.rel = 'stylesheet'; themeLink.href = themeCss; themeLink.dataset.themeCss = theme;
+            document.head.appendChild(themeLink);
         }
+        // Its colours exist only once that stylesheet has loaded: anything that reads them
+        // (the favicon, the e-ink gallery's dither) waits for it. Read sooner, they were the
+        // last theme's: the favicon kept the old theme's colours, from the T key and settings alike.
+        const themeReady = themeLink && !themeLink.sheet
+            ? new Promise((done) => { themeLink.addEventListener('load', done, { once: true }); themeLink.addEventListener('error', done, { once: true }); })
+            : Promise.resolve();
 
         // **FIX:** Add the new theme class to both <html> and <body>.
         docEl.classList.add(`${theme}-mode`);
@@ -597,12 +606,14 @@ function setupSettings() {
             manifestLink.href = THEMED_MANIFESTS.includes(theme) ? `/manifest-${theme}.json` : '/manifest.json';
         }
 
-        // Call the new function to update the favicon after the theme has been applied.
-        updateFavicon();
-
-        // Keep the e-ink gallery still in sync with the theme's ink/paper (it's a
-        // one-off dither, so it must be re-rendered when the palette changes).
-        if (docEl.classList.contains('eink-mode') && body.classList.contains('gallery-mode')) galleryRender();
+        // The favicon, in the theme's colours, once they're there (and only if this is still the theme).
+        themeReady.then(() => {
+            if (!docEl.classList.contains(`${theme}-mode`)) return;
+            updateFavicon();
+            // Keep the e-ink gallery still in sync with the theme's ink/paper (it's a
+            // one-off dither, so it must be re-rendered when the palette changes).
+            if (docEl.classList.contains('eink-mode') && body.classList.contains('gallery-mode')) galleryRender();
+        });
     }
 
     if (themeRadios.length > 0) {
