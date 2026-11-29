@@ -158,6 +158,21 @@
     const TA = AX * Math.sin(EPS), TB = 16, TY = cy - AX;      // the pole's track: an ellipse seen from a little above
     const PL = [['Arctic Circle, 66.6°N', 66.56], ['Stockholm, 59.3°N', 59.33], ['Jerusalem, 31.8°N', 31.778], ['Equator', 0]];
     const BOX_X = 400, BOX_W = 230, CHARS = 28;
+    const LEAD_X = 380, LEAD_GAP = 12, LEAD_SP = 8;   // leaders: where they turn into the boxes; their rings round the earth
+    // Do two leaders (polylines) cross anywhere?
+    const pathsCross = (P, Q) => {
+        const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+        for (let i = 1; i < P.length; i++) for (let j = 1; j < Q.length; j++) {
+            const a = P[i - 1], b = P[i], c = Q[j - 1], d = Q[j];
+            if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return true;
+        }
+        return false;
+    };
+    // The distance from the globe's centre to the segment a–b.
+    const segDist = (a, b) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((cx - a[0]) * dx + (cy - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(a[0] + t * dx - cx, a[1] + t * dy - cy);
+    };
     const boxH = (lines) => 34 + lines * 18 + 8;
     // Tall enough for the Arctic box's four lines of midnight sun.
     const DH = 52 + boxH(4) + 3 * boxH(2) + 4 * 12 + 8;
@@ -169,6 +184,7 @@
         g += `<line class="zh-thin" x1="${f(2 * cx - k.x)}" y1="${f(2 * cy - k.y)}" x2="${f(k.x)}" y2="${f(k.y)}"/>`;
         const ax = [Math.sin(dec), -Math.cos(dec)], bx = [Math.cos(dec), Math.sin(dec)];
         let by = 52;
+        const marks = [];
         for (const [name, lat] of PL) {
             const s = Math.sin(lat * rad), hl = R * Math.cos(lat * rad), c0 = [cx + ax[0] * R * s, cy + ax[1] * R * s];
             const p1 = [c0[0] - bx[0] * hl, c0[1] - bx[1] * hl], p2 = [c0[0] + bx[0] * hl, c0[1] + bx[1] * hl];
@@ -186,9 +202,45 @@
             const lines = [].concat(...body.map((p) => wrap(p, CHARS)));
             g += `<rect class="zh-box" x="${BOX_X}" y="${by}" width="${BOX_W}" height="${boxH(lines.length)}"/><text class="zh-b" x="${BOX_X + 10}" y="${by + 22}">${esc(name)}</text>`;
             lines.forEach((l, i) => { g += `<text x="${BOX_X + 10}" y="${by + 42 + i * 18}">${esc(l)}</text>`; });
-            g += `<polyline class="zh-thin" points="${f(p2[0])},${f(p2[1])} 380,${by + 18} ${BOX_X},${by + 18}"/><circle class="zh-dot" cx="${f(p2[0])}" cy="${f(p2[1])}" r="3.5"/>`;
+            marks.push({ p: p2, y: by + 18 });
             by += boxH(lines.length) + 12;
         }
+        // Each leader steps straight out of the earth, then, if the way to its box would cut across the
+        // earth or run along its rim, bends round it on a ring of its own before going to the box. Only
+        // the leaders that must bend get rings; the higher on the globe, the outer the ring, so no leader's
+        // step crosses another's bend, and a leader leaves its ring only on a line clear of every ring inside.
+        const out = (p, r) => { const a = Math.atan2(p[1] - cy, p[0] - cx); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+        const route = (bends) => {
+            const nb = bends.filter(Boolean).length; let ring = 0;
+            return marks.map(({ p, y }, i) => {
+                const E = [LEAD_X, y], pts = [p];
+                if (!bends[i]) pts.push(out(p, R + LEAD_GAP));
+                else {
+                    const r = R + LEAD_GAP + (nb - 1 - ring++) * LEAD_SP;
+                    const on = (a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+                    let a = Math.atan2(p[1] - cy, p[0] - cx);
+                    const turn = Math.sign((E[0] - cx) * Math.sin(a) - (E[1] - cy) * Math.cos(a)) || 1;   // the way round towards E
+                    pts.push(on(a));
+                    for (let k = 0; k < 90 && segDist(on(a), E) < r - 0.5; k++) { a -= turn * 2 * rad; pts.push(on(a)); }
+                }
+                return pts.concat([E, [BOX_X, y]]);
+            });
+        };
+        // Straight where the way is clear; a leader that would cross another bends too, until none cross.
+        const bends = marks.map(({ p, y }) => segDist(out(p, R + LEAD_GAP), [LEAD_X, y]) < R + LEAD_GAP - 0.5);
+        let paths = route(bends);
+        for (let changed = true; changed;) {
+            changed = false;
+            for (let i = 0; i < paths.length; i++) for (let j = i + 1; j < paths.length; j++) {
+                if (!pathsCross(paths[i], paths[j])) continue;
+                const k = !bends[i] ? i : !bends[j] ? j : -1;
+                if (k >= 0) { bends[k] = true; changed = true; }
+            }
+            if (changed) paths = route(bends);
+        }
+        paths.forEach((pts) => {
+            g += `<polyline class="zh-thin" points="${pts.map((q) => `${f(q[0])},${f(q[1])}`).join(' ')}"/><circle class="zh-dot" cx="${f(pts[0][0])}" cy="${f(pts[0][1])}" r="3.5"/>`;
+        });
         return g;
     }
     function daylightFigure(date) {
