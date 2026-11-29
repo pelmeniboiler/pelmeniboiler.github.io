@@ -2064,6 +2064,36 @@ try {
             `No fades; the keys match settings: T's favicon, L to every language, the 404 still in e-ink (${JSON.stringify({ moving: moving.slice(0, 8), theme, favicon: byKey === fresh, lang, at, after, errs })})`);
     }
 
+    // The daylight figure's leaders, every day of a year: none runs into the earth or along its rim,
+    // and none crosses another, so each dot plainly belongs to its box. And the ⌂← home link is the
+    // same (heading) size on every article as on Graflect's.
+    {
+        const vm = await import('node:vm');
+        const m = { exports: {} }; vm.runInNewContext(await fs.readFile(path.join(ROOT, 'scripts/blog/demos/daylight.js'), 'utf8'), { module: m, Intl, Date, Math });
+        const cx = 175, cy = 235, R = 150, problems = [];
+        const near = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((cx - a[0]) * dx + (cy - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + t * dx - cx, a[1] + t * dy - cy); };
+        const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+        for (let d = 0; d < 366; d++) {
+            const day = new Date(Date.UTC(2027, 0, 1 + d, 12));
+            const leads = [...m.exports.daylightFigure(day).matchAll(/<polyline class="zh-thin" points="([^"]+)"/g)].map((x) => x[1].split(' ').map((q) => q.split(',').map(Number)));
+            leads.forEach((L, i) => {
+                for (let k = 2; k < L.length; k++) if (near(L[k - 1], L[k]) < R + 4) problems.push(`${day.toISOString().slice(0, 10)}: leader ${i} on the earth`);
+                for (let j = i + 1; j < leads.length; j++) for (let a = 1; a < L.length; a++) for (let b = 1; b < leads[j].length; b++) {
+                    const [p, q, r, s] = [L[a - 1], L[a], leads[j][b - 1], leads[j][b]];
+                    if (o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0) problems.push(`${day.toISOString().slice(0, 10)}: leaders ${i} and ${j} cross`);
+                }
+            });
+        }
+        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } }); const p = await c.newPage(); const sizes = {};
+        for (const u of ['/blog/graflect/en/', '/blog/your-service-manual-should-be-an-app/en/', '/blog/you-should-sometimes-tell-time-using-proportional-hours/en/', '/blog/this-blog-now-supports-your-language/en/']) {
+            await p.goto(`${BASE}${u}`, { waitUntil: 'load' });
+            sizes[u] = await p.$eval('a[data-key="gt_nav_h2_home"]', (a) => getComputedStyle(a).fontSize + (a.parentElement.tagName === 'H2' ? ' h2' : ''));
+        }
+        await c.close();
+        ok(!problems.length && new Set(Object.values(sizes)).size === 1 && /h2$/.test(Object.values(sizes)[0]),
+            `Daylight leaders never touch the earth or cross, all year; ⌂← is one size everywhere (${JSON.stringify({ problems: problems.slice(0, 6), sizes })})`);
+    }
+
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
     {
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
