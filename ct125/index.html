@@ -26,7 +26,7 @@
         *, *::before, *::after { box-sizing: border-box; }
         [hidden] { display: none !important; }
         button, input, select { font: inherit; color: inherit; border-radius: 0; }
-        button { cursor: pointer; background: var(--bg-color); border: 1px solid var(--text-color); padding: 4px 10px; }
+        button { cursor: var(--cur-pointer, pointer); background: var(--bg-color); border: 1px solid var(--text-color); padding: 4px 10px; }
         button:hover, a.btn:hover { background: var(--text-color); color: var(--bg-color); }
         :focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
         body a[href] { color: inherit; text-decoration: underline; }
@@ -74,7 +74,7 @@
         .bike .custom-dropdown { width: auto; }
         .bike .custom-dropdown-toggle { gap: 10px; min-height: 40px; border-color: var(--text-color); }
         .bike .custom-dropdown-menu { min-width: 100%; width: max-content; max-width: 80vw; border-top: 2px solid var(--text-color); border-color: var(--text-color); }
-        body a.custom-dropdown-item[href] { cursor: pointer; text-decoration: none; }
+        body a.custom-dropdown-item[href] { cursor: var(--cur-pointer, pointer); text-decoration: none; }
         .custom-dropdown-item:hover, .custom-dropdown-item:focus-visible, .custom-dropdown-item[aria-selected="true"] { background: var(--text-color); color: var(--bg-color); outline: none; }
         /* The bike's name is the menu of bikes: a big name with a small pointer. */
         .name-dd .custom-dropdown-toggle { border: 0; padding: 0; background: none; min-height: 0; justify-content: flex-start; align-items: baseline; }
@@ -92,7 +92,7 @@
         input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .datebtn { padding: 1px 8px; font: inherit; font-size: .9rem; white-space: nowrap; }
-        .datebtn:disabled { cursor: default; }
+        .datebtn:disabled { cursor: var(--cur-default, default); }
         .owner-row .ow-d { min-height: 40px; }
         /* The calendar: square cells, the theme's two colours, nothing moves. */
         .cal { position: absolute; z-index: 90; width: 292px; padding: 8px; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--text-color); }
@@ -131,16 +131,16 @@
         .ro-note { margin: 0; padding: 8px 12px; border: 2px dashed var(--text-color); display: flex; flex-direction: column; gap: 6px; }
         .ro-note p { margin: 0; }
         .ro-note ul { margin: 0; padding-left: 20px; }
-        .ro-note summary { cursor: pointer; font-weight: bold; }
+        .ro-note summary { cursor: var(--cur-pointer, pointer); font-weight: bold; }
         .look { flex-basis: 100%; }
         .chk.done .nm2 small.look { text-decoration: none; }
         .cite-h { margin: 4px 0 0 !important; font-weight: bold; font-size: .84rem; }
         .vinfo .xref .gbtn { font-size: .85rem; padding: 2px 8px; }
-        .ro-toggle, .ro-pick { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+        .ro-toggle, .ro-pick { display: flex; gap: 8px; align-items: center; cursor: var(--cur-pointer, pointer); }
         .ro-pick { align-items: flex-start; }
         .ro-toggle input, .ro-pick input { width: 18px; height: 18px; accent-color: var(--text-color); flex: none; }
         /* read-only: the site strikes out disabled labels; here the row is still readable */
-        .chk:has(> input:disabled) { text-decoration: none; cursor: default; }
+        .chk:has(> input:disabled) { text-decoration: none; cursor: var(--cur-default, default); }
         .chk:not(.done):has(> input:disabled) .nm2 * { text-decoration: none; }
         .share-win p { margin: 0; }
         .share-win .share-ways { margin: 0; padding-left: 1.3em; }
@@ -278,7 +278,7 @@
         .box .bh h3 { margin: 0; font-size: 1rem; }
         .box .bh button { color: var(--text-color); }
         .box .bh button:hover { outline: 1px solid var(--bg-color); color: var(--bg-color); }
-        .chk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--text-color); cursor: pointer; }
+        .chk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--text-color); cursor: var(--cur-pointer, pointer); }
         .chk:first-of-type { border-top: 0; }
         .chk input[type=checkbox], .trow input { width: 20px; height: 20px; accent-color: var(--text-color); }
         .chk .nm2 small { display: block; }
@@ -299,7 +299,7 @@
         .t-ifbad li { border-left: 4px dashed var(--text-color); }
         .t-need li { border-left: 4px solid var(--text-color); }
         .t-done li b, .t-done li small, li.own b { text-decoration: line-through; }
-        .t-tool summary { cursor: pointer; list-style: none; }
+        .t-tool summary { cursor: var(--cur-pointer, pointer); list-style: none; }
         .t-tool summary::-webkit-details-marker { display: none; }
         .cost { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; }
         .cost div { display: flex; flex-direction: column; }
@@ -317,7 +317,7 @@
         .tl-sum div { border: 2px solid var(--text-color); padding: 10px 12px; display: flex; flex-direction: column; }
         .tl-sum b { font-size: 1.5rem; }
         .tl-sum span { font-size: .8rem; }
-        .trow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--text-color); align-items: start; cursor: pointer; }
+        .trow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--text-color); align-items: start; cursor: var(--cur-pointer, pointer); }
         .trow:first-child { border-top: 0; }
         .trow small { display: block; }
         .trow.own b { text-decoration: line-through; }
