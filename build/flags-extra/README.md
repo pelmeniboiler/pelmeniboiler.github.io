@@ -12,3 +12,7 @@ Also here: the Revolution and early America, and Israel's Ink Flag. Commons' pub
 svgo: the Gadsden flag (gad), the Green Mountain Boys (gmb), An Appeal to Heaven (aph) and the Ink Flag (ink). Drawn here:
 the Sons of Liberty's rebellious stripes (sol: nine, red at both edges) and Washington's Headquarters flag (gwh: blue,
 thirteen white six-pointed stars, 3-2-3-2-3).
+
+arms/: national arms from Commons (public domain, or CC BY 3.0 for Chad and Ireland; see styles/flags/LICENSE.txt),
+made smaller by svgo. build/flags.mjs draws each country with a file here as its arms on white, in place of a
+tricolour that would come out the same as others in two colours.

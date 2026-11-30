@@ -20,7 +20,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   styles/flags/LICENSE.txt). Every flag is 4:3 by a content-aware squeeze (plain stripes and fields give, cantons
   and emblems keep their shape); square flags stay square. Wendy's calls: TW's field and canton may share a colour;
   a thin border never merges with the field beside it; a small detail is never hatched, nor surrounded by hatching;
-  PNG's bird is black on white; VT's field is black; Wales is unhatched.
+  PNG's bird is black on white; VT's field is black; Wales is unhatched; KP is two colours; tricolours that
+  would come out the same are their arms on white (build/flags-extra/arms); BL is its own flag, not France's.
 
 ## Words
 
