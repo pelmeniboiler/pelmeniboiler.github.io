@@ -2,7 +2,7 @@
 # arms on Commons are share-alike or wouldn't download. Simple heraldic shapes, in the arms' own colours;
 # build/flags.mjs turns them into the theme's two colours.
 #
-#   python3 build/flags-extra/arms/draw.py      writes at, lu, ci .svg beside it (the rest of arms/ is Commons')
+#   python3 build/flags-extra/arms/draw.py      writes lu, ci .svg beside it (the rest of arms/ is Commons')
 import math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -161,20 +161,6 @@ def torch(x, y, h, stroke=BLACK):
 def write(name, s):
     open(os.path.join(HERE, f'{name}.svg'), 'w').write(s.replace('id="c"', f'id="{name}-c"').replace('url(#c)', f'url(#{name}-c)'))
 
-# Austria: the federal eagle, black, with a mural crown, the red-white-red shield on its breast, a sickle and
-# a hammer in its claws, and broken chains.
-def austria():
-    b = eagle(150, 60, 200, BLACK, GOLD)
-    b += mural_crown(144, 50, 40)
-    sd, sh = shield(130, 142, 40, 50, RED)
-    b += sh + f'<rect x="130" y="158" width="40" height="16" fill="{WHITE}"/>' + f'<path d="{sd}" fill="none" stroke="{BLACK}" stroke-width="2"/>'
-    b += f'<path d="M110 244q-30 4-30-24" fill="none" stroke="{GOLD}" stroke-width="7" stroke-linecap="round"/><path d="M108 244l8 14" stroke="{BLACK}" stroke-width="6"/>'
-    b += f'<path d="M190 244l20-4" stroke="{BLACK}" stroke-width="6" stroke-linecap="round"/><rect x="206" y="228" width="12" height="22" rx="2" fill="{GOLD}" stroke="{BLACK}" stroke-width="2"/>'
-    for side in (-1, 1):
-        x = 150 + side * 40
-        b += f'<ellipse cx="{x}" cy="262" rx="7" ry="4.5" fill="none" stroke="{GOLD}" stroke-width="3"/><ellipse cx="{x + side * 11}" cy="268" rx="4.5" ry="7" fill="none" stroke="{GOLD}" stroke-width="3"/>'
-    write('at', svg(300, 285, b))
-
 # Luxembourg: barry of ten white and blue, a red lion rampant crowned gold, a royal crown above.
 def luxembourg():
     sd, sh = shield(40, 70, 160, 190, WHITE)
@@ -209,4 +195,4 @@ def cote_divoire():
     b += ribbon(150, 240, 200)
     write('ci', svg(300, 290, b))
 
-for fn in (austria, luxembourg, cote_divoire): fn()
+for fn in (luxembourg, cote_divoire): fn()

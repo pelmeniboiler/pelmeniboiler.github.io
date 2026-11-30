@@ -79,7 +79,8 @@ Garuda Pancasila.svg"), Mali, Peru ("Escudo nacional del Perú.svg"), Romania, U
 Ukraine.svg"), Yemen ("Emblem of Yemen.svg"), Lithuania, Bulgaria, Colombia, Russia ("Coat of Arms of the
 Russian Federation.svg", Yevgeny Ukhnalyov's design: public domain in Russia, CC BY-SA 2.0 elsewhere), Poland
 ("Herb Polski.svg", Zygmunt Kamiński and Andrzej Heidrich's design), Azerbaijan ("Emblem of Azerbaijan.svg",
-vector by Zscout370); otherwise "Coat of arms of <country>.svg".
+vector by Zscout370), Austria ("Austria Bundesadler.svg", by Peter Diem with the Federal Ministry of Defence's
+web team); otherwise "Coat of arms of <country>.svg".
 Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Chad, "Coat of arms of
 Chad.svg" by Milenioscuro; Ireland, "Coat of arms of Ireland.svg" by Setanta Saki (also marked public domain as
 an Irish Government work).
@@ -91,4 +92,4 @@ Leone, "Coat of arms of Sierra Leone.svg", derivative work by Yuma from files by
 Zigeuner and Thommy9; Monaco, "Coat of arms of Monaco.svg" by Denelson83 and Echando una mano; Guinea, "Coat of
 Arms of Guinea.svg" by Turn685, derivative work by Avenhar.
 Drawn for this site (build/flags-extra/arms/draw.py, simple heraldic shapes, no one's artwork copied): the arms
-of Austria, Luxembourg and Côte d'Ivoire.
+of Luxembourg and Côte d'Ivoire.
