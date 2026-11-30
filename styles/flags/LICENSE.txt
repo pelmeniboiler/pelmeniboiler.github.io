@@ -1,4 +1,4 @@
-Flags in styles/flags/ come from four sources.
+Flags in styles/flags/ come from five sources.
 
 1. flag-icons (https://github.com/lipis/flag-icons), MIT:
 
@@ -67,3 +67,16 @@ Green Mountain Boys' flag ("Flag of the Vermont Republic.svg", released into the
 Lexicon), An Appeal to Heaven ("An Appeal to Heaven Flag.svg") and the Ink Flag ("Flag of Israel (1948).svg").
 Kept in build/flags-extra (gad, gmb, aph, ink), made smaller by svgo. The Sons of Liberty's rebellious stripes
 (sol) and Washington's Headquarters flag (gwh) are drawn there for this site.
+
+5. Arms on white, for tricolours that would otherwise come out the same in two colours: national arms and
+emblems from Wikimedia Commons, kept in build/flags-extra/arms (made smaller by svgo) and redrawn here in the
+theme's two colours. Public domain (state symbols exempt from copyright, or released by their authors):
+Armenia ("Coat of arms of Armenia.svg"), Belgium ("Coats of arms of Belgium Government.svg"), Estonia ("Small
+coat of arms of Estonia.svg"), France ("Arms of the French Republic.svg", also used for the places that fly
+France's flag), Gabon, Germany, Hungary, Italy ("Emblem of Italy.svg"), Indonesia ("National emblem of Indonesia
+Garuda Pancasila.svg"), Mali, Peru ("Escudo nacional del Perú.svg"), Romania, Ukraine ("Lesser Coat of Arms of
+Ukraine.svg"), Yemen ("Emblem of Yemen.svg"); otherwise "Coat of arms of
+<country>.svg".
+Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Chad, "Coat of arms of
+Chad.svg" by Milenioscuro; Ireland, "Coat of arms of Ireland.svg" by Setanta Saki (also marked public domain as
+an Irish Government work).
