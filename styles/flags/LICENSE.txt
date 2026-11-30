@@ -75,7 +75,7 @@ Armenia ("Coat of arms of Armenia.svg"), Belgium ("Coats of arms of Belgium Gove
 coat of arms of Estonia.svg"), France ("Arms of the French Republic.svg", also used for the places that fly
 France's flag), Gabon, Germany, Hungary, Italy ("Emblem of Italy.svg"), Indonesia ("National emblem of Indonesia
 Garuda Pancasila.svg"), Mali, Peru ("Escudo nacional del Perú.svg"), Romania, Ukraine ("Lesser Coat of Arms of
-Ukraine.svg"), Yemen ("Emblem of Yemen.svg"); otherwise "Coat of arms of
+Ukraine.svg"), Yemen ("Emblem of Yemen.svg"), Lithuania, Bulgaria, Colombia; otherwise "Coat of arms of
 <country>.svg".
 Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Chad, "Coat of arms of
 Chad.svg" by Milenioscuro; Ireland, "Coat of arms of Ireland.svg" by Setanta Saki (also marked public domain as

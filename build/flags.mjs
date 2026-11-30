@@ -48,6 +48,7 @@ const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw']);
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
+    bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
     ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
