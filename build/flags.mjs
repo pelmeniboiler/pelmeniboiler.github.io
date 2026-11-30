@@ -1,52 +1,105 @@
-// build/flags.mjs — every flag in the theme's two colours, for scripts/emoji.js.
+// build/flags.mjs — every flag in the theme's two colours, for scripts/flags.js.
 //
-//   node build/flags.mjs path/to/flag-icons/flags/4x3     (npm pack flag-icons; MIT, see styles/flags/LICENSE.txt)
+//   node build/flags.mjs path/to/flag-icons [path/to/hata]
+//     flag-icons: npm pack flag-icons (MIT); hata: npm pack @johnmorrisdotca/hata (MIT code; its flags are
+//     public-domain or CC0 drawings from Wikimedia Commons, each recorded in its manifest). Licences and
+//     sources: styles/flags/LICENSE.txt. Flags neither has are drawn in build/flags-extra/.
 //
-// Writes styles/flags/flags.json: { "fr": "<svg …>", … }. Each flag's colours are sorted by lightness: the
-// darkest becomes var(--flag-dark), the lightest var(--flag-light), and the ones between become hatching
-// (dark lines on light) where hatching reads, denser for darker, each at its own angle, so two colours of
-// the same lightness (Italy's green and red) still differ; otherwise the flag is drawn in the two colours
-// alone (stripes, crosses, crests, busy flags: see "Hatch or two colours" below). scripts/flags.js sets --flag-dark to
-// whichever of the theme's text and background is darker, so in a light theme the darkest flag colour is
-// the text colour, and in a dark theme the lightest is.
+// Writes styles/flags/flags.json: { "fr": "<svg …>", "us-ca": …, "irp": … }. Keys: a country's two letters
+// (its flag emoji), a subdivision's code (gb-eng, us-ca: their emoji tag sequences), or three letters for
+// a flag with no emoji of its own (see EXTRA below). Each keeps its own proportions, at a height of 480.
+//
+// Each flag's colours are sorted by lightness: the darkest becomes var(--flag-dark), the lightest
+// var(--flag-light), and the ones between become hatching (dark lines on light) where hatching reads,
+// denser for darker, each at its own angle; otherwise every colour goes to the dark or the light (see "Hatch
+// or two colours" below). scripts/flags.js sets --flag-dark to whichever of the theme's text and background
+// is darker, so in a light theme the darkest flag colour is the text colour, and in a dark theme the lightest is.
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-const SRC = process.argv[2];
-if (!SRC) { console.error('usage: node build/flags.mjs path/to/flag-icons/flags/4x3'); process.exit(1); }
+const [FI, HATA] = process.argv.slice(2);
+if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'styles', 'flags', 'flags.json');
+const DRAWN = path.join(ROOT, 'build', 'flags-extra');
 
-const files = (await fs.readdir(SRC)).filter((f) => /^[a-z]{2}\.svg$/.test(f)).sort();
+// From hata, by its module name: the 50 states and DC, and flags in place of (or beside) flag-icons'.
+const STATES = 'al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy dc'.split(' ');
+const FROM_HATA = {
+    sy: 'sy',                 // Syria's flag since 2025: green, white and black, three red stars
+    af: 'af--de-facto',       // the Islamic Emirate of Afghanistan's flag
+    irp: 'ir--pahlavi-1964',  // Iran, the Lion and Sun (1964–1980)
+    tib: 'xtb',               // Tibet, the snow lion flag
+    ...Object.fromEntries(STATES.map((s) => [`us-${s}`, `us-${s}`])),
+};
+// Drawn for this site (build/flags-extra): no emoji of their own, so three letters.
+const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen'];
+
+const jobs = [];
+const fi = path.join(FI, 'flags', '4x3');
+for (const f of (await fs.readdir(fi)).sort()) {
+    const m = f.match(/^([a-z]{2}|gb-(eng|sct|wls|nir))\.svg$/); if (!m) continue;
+    jobs.push({ key: m[1], svg: await fs.readFile(path.join(fi, f), 'utf8'), from: 'flag-icons' });
+}
+if (HATA) {
+    const manifest = JSON.parse(await fs.readFile(path.join(HATA, 'dist', 'manifest.json'), 'utf8'));
+    const drawings = new Map();   // module → its Commons licence
+    for (const e of manifest.flags) { drawings.set(e.code.toLowerCase(), e.licence); for (const v of e.variants || []) if (v.module && v.drawing) drawings.set(v.module, v.drawing.licence); }
+    for (const [key, mod] of Object.entries(FROM_HATA)) {
+        const lic = drawings.get(mod);
+        // Public domain, CC0, or "accepted" (Mississippi's: any use, no conditions).
+        if (!lic || !['public-domain', 'cc0', 'accepted'].includes(lic.kind)) { console.warn(`skip ${key}: ${mod} is ${lic ? lic.name : 'not in the manifest'}`); continue; }
+        const js = await fs.readFile(path.join(HATA, 'dist', 'flags', `${mod}.js`), 'utf8');
+        // The module's one string, in single quotes or backticks; read, not run.
+        const m = js.match(/var svg=(['`])((?:\\.|(?!\1)[^\\])*)\1/);
+        const svg = m[2].replace(/\\([\\'`$])/g, '$1');
+        const at = jobs.findIndex((j) => j.key === key); const job = { key, svg, from: `hata ${mod} (${lic.name})` };
+        if (at >= 0) jobs[at] = job; else jobs.push(job);
+    }
+}
+for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN, `${key}.svg`), 'utf8'), from: 'drawn' });
+
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
 
 const out = {};
-for (const f of files) {
-    const cc = f.slice(0, 2), svg = await fs.readFile(path.join(SRC, f), 'utf8');
+for (const { key: cc, svg } of jobs) {
     out[cc] = await page.evaluate(async ({ cc, svg }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
         const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const NS = 'http://www.w3.org/2000/svg';
+
+        // Its own proportions, at a height of 480: the drawing nested in a frame 480 high, so hatching and
+        // edges are the same size on every flag.
+        const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
+        const FW = Math.round(480 * vb[2] / vb[3]), FH = 480;
+        const doc = document.implementation.createDocument(NS, 'svg', null), root = doc.documentElement;
+        root.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
+        const inner = doc.importNode(src, true);
+        ['id', 'x', 'y'].forEach((a) => inner.removeAttribute(a));
+        inner.setAttribute('viewBox', vb.join(' ')); inner.setAttribute('width', FW); inner.setAttribute('height', FH); inner.setAttribute('preserveAspectRatio', 'none');
+        root.append(inner);
 
         // The palette: every colour written in it, and black where a shape has no fill of its own.
-        const doc = new DOMParser().parseFromString(svg, 'image/svg+xml'), root = doc.documentElement;
-        const PAINT = ['fill', 'stroke', 'stop-color'];
-        const colours = new Map();   // hex → rgb
+        const PAINT = ['fill', 'stroke', 'stop-color', 'color'];   // color: what currentColor means inside
+        const colours = new Map();
         const note = (v) => { if (!v) return; v = v.trim(); if (/^(none|transparent|inherit|currentcolor)$/i.test(v) || v.startsWith('url(')) return; const c = norm(v); if (c) colours.set(hex(c), c); };
+        const DECL = /(fill|stroke|stop-color|color)\s*:\s*([^;}"']+)/g;
         for (const el of root.querySelectorAll('*')) {
             for (const a of PAINT) note(el.getAttribute(a));
-            const st = el.getAttribute('style') || '';
-            for (const m of st.matchAll(/(fill|stroke|stop-color)\s*:\s*([^;]+)/g)) note(m[2]);
+            for (const m of (el.getAttribute('style') || '').matchAll(DECL)) note(m[2]);
+            if (el.localName === 'style') for (const m of el.textContent.matchAll(DECL)) note(m[2]);   // a stylesheet inside the drawing
         }
         colours.set('#000000', [0, 0, 0]);
 
-        // The flag drawn at 320×240, each pixel given the colour it's painted in (blends at edges: none).
-        const W = 320, H = 240;
-        const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+        // The flag drawn 240 high, each pixel given the colour it's painted in (blends at edges: none).
+        const H = 240, W = Math.round(H * FW / FH);
+        const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(root));
         await img.decode();
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
@@ -67,7 +120,7 @@ for (const f of files) {
         const total = kept.reduce((s, k) => s + k.n, 0) || 1;
         kept.forEach((k) => { k.w = k.n / total; });
         // How thick each colour's shapes are (how far, typically, from the edge of its own colour, of the
-        // flag's height) and in how many pieces (of 0.3% or more): thin stripes and broken fields hatch badly.
+        // flag's height), in how many pieces (of 0.3% or more), and which colours touch which, and how much.
         const D = new Float32Array(W * H).fill(1e9);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, l = lab[i];
             if ((x > 0 && lab[i - 1] !== l) || (y > 0 && lab[i - W] !== l) || (x < W - 1 && lab[i + 1] !== l) || (y < H - 1 && lab[i + W] !== l)) D[i] = 0; }
@@ -78,13 +131,19 @@ for (const f of files) {
             if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1); if (y < H - 1) D[i] = Math.min(D[i], D[i + W] + 1);
             if (x < W - 1 && y < H - 1) D[i] = Math.min(D[i], D[i + W + 1] + 1.414); if (x > 0 && y < H - 1) D[i] = Math.min(D[i], D[i + W - 1] + 1.414); }
         const seen = new Uint8Array(W * H);
-        kept.forEach((k) => { k.pieces = 0; k.ds = []; });
+        kept.forEach((k) => { k.pieces = 0; k.ds = []; k.touch = new Map(); });
         for (let s0 = 0; s0 < W * H; s0++) {
             if (seen[s0] || lab[s0] < 0) continue;
             const k = lab[s0]; let n = 0; const st = [s0]; seen[s0] = 1;
             while (st.length) { const i = st.pop(); n++; kept[k].ds.push(D[i]); const y = (i / W) | 0, x = i % W;
                 for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !seen[j] && lab[j] === k) { seen[j] = 1; st.push(j); } }
             if (n > W * H * 0.003) kept[k].pieces++;
+        }
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // touching: another colour within 2 pixels
+            const a = lab[y * W + x]; if (a < 0 || D[y * W + x] > 2) continue;
+            const near = new Set();
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= H || xx >= W) continue; const b = lab[yy * W + xx]; if (b >= 0 && b !== a) near.add(b); }
+            for (const b of near) kept[a].touch.set(b, (kept[a].touch.get(b) || 0) + 1 / H);
         }
         kept.forEach((k) => { k.ds.sort((a, b) => a - b); k.thick = k.ds.length ? k.ds[Math.floor(k.ds.length * 0.75)] / H : 0; delete k.ds; });
 
@@ -107,9 +166,22 @@ for (const f of files) {
         if (light) light.tok = 'var(--flag-light)';
         const Lstar = (c) => { const y = lum(c); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
         const snap = (c) => (!light || Math.abs(Lstar(c) - Lstar(dark.c)) <= Math.abs(Lstar(c) - Lstar(light.c)) ? dark.tok : light.tok);
+        kept.forEach((k) => { if (!k.tok) { k.tok = snap(k.c); k.snapped = true; } });
+        // A thin border must not run into the field beside it: where a thin shape (a fimbriation, a stripe)
+        // and what it touches have come out the same, the colour that was only snapped goes to the other
+        // side, if that leaves fewer such meetings (South Africa's red and blue: dark, so the white and gold
+        // borders show). Two thick shapes may share a colour (Taiwan's red field and blue canton).
+        const clash = () => { let s = 0; for (const a of kept) for (const [bi, len] of a.touch) { const b = kept[bi]; if (a.tok === b.tok && (a.thick < 0.04 || b.thick < 0.04) && len >= 0.15) s += len; } return s; };
+        const other = (t) => (t === dark.tok && light ? light.tok : dark.tok);
+        for (let round = 0; round < 8; round++) {
+            let best = null, now = clash(), gain = 0;
+            for (const k of kept.filter((k) => k.snapped)) { const was = k.tok; k.tok = other(was); const g = now - clash(); k.tok = was; if (g > gain + 1e-9) { gain = g; best = k; } }
+            if (!best) break;
+            best.tok = other(best.tok);
+        }
         const pick = (c, onlySolid) => {
             const rep = kept.find((k) => dist(k.c, c) < 40);
-            if (rep && rep.tok && (!onlySolid || rep === dark || rep === light)) return rep.tok;
+            if (rep && rep.tok && (!onlySolid || !rep.tok.startsWith('url('))) return rep.tok;
             return snap(c);
         };
         const tokenOf = (v, onlySolid) => {
@@ -126,30 +198,44 @@ for (const f of files) {
             for (const a of ['href', 'xlink:href']) { const h = el.getAttribute(a); if (h && h.startsWith('#') && ids.has(h.slice(1))) el.setAttribute(a, '#' + ids.get(h.slice(1))); }
             for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v) : a === 'stroke' ? tokenOf(v, true) : v)); }
             const sc = el.getAttribute('stop-color'); if (sc) el.setAttribute('stop-color', tokenOf(sc, true));
+            const co = el.getAttribute('color'); if (co) el.setAttribute('color', tokenOf(co, true));
             const st = el.getAttribute('style');
-            if (st) el.setAttribute('style', st.replace(/(fill|stroke|stop-color)\s*:\s*([^;]+)/g, (m, p, v) => `${p}:${fixRef(tokenOf(v, p !== 'fill'))}`));
+            if (st) el.setAttribute('style', st.replace(DECL, (m, p, v) => `${p}:${fixRef(tokenOf(v, p !== 'fill'))}`));
+            if (el.localName === 'style') el.textContent = el.textContent.replace(DECL, (m, p, v) => `${p}:${fixRef(tokenOf(v, p !== 'fill'))}`);
         }
         // A shape with no fill of its own is black: the darkest's token, or the nearest.
         root.setAttribute('fill', pick([0, 0, 0]));
-        root.removeAttribute('width'); root.removeAttribute('height'); root.removeAttribute('id');
-        const NS = 'http://www.w3.org/2000/svg';
         const defs = doc.createElementNS(NS, 'defs');
         for (const [i, k] of mids.entries()) {
             const p = doc.createElementNS(NS, 'pattern');
             p.setAttribute('id', `f-${cc}-h${i}`); p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '80'); p.setAttribute('height', '80');
-            p.setAttribute('patternTransform', `rotate(${k.angle})`);
+            // Shapes using it are in the drawing's own units, not the frame's: scaled to match.
+            p.setAttribute('patternTransform', `scale(${+(vb[3] / FH).toFixed(5)}) rotate(${k.angle})`);
             p.innerHTML = `<rect width="80" height="80" fill="var(--flag-light)"/><rect width="${k.width}" height="80" fill="var(--flag-dark)"/>`;
             defs.append(p);
         }
         root.prepend(defs);
         // An edge in the text colour, so a flag never vanishes into the page: light on light, or dark on dark.
         const edge = doc.createElementNS(NS, 'rect');
-        [['width', 640], ['height', 480], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 24]].forEach(([a, v]) => edge.setAttribute(a, v));
+        [['width', FW], ['height', FH], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 24]].forEach(([a, v]) => edge.setAttribute(a, v));
         root.append(edge);
-        return new XMLSerializer().serializeToString(root).replace(/\s+xmlns:xlink="[^"]*"/, (m) => /xlink:/.test(svg) ? m : '').replace(/>\s+</g, '><');
+        // Decimals the drawing can show at this size (a thousandth of its height), and no more: Commons'
+        // seals carry many more.
+        // Only in path coordinates (d, points): a transform's small scale factors need every decimal.
+        const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
+        const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
+        return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
     }, { cc, svg });
 }
 await browser.close();
+// Nothing but the theme's colours may be left in a flag.
+const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
+if (stray.length) { console.error('Colours left that are not the theme\'s:', stray.slice(0, 20)); process.exit(1); }
+// The states in a file of their own (flags-us.json): only a page that shows one fetches it.
 await fs.mkdir(path.dirname(OUT), { recursive: true });
-await fs.writeFile(OUT, JSON.stringify(out));
-console.log(`${Object.keys(out).length} flags → ${path.relative(ROOT, OUT)} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+const us = Object.fromEntries(Object.entries(out).filter(([k]) => k.startsWith('us-')));
+const rest = Object.fromEntries(Object.entries(out).filter(([k]) => !k.startsWith('us-')));
+await fs.writeFile(OUT, JSON.stringify(rest));
+await fs.writeFile(OUT.replace(/\.json$/, '-us.json'), JSON.stringify(us));
+for (const [n, o] of [['flags.json', rest], ['flags-us.json', us]]) console.log(`${Object.keys(o).length} flags → styles/flags/${n} (${(JSON.stringify(o).length / 1024).toFixed(0)} KB)`);
+const by = {}; for (const j of jobs) by[j.from.split(' ')[0]] = (by[j.from.split(' ')[0]] || 0) + 1; console.log(by);
