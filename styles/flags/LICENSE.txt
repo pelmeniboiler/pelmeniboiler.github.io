@@ -52,7 +52,8 @@ SOFTWARE.
 Its flags are drawings from Wikimedia Commons, each in the public domain, under CC0, or (Mississippi's)
 "copyrighted free use" (any use, no conditions); hata's manifest.json records each file, author and licence.
 Used here: the US states and DC, Syria (2025), the Islamic Emirate of Afghanistan, Iran's Lion and Sun
-(1964-1980) and Tibet.
+(1964-1980), Tibet, and the local flags of French Guiana, Guadeloupe, Martinique, Réunion, Saint-Pierre and
+Miquelon, Wallis and Futuna, and Mayotte.
 Saint-Barthélemy's local flag ("Flag of Saint Barthélemy (local).svg") is CC BY 2.5
 (https://creativecommons.org/licenses/by/2.5); its arms are from User:Manassas's "Blason St Barthélémy TOM
 entire.svg" on Wikimedia Commons. Here it is redrawn in the theme's two colours.

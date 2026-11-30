@@ -35,6 +35,8 @@ const FROM_HATA = {
     irp: 'ir--pahlavi-1964',  // Iran, the Lion and Sun (1964–1980)
     tib: 'xtb',               // Tibet, the snow lion flag
     bl: 'bl--local',          // Saint-Barthélemy's own flag, its arms on white (CC BY 2.5: credited in LICENSE.txt)
+    // France's overseas places with flags of their own, not France's (Wendy: "random french dependencies just get the FR flag").
+    gf: 'gf--local', gp: 'gp--local', pm: 'pm--local', re: 're--local', wf: 'wf--local', yt: 'yt--local', mq: 'mq',
     ...Object.fromEntries(STATES.map((s) => [`us-${s}`, `us-${s}`])),
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
@@ -51,10 +53,28 @@ const COLOURS = {
     bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
     aw: [[[204, 0, 0], 'light']],                                // Aruba: the star white
     ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
+    // [colour, 'dark' | 'light' | 'hatch' | null, 'outline'?]: an outlined colour gets a band of the other colour around it.
+    md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
+    'us-oh': [[[200, 16, 46], 'dark']],                          // Ohio: the red stripes dark, so they show
+    cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
+    dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
+    pt: [[[255, 255, 0], 'light', 'outline']],                   // Portugal: the sphere white, outlined
+    kr: [[[205, 46, 58], 'light', 'outline']],                   // South Korea: the taegeuk's red half white, outlined
+    no: [[[237, 41, 57], 'hatch']],                              // Norway, not Iceland: the field hatched
+    bd: [[[0, 106, 78], 'hatch'], [[244, 42, 65], 'dark']],     // Bangladesh, not Palau (or Japan): the field hatched
+    jo: [[[206, 17, 38], null, 'outline']],                      // Jordan, Comoros, South Sudan: the triangle apart from the stripes
+    km: [[[35, 158, 70], null, 'outline']],
+    ss: [[[15, 71, 175], null, 'outline']],
+    gw: [[[206, 17, 38], 'dark'], [[0, 0, 1], 'light'], [[0, 158, 73], 'hatch']],   // Guinea-Bissau: the star white on the red, out of the hatching
+    'us-az': [[[206, 92, 23], 'light']],                         // Arizona: the copper star light
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
 // drawn within about a seventh of square (Rhode Island).
 const SQUARE = new Set(['ch', 'va']);
+// Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
+const CUT = new Set(['us-az']);
+// Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
+const EVEN = new Set(['us-oh']);
 
 const jobs = [];
 const fi = path.join(FI, 'flags', '4x3');
@@ -85,7 +105,7 @@ for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN
 // are Commons' public-domain drawings, in build/flags-extra/arms/<key>.svg. Places that fly another's flag
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
-const FOLLOW = { gf: 'fr', gp: 'fr', mf: 'fr', pm: 'fr', re: 'fr', wf: 'fr', yt: 'fr', cp: 'fr', bq: 'nl' };
+const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
 const onWhite = (arms) => {
     const open = arms.match(/<svg\b[^>]*>/)[0];
     const num = (a) => { const m = open.match(new RegExp(`\\s${a}="([\\d.]+)(px)?"`)); return m ? +m[1] : null; };
@@ -116,7 +136,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -130,12 +150,13 @@ for (const job of jobs) {
         // worked out here from the drawing at its own proportions; the analysis below uses the flag simply
         // squeezed to the frame, and "Slices" at the end draws it in the content-aware layout.
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        const cut = window.cut = window.cut || [];
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
         const r = vb[2] / vb[3], square = r <= 1.15;
         const FW = square ? 480 : 640, FH = 480, T = FW / FH;
         const { across, segs } = await (async () => {
             const across = r > T;   // along x (wider than the frame) or along y (taller)
-            if (Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
+            if (even || Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
             const H0 = 240, W0 = Math.round(H0 * r);
             const s1 = src.cloneNode(true); s1.setAttribute('width', W0); s1.setAttribute('height', H0); s1.setAttribute('preserveAspectRatio', 'none');
             const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s1)); await im.decode();
@@ -149,11 +170,20 @@ for (const job of jobs) {
             plain[0] = plain[1];
             // Runs of plain shorter than 4 lines are left alone (an edge's anti-aliasing, a hairline gap).
             for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; if (plain[u] && e - u < 4) for (let k = u; k < e; k++) plain[k] = 0; u = e; }
-            const want = across ? H0 * T : W0 / T, need = N - want, P = plain.reduce((x, y) => x + y, 0);
-            const MIN = 0.2;   // a plain part keeps at least a fifth of its length
-            const f = P ? Math.max(MIN, 1 - need / P) : 1;
+            const want = across ? H0 * T : W0 / T, MIN = 0.2;   // a plain part keeps at least a fifth of its length
+            // Where Wendy has said so (CUT: Arizona, rays everywhere), the ends are cut, evenly, rather than the
+            // star squeezed: as little as gets the rest from the plain parts.
+            let e0 = 0;
+            const P = (k) => { let n = 0; for (let u = k; u < N - k; u++) n += plain[u]; return n; };
+            while (cuts && e0 < N / 4 && P(e0) * (1 - MIN) < N - 2 * e0 - want) e0++;
+            const n0 = N - 2 * e0, need = n0 - want, f = P(e0) ? Math.max(MIN, 1 - need / P(e0)) : 1;
+            if (e0) {
+                const i = across ? 0 : 1;
+                vb[i] += vb[i + 2] * e0 / N; vb[i + 2] *= n0 / N;
+                cut.push(cc);
+            }
             const segs = [];
-            for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; segs.push({ a: u / N, b: e / N, s: plain[u] ? f : 1 }); u = e; }
+            for (let u = e0; u < N - e0;) { let e = u; while (e < N - e0 && plain[e] === plain[u]) e++; segs.push({ a: (u - e0) / n0, b: (e - e0) / n0, s: plain[u] ? f : 1 }); u = e; }
             return { across, segs };
         })();
         const doc = document.implementation.createDocument(NS, 'svg', null), root = doc.documentElement;
@@ -246,22 +276,22 @@ for (const job of jobs) {
         // Wendy's calls on a colour come first, and a colour she's placed is never the darkest or lightest
         // the others are measured against (Aruba's red star, called white, is the darkest red there is).
         const force = new Map();
-        for (const [c, t] of calls) {
+        for (const [c, t, how] of calls) {
             const k = c === 'field' ? [...kept].sort((a, b) => b.w - a.w)[0] : [...kept].sort((a, b) => dist(a.c, c) - dist(b.c, c))[0];
-            if (k && (c === 'field' || dist(k.c, c) < 100)) force.set(k, t);
+            if (k && (c === 'field' || dist(k.c, c) < 100)) { if (t) force.set(k, t); if (how === 'outline') k.outline = true; }
         }
-        const big = kept.filter((k) => k.w >= 0.02), free = big.filter((k) => !force.has(k));
-        const from = free.length >= 2 ? free : big.length >= 2 ? big : kept;
+        const big = kept.filter((k) => k.w >= 0.02), free = big.filter((k) => !force.has(k)), freeAll = kept.filter((k) => !force.has(k) && k.w >= 0.003);
+        const from = free.length >= 2 ? free : freeAll.length >= 2 ? freeAll : big.length >= 2 ? big : kept;
         const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
         const busy = big.length >= 5 || two;
         const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && !force.has(k) && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
-            .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
+            .sort((a, b) => b.w - a.w).slice(0, 4).concat([...force].filter(([, t]) => t === 'hatch').map(([k]) => k)).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
         mids.forEach((k, i) => { k.tok = `var(--f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
-        if (dark) dark.tok = 'var(--flag-dark)';
-        if (light) light.tok = 'var(--flag-light)';
-        force.forEach((t, k) => { k.tok = `var(--flag-${t})`; });
+        if (dark && !mids.includes(dark)) dark.tok = 'var(--flag-dark)';
+        if (light && !mids.includes(light)) light.tok = 'var(--flag-light)';
+        force.forEach((t, k) => { if (t !== 'hatch') k.tok = `var(--flag-${t})`; });
         const Lstar = (c) => { const y = lum(c); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
         const snap = (c) => (!light || Math.abs(Lstar(c) - Lstar(dark.c)) <= Math.abs(Lstar(c) - Lstar(light.c)) ? dark.tok : light.tok);
         kept.forEach((k) => { if (!k.tok) { k.tok = snap(k.c); k.snapped = true; } });
@@ -279,6 +309,10 @@ for (const job of jobs) {
             if (!best) break;
             best.tok = other(best.tok);
         }
+        // An outlined colour (Wendy's calls: a triangle that would melt into the stripes beside it, a crescent
+        // across two fields) is drawn with a band of the other colour around it, outside its edge.
+        const OUT = 40 * vb[3] / FH;   // drawing units: 20 of the 480-high frame show
+        const outlined = (v) => { const c = v && norm(v.trim()); const k = c && kept.find((x) => dist(x.c, c) < 40); return k && k.outline ? k : null; };
         const pick = (c, onlySolid) => {
             const rep = kept.find((k) => dist(k.c, c) < 40);
             if (rep && rep.tok && (!onlySolid || !mids.includes(rep))) return rep.tok;
@@ -296,6 +330,14 @@ for (const job of jobs) {
             const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;width:640px;height:480px';
             const live = document.importNode(root, true); live.setAttribute('width', 640); live.setAttribute('height', 480); host.append(live); document.body.append(host);
             const SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line,text,use';
+            // An outlined shape's band, in its own units (a drawing may be scaled inside: Korea's is).
+            const own = [...root.querySelectorAll(SHAPES)];
+            [...live.querySelectorAll(SHAPES)].forEach((el, i) => {
+                const k = outlined(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1]);
+                if (!k || el.closest('defs,pattern,clipPath,mask,symbol,marker')) return;
+                const m = el.getScreenCTM(); const sc = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1;
+                own[i].setAttribute('data-sw', +(40 / (sc || 1)).toFixed(4));
+            });
             const tiny = [...live.querySelectorAll(SHAPES)].map((el, i) => [el, i]).filter(([el]) => {
                 if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return false;
                 const b = el.getBoundingClientRect(); return b.width < 2 && b.height < 2;
@@ -314,6 +356,12 @@ for (const job of jobs) {
         const fixRef = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => ids.has(id) ? `url(#${ids.get(id)})` : m);
         for (const el of root.querySelectorAll('*')) {
             const solid = el.hasAttribute('data-detail'); el.removeAttribute('data-detail');
+            const ok = outlined(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1]);
+            if (ok && !el.getAttribute('stroke') && !/stroke\s*:/.test(el.getAttribute('style') || '')) {
+                const t = mids.includes(ok) || ok.tok === 'var(--flag-dark)' ? 'var(--flag-light)' : 'var(--flag-dark)';
+                [['stroke', t], ['stroke-width', el.getAttribute('data-sw') || +OUT.toFixed(3)], ['paint-order', 'stroke'], ['stroke-linejoin', 'round']].forEach(([a, v]) => el.setAttribute(a, v));
+            }
+            el.removeAttribute('data-sw');
             for (const a of ['href', 'xlink:href']) { const h = el.getAttribute(a); if (h && h.startsWith('#') && ids.has(h.slice(1))) el.setAttribute(a, '#' + ids.get(h.slice(1))); }
             for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v, solid) : a === 'stroke' ? tokenOf(v, true) : v)); }
             const sc = el.getAttribute('stop-color'); if (sc) el.setAttribute('stop-color', tokenOf(sc, true));
@@ -383,8 +431,9 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [] });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc) });
 }
+console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.
 const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
