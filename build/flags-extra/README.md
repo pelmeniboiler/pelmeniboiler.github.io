@@ -15,4 +15,5 @@ thirteen white six-pointed stars, 3-2-3-2-3).
 
 arms/: national arms from Commons (public domain, or CC BY 3.0 for Chad and Ireland; see styles/flags/LICENSE.txt),
 made smaller by svgo. build/flags.mjs draws each country with a file here as its arms on white, in place of a
-tricolour that would come out the same as others in two colours.
+tricolour that would come out the same as others in two colours. Austria, the Netherlands, Russia, Luxembourg, Guinea, Côte d'Ivoire, Senegal,
+Nigeria and Sierra Leone are drawn here instead, by arms/draw.py (python3 build/flags-extra/arms/draw.py rewrites them).
