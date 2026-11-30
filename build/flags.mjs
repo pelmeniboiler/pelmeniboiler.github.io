@@ -5,9 +5,9 @@
 //     public-domain or CC0 drawings from Wikimedia Commons, each recorded in its manifest). Licences and
 //     sources: styles/flags/LICENSE.txt. Flags neither has are drawn in build/flags-extra/.
 //
-// Writes styles/flags/flags.json: { "fr": "<svg …>", "us-ca": …, "irp": … }. Keys: a country's two letters
+// Writes styles/flags/<key>.svg, one a flag, and styles/flags/index.json, their keys. Keys: a country's two letters
 // (its flag emoji), a subdivision's code (gb-eng, us-ca: their emoji tag sequences), or three letters for
-// a flag with no emoji of its own (see EXTRA below). Each keeps its own proportions, at a height of 480.
+// a flag with no emoji of its own (see EXTRA below). Every flag is 4:3 (640×480): see "One shape" below.
 //
 // Each flag's colours are sorted by lightness: the darkest becomes var(--flag-dark), the lightest
 // var(--flag-light), and the ones between become hatching (dark lines on light) where hatching reads,
@@ -17,11 +17,12 @@
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { optimize } from 'svgo';
 
 const [FI, HATA] = process.argv.slice(2);
 if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const OUT = path.join(ROOT, 'styles', 'flags', 'flags.json');
+const OUT = path.join(ROOT, 'styles', 'flags', 'index.json');
 const DRAWN = path.join(ROOT, 'build', 'flags-extra');
 
 // From hata, by its module name: the 50 states and DC, and flags in place of (or beside) flag-icons'.
@@ -38,6 +39,8 @@ const FROM_HATA = {
 const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen']);
+// Flags whose ends matter (Artsakh's stepped pattern runs to the fly edge): squeezed to 4:3, nothing cut.
+const SQUEEZE = new Set(['art']);
 
 const jobs = [];
 const fi = path.join(FI, 'flags', '4x3');
@@ -68,24 +71,31 @@ const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
 
 const out = {};
-for (const { key: cc, svg } of jobs) {
-    out[cc] = await page.evaluate(async ({ cc, svg, two }) => {
+for (const job of jobs) {
+    const { key: cc } = job;
+    // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
+    const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
+    const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
+    out[cc] = await page.evaluate(async ({ cc, svg, two, squeeze }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
         const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
         const NS = 'http://www.w3.org/2000/svg';
 
-        // Its own proportions, at a height of 480: the drawing nested in a frame 480 high, so hatching and
-        // edges are the same size on every flag.
+        // One shape: every flag 4:3, in a 640×480 frame. A wider or taller flag gives up half the difference
+        // by keeping its middle and half by being squeezed (a 1:2 flag keeps 82% of its width, squeezed 18%;
+        // a 3:2 one 94% and 6%), so neither its ends nor its emblems suffer much.
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
-        const FW = Math.round(480 * vb[2] / vb[3]), FH = 480;
+        const FW = 640, FH = 480, r = vb[2] / vb[3], T = FW / FH;
+        const cut = squeeze ? [1, 1] : r > T ? [Math.sqrt(T / r), 1] : [1, Math.sqrt(r / T)];
+        const vbc = [vb[0] + vb[2] * (1 - cut[0]) / 2, vb[1] + vb[3] * (1 - cut[1]) / 2, vb[2] * cut[0], vb[3] * cut[1]];
         const doc = document.implementation.createDocument(NS, 'svg', null), root = doc.documentElement;
         root.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
         const inner = doc.importNode(src, true);
         ['id', 'x', 'y'].forEach((a) => inner.removeAttribute(a));
-        inner.setAttribute('viewBox', vb.join(' ')); inner.setAttribute('width', FW); inner.setAttribute('height', FH); inner.setAttribute('preserveAspectRatio', 'none');
+        inner.setAttribute('viewBox', vbc.map((v) => +v.toFixed(3)).join(' ')); inner.setAttribute('width', FW); inner.setAttribute('height', FH); inner.setAttribute('preserveAspectRatio', 'none');
         root.append(inner);
 
         // The palette: every colour written in it, and black where a shape has no fill of its own.
@@ -193,6 +203,20 @@ for (const { key: cc, svg } of jobs) {
             const c = norm(t); return c ? pick(c, onlySolid) : v;
         };
 
+        // Detail no screen can show: a shape under 2 units of the 640-wide frame (a fifth of a pixel even in
+        // the emoji viewer, where a flag is about 53 pixels wide) is dropped. Commons' seals are full of them.
+        {
+            const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;width:640px;height:480px';
+            const live = document.importNode(root, true); live.setAttribute('width', 640); live.setAttribute('height', 480); host.append(live); document.body.append(host);
+            const SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line,text,use';
+            const tiny = [...live.querySelectorAll(SHAPES)].map((el, i) => [el, i]).filter(([el]) => {
+                if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return false;
+                const b = el.getBoundingClientRect(); return b.width < 2 && b.height < 2;
+            }).map(([, i]) => i);
+            host.remove();
+            const all = [...root.querySelectorAll(SHAPES)]; tiny.forEach((i) => all[i].remove());
+        }
+
         // Ids made unique to this flag, so many flags can share a page.
         const ids = new Map();
         root.querySelectorAll('[id]').forEach((el) => { const n = `f-${cc}-${el.id}`; ids.set(el.id, n); el.id = n; });
@@ -213,7 +237,7 @@ for (const { key: cc, svg } of jobs) {
             const p = doc.createElementNS(NS, 'pattern');
             p.setAttribute('id', `f-${cc}-h${i}`); p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '80'); p.setAttribute('height', '80');
             // Shapes using it are in the drawing's own units, not the frame's: scaled to match.
-            p.setAttribute('patternTransform', `scale(${+(vb[3] / FH).toFixed(5)}) rotate(${k.angle})`);
+            p.setAttribute('patternTransform', `scale(${+(vbc[2] / FW).toFixed(5)} ${+(vbc[3] / FH).toFixed(5)}) rotate(${k.angle})`);
             p.innerHTML = `<rect width="80" height="80" fill="var(--flag-light)"/><rect width="${k.width}" height="80" fill="var(--flag-dark)"/>`;
             defs.append(p);
         }
@@ -228,17 +252,19 @@ for (const { key: cc, svg } of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc) });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), squeeze: SQUEEZE.has(cc) });
 }
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.
 const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
 if (stray.length) { console.error('Colours left that are not the theme\'s:', stray.slice(0, 20)); process.exit(1); }
-// The states in a file of their own (flags-us.json): only a page that shows one fetches it.
-await fs.mkdir(path.dirname(OUT), { recursive: true });
-const us = Object.fromEntries(Object.entries(out).filter(([k]) => k.startsWith('us-')));
-const rest = Object.fromEntries(Object.entries(out).filter(([k]) => !k.startsWith('us-')));
-await fs.writeFile(OUT, JSON.stringify(rest));
-await fs.writeFile(OUT.replace(/\.json$/, '-us.json'), JSON.stringify(us));
-for (const [n, o] of [['flags.json', rest], ['flags-us.json', us]]) console.log(`${Object.keys(o).length} flags → styles/flags/${n} (${(JSON.stringify(o).length / 1024).toFixed(0)} KB)`);
+// One file a flag (styles/flags/<key>.svg), and a list of them (index.json): a page fetches only the flags
+// it shows, and the emoji viewer only those near where it's scrolled to.
+const DIR = path.dirname(OUT);
+await fs.mkdir(DIR, { recursive: true });
+for (const f of await fs.readdir(DIR)) if (/\.svg$|^flags(-us)?\.json$|^index\.json$/.test(f)) await fs.rm(path.join(DIR, f));
+for (const [k, v] of Object.entries(out)) await fs.writeFile(path.join(DIR, `${k}.svg`), v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(<svg[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"([^>]*?xmlns="http:\/\/www\.w3\.org\/2000\/svg")/, '$1$2'));
+await fs.writeFile(path.join(DIR, 'index.json'), JSON.stringify(Object.keys(out).sort()));
+const sizes = Object.values(out).map((v) => v.length).sort((a, b) => a - b);
+console.log(`${sizes.length} flags → styles/flags/<key>.svg: median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, largest ${(sizes.at(-1) / 1024).toFixed(0)} KB, all ${(sizes.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB`);
 const by = {}; for (const j of jobs) by[j.from.split(' ')[0]] = (by[j.from.split(' ')[0]] || 0) + 1; console.log(by);
