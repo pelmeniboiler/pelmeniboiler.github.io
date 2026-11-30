@@ -41,9 +41,11 @@ const FROM_HATA = {
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
 // subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
-const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp',
+const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-ce', 'md-ga',
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
-    'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink'];
+    'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink',
+    // In place of flag-icons' own: South Korea, its taegeuk in two clean halves.
+    'kr'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa']);
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
@@ -66,6 +68,9 @@ const COLOURS = {
     ss: [[[15, 71, 175], null, 'outline']],
     gw: [[[206, 17, 38], 'dark'], [[0, 0, 1], 'light'], [[0, 158, 73], 'hatch']],   // Guinea-Bissau: the star white on the red, out of the hatching
     'us-az': [[[206, 92, 23], 'light']],                         // Arizona: the copper star light
+    lu: [[[234, 46, 49], 'light']],                              // Luxembourg's arms: the red lion light, so it shows on the blue
+    ci: [[[50, 164, 62], 'dark']],                               // Côte d'Ivoire's arms: the green shield dark, its elephant white
+    dpr: [[[228, 30, 38], 'dark']],                              // Donetsk's arms: the red shield dark, the archangel white
     tib: [[[91, 165, 106], 'dark']],                             // Tibet: the snow lions' green manes (a gradient) dark, as before
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
@@ -75,6 +80,11 @@ const SQUARE = new Set(['ch', 'va']);
 const CUT = new Set(['us-az']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
 const EVEN = new Set(['us-oh']);
+// Flags drawn in two colours with outlines instead of hatching (Wendy's idea): what would be hatched is dark,
+// outlined in light, so it's still told apart from the dark beside it.
+const OUTLINE = new Set(['ae', 'art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jm', 'jo', 'ki', 'kw', 'la', 'lk',
+    'mg', 'mm', 'mr', 'ph', 'ps', 're', 'ru-ce', 'sb', 'sea', 'sr', 'st', 'sx', 'tg', 'ug', 'uz', 'vu',
+    'us-co', 'us-ia', 'us-mo', 'us-ms', 'us-nc', 'us-tx', 'us-ut', 'us-wy']);
 
 const jobs = [];
 const fi = path.join(FI, 'flags', '4x3');
@@ -98,7 +108,10 @@ if (HATA) {
         if (at >= 0) jobs[at] = job; else jobs.push(job);
     }
 }
-for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN, `${key}.svg`), 'utf8'), from: 'drawn' });
+for (const key of EXTRA) {
+    const job = { key, svg: await fs.readFile(path.join(DRAWN, `${key}.svg`), 'utf8'), from: 'drawn' }, at = jobs.findIndex((j) => j.key === key);
+    if (at >= 0) jobs[at] = job; else jobs.push(job);
+}
 
 // Tricolours (and a few bicolours) that come out the same in two colours are drawn instead as their arms on
 // white (Wendy's idea: Romania's, France's and Armenia's arms are distinct; the stripes aren't). The arms
@@ -138,7 +151,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -287,8 +300,11 @@ for (const job of jobs) {
         const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
         const busy = big.length >= 5 || two;
-        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && !force.has(k) && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
+        const hatchable = busy ? [] : kept.filter((k) => k !== dark && k !== light && !force.has(k) && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
             .sort((a, b) => b.w - a.w).slice(0, 4).concat([...force].filter(([, t]) => t === 'hatch').map(([k]) => k)).slice(0, 4).sort((a, b) => a.l - b.l);
+        // OUTLINE: what would be hatched is dark instead, outlined in light where it meets the dark.
+        if (outline) hatchable.forEach((k) => force.set(k, 'dark'));
+        const mids = outline ? [] : hatchable;
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
         mids.forEach((k, i) => { k.tok = `var(--f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
         if (dark && !mids.includes(dark)) dark.tok = 'var(--flag-dark)';
@@ -311,6 +327,9 @@ for (const job of jobs) {
             if (!best) break;
             best.tok = other(best.tok);
         }
+        // OUTLINE: everything dark is outlined, so the line shows whichever is drawn on top; only the big shapes
+        // (stripes, fields, discs), never an emblem's parts.
+        if (outline) kept.forEach((k) => { if (k.tok === 'var(--flag-dark)') k.outline = true; });
         // An outlined colour (Wendy's calls: a triangle that would melt into the stripes beside it, a crescent
         // across two fields) is drawn with a band of the other colour around it, outside its edge.
         const OUT = 40 * vb[3] / FH;   // drawing units: 20 of the 480-high frame show
@@ -350,7 +369,8 @@ for (const job of jobs) {
             // A shape (or group) under a sixteenth of the frame, and under a third of it each way, is a detail:
             // drawn solid, never hatched.
             const parts = [...live.querySelectorAll(SHAPES + ',g')], orig = [...root.querySelectorAll(SHAPES + ',g')];
-            parts.forEach((el, i) => { if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return; const b = el.getBoundingClientRect(); if (b.width * b.height < FW * FH / 16 && b.width < FW / 3 && b.height < FH / 3) orig[i].setAttribute('data-detail', ''); });
+            parts.forEach((el, i) => { if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return; const b = el.getBoundingClientRect(); if (b.width * b.height < FW * FH / 16 && b.width < FW / 3 && b.height < FH / 3) orig[i].setAttribute('data-detail', '');
+                if (el.localName !== 'g' && (b.width * b.height >= FW * FH / 6 || b.width >= FW * 0.9 || b.height >= FH * 0.9)) orig[i].setAttribute('data-big', ''); });
             host.remove();
             const all = [...root.querySelectorAll(SHAPES)]; tiny.forEach((i) => all[i].remove());
         }
@@ -379,9 +399,9 @@ for (const job of jobs) {
         root.querySelectorAll('[id]').forEach((el) => { const n = `f-${cc}-${el.id}`; ids.set(el.id, n); el.id = n; });
         const fixRef = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => ids.has(id) ? `url(#${ids.get(id)})` : m);
         for (const el of root.querySelectorAll('*')) {
-            const solid = el.hasAttribute('data-detail'); el.removeAttribute('data-detail');
+            const solid = el.hasAttribute('data-detail'), big = el.hasAttribute('data-big'); el.removeAttribute('data-detail'); el.removeAttribute('data-big');
             const ok = outlined(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1]);
-            if (ok && !el.getAttribute('stroke') && !/stroke\s*:/.test(el.getAttribute('style') || '')) {
+            if (ok && !(outline && !big) && !el.getAttribute('stroke') && !/stroke\s*:/.test(el.getAttribute('style') || '')) {
                 const t = mids.includes(ok) || ok.tok === 'var(--flag-dark)' ? 'var(--flag-light)' : 'var(--flag-dark)';
                 [['stroke', t], ['stroke-width', el.getAttribute('data-sw') || +OUT.toFixed(3)], ['paint-order', 'stroke'], ['stroke-linejoin', 'round']].forEach(([a, v]) => el.setAttribute(a, v));
             }
@@ -455,7 +475,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc) });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();

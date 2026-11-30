@@ -58,9 +58,9 @@ Saint-Barthélemy's local flag ("Flag of Saint Barthélemy (local).svg") is CC B
 (https://creativecommons.org/licenses/by/2.5); its arms are from User:Manassas's "Blason St Barthélémy TOM
 entire.svg" on Wikimedia Commons. Here it is redrawn in the theme's two colours.
 
-3. Drawn for this site (build/flags-extra), from their official descriptions: Artsakh, Abkhazia, South Ossetia,
-Northern Cyprus, Kurdistan, New England, Transnistria, Donetsk, Luhansk, Ichkeria, Sealand, Azawad, Biafra,
-Dagestan, Chechnya, Gagauzia, Republika Srpska and Somaliland (its shahada's lettering taken from hata's
+3. Drawn for this site (build/flags-extra), from their official descriptions: Artsakh, Abkhazia,
+Northern Cyprus, Kurdistan, New England, Transnistria, Ichkeria, Sealand, Azawad, Biafra,
+Chechnya, Gagauzia and Somaliland (its shahada's lettering taken from hata's
 public-domain drawing of the Islamic Emirate's flag).
 
 4. Wikimedia Commons, public domain (each file page marks it so): the Gadsden flag ("Gadsden flag.svg"), the
@@ -91,5 +91,14 @@ arms of Senegal.svg" by Xavi Garcia (Xavigivax); Nigeria, "Coat of arms of Niger
 Leone, "Coat of arms of Sierra Leone.svg", derivative work by Yuma from files by Bluebear2, Rinaldum, S@m,
 Zigeuner and Thommy9; Monaco, "Coat of arms of Monaco.svg" by Denelson83 and Echando una mano; Guinea, "Coat of
 Arms of Guinea.svg" by Turn685, derivative work by Avenhar.
-Drawn for this site (build/flags-extra/arms/draw.py, simple heraldic shapes, no one's artwork copied): the arms
-of Luxembourg and Côte d'Ivoire.
+Also under CC BY-SA 3.0 and adapted the same way: Luxembourg, traced from a picture of "Coat of arms of
+Luxembourg (Lesser).svg" (en:User:Ssolbergj and the authors of its sources; derivative works by Fry1989 and
+Xavigivax); Côte d'Ivoire, traced from a picture of "Coat of arms of Ivory Coast.svg" by Prez001; Donetsk (in
+place of its flag), "Coat of Arms of the Donetsk People's Republic.svg", SVG adaptation by MrPenguin20 of the
+arms uploaded by Юрас (also marked public domain as a state symbol).
+Under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), adapted the same way: Dagestan (in place of
+its flag), traced from a picture of "Coat of arms of Dagestan.svg" by Vichycombo.
+Public domain as state symbols, in place of their flags: Luhansk, traced from a picture of "Coat of arms of Lugansk
+People's Republic.svg" by Leonid 2; South Ossetia, traced from a picture of "Emblem of South Ossetia.svg" by
+Oc-pecypc; Republika Srpska, traced from a picture of "Seal of the Republika Srpska.svg" (also CC BY-SA 3.0; its
+uploaders are listed in the file's history); Sudan, "Emblem of Sudan.svg" by Thommy (CC0).

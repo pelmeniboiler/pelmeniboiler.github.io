@@ -2141,13 +2141,16 @@ try {
         const F = Object.fromEntries(await Promise.all('us za gb br lr my pn es cd cc nen bb ba by bf do ax'.split(' ').map(async (k) => [k, await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')])));
         const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
+        // And these outlined instead of hatched: no pattern, a band of light round the dark.
+        for (const k of 'cz jm us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
+        const outlined = 'cz jm us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));
         // Square flags stay square; a canton keeps its shape (the stripes beside it give instead).
         const head = async (k) => (await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')).slice(0, 120);
         const shape = { ch: (await head('ch')).includes('viewBox="0 0 480 480"'), 'us-ri': (await head('us-ri')).includes('viewBox="0 0 480 480"'), us: (await head('us')).includes('viewBox="0 0 640 480"'),
             gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-ga.svg'), 'utf8')).match(/<svg x=/g) || []).length };
-        res.picks = { wrongTwo: two, wrongHatched: hatched, shape };
+        res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape };
         const L = res.light, D = res.dark;
-        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
             `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
     }
 
