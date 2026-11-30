@@ -22,7 +22,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
 
 ## Words
 
-- G-d is never written out, in English or in Hebrew (אלקים, יי), in content, data or code.
+- G-d is never written out, in English or in Hebrew (אלקים, יי), in content, data or code. One exception, Wendy's
+  ruling: international flags may carry the shahada or other Arabic writing of the Name (Saudi Arabia, Somaliland…).
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
 
