@@ -1,10 +1,10 @@
 # Flags drawn for this site
 
 Flags missing from flag-icons and hata, drawn here from their official descriptions (simple shapes, no one's
-artwork copied): Artsakh (art), Abkhazia (abk), South Ossetia (ose), Northern Cyprus (ncy), Kurdistan (krd) and
+artwork copied): Artsakh (art), Abkhazia (abk), Northern Cyprus (ncy), Kurdistan (krd) and
 the New England pine tree ensign (nen: red, a white canton with a green pine; two colours, Wendy's call), Transnistria
-(pmr, the civil flag), Donetsk (dpr), Luhansk (lpr), Ichkeria (ich), Sealand (sea), Azawad (azw), Biafra (bfr), Dagestan
-(ru-da), Chechnya (ru-ce), Gagauzia (md-ga), Republika Srpska (ba-srp) and Somaliland (sml; the shahada's lettering from hata's public-domain
+(pmr, the civil flag), Ichkeria (ich), Sealand (sea), Azawad (azw), Biafra (bfr),
+, Chechnya (ru-ce), Gagauzia (md-ga) and Somaliland (sml; the shahada's lettering from hata's public-domain
 drawing of the Islamic Emirate's flag, the same words). Used by build/flags.mjs. Simplified where a detail would vanish at emoji size
 (Abkhazia's hand, Kurdistan's sun).
 
@@ -14,7 +14,12 @@ the Sons of Liberty's rebellious stripes (sol: nine, red at both edges) and Wash
 thirteen white six-pointed stars, 3-2-3-2-3).
 
 arms/: national arms from Commons (public domain; CC BY 3.0 for Chad and Ireland; CC BY-SA 3.0 for the Netherlands,
-Senegal, Nigeria, Sierra Leone, Monaco and Guinea; see styles/flags/LICENSE.txt), made smaller by svgo.
+Senegal, Nigeria, Sierra Leone, Monaco, Guinea, Luxembourg, Côte d'Ivoire and Donetsk; see styles/flags/LICENSE.txt), made smaller by svgo.
 build/flags.mjs draws each country with a file here as its arms on white, in place of a flag that would come out
-the same as others in two colours. Luxembourg and Côte d'Ivoire are drawn here instead, by arms/draw.py
-(python3 build/flags-extra/arms/draw.py rewrites them).
+the same as others in two colours. Luxembourg's, Côte d'Ivoire's, Luhansk's, Dagestan's, Republika Srpska's and South Ossetia's are traced
+from images Wendy supplied
+(potrace, a few flat colours each); Donetsk's (dpr), Luhansk's (lpr), Dagestan's (ru-da), Republika Srpska's (ba-srp), South
+Ossetia's (ose) and Sudan's (sd) arms stand in for their flags.
+
+kr.svg: South Korea, flag-icons' drawing (MIT) with its taegeuk redrawn as two halves, one path each, so an
+outline goes round each half; used in place of flag-icons' own.
