@@ -35,7 +35,7 @@ const FROM_HATA = {
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
 // subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
-const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp'];
+const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen']);
 
