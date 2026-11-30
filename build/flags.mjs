@@ -4,9 +4,9 @@
 //
 // Writes styles/flags/flags.json: { "fr": "<svg …>", … }. Each flag's colours are sorted by lightness: the
 // darkest becomes var(--flag-dark), the lightest var(--flag-light), and the ones between become hatching
-// (dark lines on light): denser for darker, and each at its own angle, so two colours of the same
-// lightness (Italy's green and red) still differ. At most four hatches: a crest's dozens of colours go to
-// the nearest of those chosen, so it reads as a crest, not a smudge. scripts/emoji.js sets --flag-dark to
+// (dark lines on light) where hatching reads, denser for darker, each at its own angle, so two colours of
+// the same lightness (Italy's green and red) still differ; otherwise the flag is drawn in the two colours
+// alone (stripes, crosses, crests, busy flags: see "Hatch or two colours" below). scripts/flags.js sets --flag-dark to
 // whichever of the theme's text and background is darker, so in a light theme the darkest flag colour is
 // the text colour, and in a dark theme the lightest is.
 import { chromium } from 'playwright';
@@ -44,36 +44,74 @@ for (const f of files) {
         }
         colours.set('#000000', [0, 0, 0]);
 
-        // How much of the flag each colour covers: drawn at 160×120 and counted, pixel by pixel.
+        // The flag drawn at 320×240, each pixel given the colour it's painted in (blends at edges: none).
+        const W = 320, H = 240;
         const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
         await img.decode();
-        const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120;
-        const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 160, 120);
-        const px = cx.getImageData(0, 0, 160, 120).data, area = new Map();
-        const list = [...colours].map(([h, c]) => ({ h, c, l: lum(c) }));
-        for (let i = 0; i < px.length; i += 4) {
-            if (px[i + 3] < 250) continue;
-            const p = [px[i], px[i + 1], px[i + 2]];
-            let best = null, bd = 1e9; for (const k of list) { const d = dist(p, k.c); if (d < bd) { bd = d; best = k; } }
-            if (best && bd < 24) area.set(best.h, (area.get(best.h) || 0) + 1);   // edges between colours don't count
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
+        const px = cx.getImageData(0, 0, W, H).data;
+        const list = [...colours].map(([h, c]) => ({ h, c, l: lum(c), n: 0 }));
+        const at = new Int16Array(W * H).fill(-1);
+        for (let i = 0; i < W * H; i++) {
+            if (px[i * 4 + 3] < 250) continue;
+            const p = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
+            let best = -1, bd = 1e9; list.forEach((k, j) => { const d = dist(p, k.c); if (d < bd) { bd = d; best = j; } });
+            if (bd < 24) { at[i] = best; list[best].n++; }
         }
-        const total = [...area.values()].reduce((a, b) => a + b, 0) || 1;
-        list.forEach((k) => { k.w = (area.get(k.h) || 0) / total; });
         // Nearly the same colour twice (an artist's #fff and #fefefe): one colour.
-        const used = list.filter((k) => k.w > 0).sort((a, b) => b.w - a.w), kept = [];
-        for (const k of used) { const same = kept.find((x) => dist(x.c, k.c) < 40); if (same) { same.w += k.w; k.to = same; } else kept.push(k); }
+        const kept = [];
+        for (const k of [...list].filter((k) => k.n).sort((a, b) => b.n - a.n)) { const same = kept.find((x) => dist(x.c, k.c) < 40); if (same) { same.n += k.n; k.to = same; } else { k.to = k; kept.push(k); } }
+        const lab = new Int16Array(W * H).fill(-1);
+        for (let i = 0; i < W * H; i++) if (at[i] >= 0) lab[i] = kept.indexOf(list[at[i]].to);
+        const total = kept.reduce((s, k) => s + k.n, 0) || 1;
+        kept.forEach((k) => { k.w = k.n / total; });
+        // How thick each colour's shapes are (how far, typically, from the edge of its own colour, of the
+        // flag's height) and in how many pieces (of 0.3% or more): thin stripes and broken fields hatch badly.
+        const D = new Float32Array(W * H).fill(1e9);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, l = lab[i];
+            if ((x > 0 && lab[i - 1] !== l) || (y > 0 && lab[i - W] !== l) || (x < W - 1 && lab[i + 1] !== l) || (y < H - 1 && lab[i + W] !== l)) D[i] = 0; }
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x;
+            if (x > 0) D[i] = Math.min(D[i], D[i - 1] + 1); if (y > 0) D[i] = Math.min(D[i], D[i - W] + 1);
+            if (x > 0 && y > 0) D[i] = Math.min(D[i], D[i - W - 1] + 1.414); if (x < W - 1 && y > 0) D[i] = Math.min(D[i], D[i - W + 1] + 1.414); }
+        for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x;
+            if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1); if (y < H - 1) D[i] = Math.min(D[i], D[i + W] + 1);
+            if (x < W - 1 && y < H - 1) D[i] = Math.min(D[i], D[i + W + 1] + 1.414); if (x > 0 && y < H - 1) D[i] = Math.min(D[i], D[i + W - 1] + 1.414); }
+        const seen = new Uint8Array(W * H);
+        kept.forEach((k) => { k.pieces = 0; k.ds = []; });
+        for (let s0 = 0; s0 < W * H; s0++) {
+            if (seen[s0] || lab[s0] < 0) continue;
+            const k = lab[s0]; let n = 0; const st = [s0]; seen[s0] = 1;
+            while (st.length) { const i = st.pop(); n++; kept[k].ds.push(D[i]); const y = (i / W) | 0, x = i % W;
+                for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !seen[j] && lab[j] === k) { seen[j] = 1; st.push(j); } }
+            if (n > W * H * 0.003) kept[k].pieces++;
+        }
+        kept.forEach((k) => { k.ds.sort((a, b) => a - b); k.thick = k.ds.length ? k.ds[Math.floor(k.ds.length * 0.75)] / H : 0; delete k.ds; });
 
-        // Darkest and lightest; up to four between, the largest, as hatches.
-        const byLum = [...kept].sort((a, b) => a.l - b.l);
+        // Hatch or two colours. The darkest and lightest are chosen among colours of 2% or more (a speck
+        // of white in a motto is not the flag's lightest). Between them, a colour is hatched only where
+        // hatching reads: 8% or more of the flag, shapes thick enough for the lines (not stripes), in at
+        // most three pieces (not a field cut up by crosses), and not a field over half the flag with real
+        // dark shapes on it. A flag of five colours or more is drawn in two. Every other colour goes to
+        // the dark or the light, whichever it's nearer in lightness. (Tuned on Wendy's picks: two colours
+        // for US, ZA, GB, BR, LR, MY, PN, ES, CD, CC; hatching for BB, BA, BY, BF, DO, AX.)
+        const big = kept.filter((k) => k.w >= 0.02), from = big.length >= 2 ? big : kept;
+        const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
-        const mids = kept.filter((k) => k !== dark && k !== light && k.w >= 0.004).slice(0, 4).sort((a, b) => a.l - b.l);
+        const busy = big.length >= 5;
+        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10))
+            .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
         mids.forEach((k, i) => { k.tok = `url(#f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
         if (dark) dark.tok = 'var(--flag-dark)';
         if (light) light.tok = 'var(--flag-light)';
-        const chosen = [dark, light, ...mids].filter(Boolean);
-        const solid = [dark, light].filter(Boolean);
-        const pick = (c, onlySolid) => { const from = onlySolid ? solid : chosen; let best = from[0], bd = 1e9; for (const k of from) { const d = onlySolid ? Math.abs(lum(c) - k.l) : dist(c, k.c); if (d < bd) { bd = d; best = k; } } return best.tok; };
+        const Lstar = (c) => { const y = lum(c); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
+        const snap = (c) => (!light || Math.abs(Lstar(c) - Lstar(dark.c)) <= Math.abs(Lstar(c) - Lstar(light.c)) ? dark.tok : light.tok);
+        const pick = (c, onlySolid) => {
+            const rep = kept.find((k) => dist(k.c, c) < 40);
+            if (rep && rep.tok && (!onlySolid || rep === dark || rep === light)) return rep.tok;
+            return snap(c);
+        };
         const tokenOf = (v, onlySolid) => {
             if (!v) return v; const t = v.trim();
             if (/^(none|transparent|inherit|currentcolor)$/i.test(t) || t.startsWith('url(')) return v;
