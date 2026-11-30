@@ -53,6 +53,9 @@ Its flags are drawings from Wikimedia Commons, each in the public domain, under 
 "copyrighted free use" (any use, no conditions); hata's manifest.json records each file, author and licence.
 Used here: the US states and DC, Syria (2025), the Islamic Emirate of Afghanistan, Iran's Lion and Sun
 (1964-1980) and Tibet.
+Saint-Barthélemy's local flag ("Flag of Saint Barthélemy (local).svg") is CC BY 2.5
+(https://creativecommons.org/licenses/by/2.5); its arms are from User:Manassas's "Blason St Barthélémy TOM
+entire.svg" on Wikimedia Commons. Here it is redrawn in the theme's two colours.
 
 3. Drawn for this site (build/flags-extra), from their official descriptions: Artsakh, Abkhazia, South Ossetia,
 Northern Cyprus, Kurdistan, New England, Transnistria, Donetsk, Luhansk, Ichkeria, Sealand, Azawad, Biafra,

@@ -34,6 +34,7 @@ const FROM_HATA = {
     af: 'af--de-facto',       // the Islamic Emirate of Afghanistan's flag
     irp: 'ir--pahlavi-1964',  // Iran, the Lion and Sun (1964–1980)
     tib: 'xtb',               // Tibet, the snow lion flag
+    bl: 'bl--local',          // Saint-Barthélemy's own flag, its arms on white (CC BY 2.5: credited in LICENSE.txt)
     ...Object.fromEntries(STATES.map((s) => [`us-${s}`, `us-${s}`])),
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
@@ -42,7 +43,7 @@ const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'i
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen']);
+const TWO_COLOURS = new Set(['nen', 'kp']);
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
@@ -65,7 +66,7 @@ if (HATA) {
     for (const [key, mod] of Object.entries(FROM_HATA)) {
         const lic = drawings.get(mod);
         // Public domain, CC0, or "accepted" (Mississippi's: any use, no conditions).
-        if (!lic || !['public-domain', 'cc0', 'accepted'].includes(lic.kind)) { console.warn(`skip ${key}: ${mod} is ${lic ? lic.name : 'not in the manifest'}`); continue; }
+        if (!lic || !['public-domain', 'cc0', 'accepted', 'cc-by'].includes(lic.kind)) { console.warn(`skip ${key}: ${mod} is ${lic ? lic.name : 'not in the manifest'}`); continue; }
         const js = await fs.readFile(path.join(HATA, 'dist', 'flags', `${mod}.js`), 'utf8');
         // The module's one string, in single quotes or backticks; read, not run.
         const m = js.match(/var svg=(['`])((?:\\.|(?!\1)[^\\])*)\1/);
@@ -75,6 +76,31 @@ if (HATA) {
     }
 }
 for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN, `${key}.svg`), 'utf8'), from: 'drawn' });
+
+// Tricolours (and a few bicolours) that come out the same in two colours are drawn instead as their arms on
+// white (Wendy's idea: Romania's, France's and Armenia's arms are distinct; the stripes aren't). The arms
+// are Commons' public-domain drawings, in build/flags-extra/arms/<key>.svg. Places that fly another's flag
+// (France's overseas, Caribbean Netherlands) follow it.
+const ARMS_DIR = path.join(DRAWN, 'arms');
+const FOLLOW = { gf: 'fr', gp: 'fr', mf: 'fr', pm: 'fr', re: 'fr', wf: 'fr', yt: 'fr', cp: 'fr', bq: 'nl' };
+const onWhite = (arms) => {
+    const open = arms.match(/<svg\b[^>]*>/)[0];
+    const num = (a) => { const m = open.match(new RegExp(`\\s${a}="([\\d.]+)(px)?"`)); return m ? +m[1] : null; };
+    const vb = (open.match(/viewBox="([^"]+)"/) || [])[1] || `0 0 ${num('width') || 100} ${num('height') || 100}`;
+    const [, , w, h] = vb.trim().split(/[\s,]+/).map(Number);
+    // The arms as tall as 70% of the flag (or 60% of its width, if wider), centred.
+    const H = Math.min(336, 384 * h / w), W = H * w / h;
+    const tag = open.replace(/\s(width|height|x|y|viewBox|preserveAspectRatio)="[^"]*"/g, '').replace(/<svg\b/, `<svg x="${(640 - W) / 2}" y="${(480 - H) / 2}" width="${W}" height="${H}" viewBox="${vb}"`);
+    const body = arms.slice(arms.indexOf(open) + open.length);
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480"><path fill="#fff" d="M0 0h640v480H0z"/>${tag}${body}</svg>`;
+};
+let armsKeys = [];
+try { armsKeys = (await fs.readdir(ARMS_DIR)).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)); } catch { /* none yet */ }
+for (const key of [...armsKeys, ...Object.keys(FOLLOW).filter((k) => armsKeys.includes(FOLLOW[k]))]) {
+    const svg = onWhite((await fs.readFile(path.join(ARMS_DIR, `${FOLLOW[key] || key}.svg`), 'utf8')).replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, ''));
+    const at = jobs.findIndex((j) => j.key === key), job = { key, svg, from: `arms on white (${FOLLOW[key] || key})` };
+    if (at >= 0) jobs[at] = job; else jobs.push(job);
+}
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
