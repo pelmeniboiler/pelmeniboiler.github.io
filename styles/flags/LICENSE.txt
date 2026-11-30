@@ -88,6 +88,7 @@ flag files made from them (styles/flags/<key>.svg) are adaptations, shared under
 (also used for Caribbean Netherlands), "State coat of arms of the Netherlands.svg" by Sodacan; Senegal, "Coat of
 arms of Senegal.svg" by Xavi Garcia (Xavigivax); Nigeria, "Coat of arms of Nigeria.svg" by Lumia1234; Sierra
 Leone, "Coat of arms of Sierra Leone.svg", derivative work by Yuma from files by Bluebear2, Rinaldum, S@m,
-Zigeuner and Thommy9; Monaco, "Coat of arms of Monaco.svg" by Denelson83 and Echando una mano.
+Zigeuner and Thommy9; Monaco, "Coat of arms of Monaco.svg" by Denelson83 and Echando una mano; Guinea, "Coat of
+Arms of Guinea.svg" by Turn685, derivative work by Avenhar.
 Drawn for this site (build/flags-extra/arms/draw.py, simple heraldic shapes, no one's artwork copied): the arms
-of Austria, Luxembourg, Guinea and Côte d'Ivoire.
+of Austria, Luxembourg and Côte d'Ivoire.

@@ -2,7 +2,7 @@
 # arms on Commons are share-alike or wouldn't download. Simple heraldic shapes, in the arms' own colours;
 # build/flags.mjs turns them into the theme's two colours.
 #
-#   python3 build/flags-extra/arms/draw.py      writes at, lu, gn, ci .svg beside it (the rest of arms/ is Commons')
+#   python3 build/flags-extra/arms/draw.py      writes at, lu, ci .svg beside it (the rest of arms/ is Commons')
 import math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -187,20 +187,6 @@ def luxembourg():
     b += royal_crown(120, 18, 92)
     write('lu', svg(240, 270, b))
 
-# Guinea: a white dove with an olive branch over a gold shield, a ribbon below.
-def guinea():
-    sd, sh = shield(50, 40, 160, 180, GOLD)
-    b = sh
-    dove = ('M70 140Q90 120 120 128Q135 100 165 92Q150 110 152 124Q175 118 196 104Q186 134 160 146Q150 160 128 160'
-            'Q110 168 96 158Q80 160 66 152Q74 148 70 140Z')
-    b += f'<path d="{dove}" fill="{WHITE}" stroke="{BLACK}" stroke-width="3" stroke-linejoin="round"/><circle cx="84" cy="141" r="3" fill="{BLACK}"/>'
-    b += f'<path d="M70 146L54 152L68 152Z" fill="{GOLD}" stroke="{BLACK}" stroke-width="2"/>'
-    b += f'<path d="M58 150Q48 168 56 186" fill="none" stroke="{GREEN}" stroke-width="3"/>'
-    for i, (x, y, r) in enumerate([(52, 162, 30), (60, 172, -30), (50, 176, 30), (58, 184, -30)]):
-        b += f'<ellipse cx="{x}" cy="{y}" rx="8" ry="3.5" transform="rotate({r} {x} {y})" fill="{GREEN}" stroke="{BLACK}" stroke-width="1"/>'
-    b += ribbon(130, 232, 200)
-    write('gn', svg(260, 280, b))
-
 # Côte d'Ivoire: a green shield with a white elephant's head, a rising sun above, two palms beside, a ribbon.
 def cote_divoire():
     b = ''
@@ -223,4 +209,4 @@ def cote_divoire():
     b += ribbon(150, 240, 200)
     write('ci', svg(300, 290, b))
 
-for fn in (austria, luxembourg, guinea, cote_divoire): fn()
+for fn in (austria, luxembourg, cote_divoire): fn()
