@@ -1,4 +1,4 @@
-Flags in styles/flags/ come from three sources.
+Flags in styles/flags/ come from four sources.
 
 1. flag-icons (https://github.com/lipis/flag-icons), MIT:
 
@@ -58,3 +58,9 @@ Used here: the US states and DC, Syria (2025), the Islamic Emirate of Afghanista
 Northern Cyprus, Kurdistan, New England, Transnistria, Donetsk, Luhansk, Ichkeria, Sealand, Azawad, Biafra,
 Dagestan, Chechnya, Gagauzia, Republika Srpska and Somaliland (its shahada's lettering taken from hata's
 public-domain drawing of the Islamic Emirate's flag).
+
+4. Wikimedia Commons, public domain (each file page marks it so): the Gadsden flag ("Gadsden flag.svg"), the
+Green Mountain Boys' flag ("Flag of the Vermont Republic.svg", released into the public domain by its author,
+Lexicon), An Appeal to Heaven ("An Appeal to Heaven Flag.svg") and the Ink Flag ("Flag of Israel (1948).svg").
+Kept in build/flags-extra (gad, gmb, aph, ink), made smaller by svgo. The Sons of Liberty's rebellious stripes
+(sol) and Washington's Headquarters flag (gwh) are drawn there for this site.

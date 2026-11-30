@@ -7,7 +7,7 @@
 //
 // Writes styles/flags/<key>.svg, one a flag, and styles/flags/index.json, their keys. Keys: a country's two letters
 // (its flag emoji), a subdivision's code (gb-eng, us-ca: their emoji tag sequences), or three letters for
-// a flag with no emoji of its own (see EXTRA below). Every flag is 4:3 (640×480): see "One shape" below.
+// a flag with no emoji of its own (see EXTRA below). Every flag is 4:3 (640×480), a square one square (480×480): see "One shape" below.
 //
 // Each flag's colours are sorted by lightness: the darkest becomes var(--flag-dark), the lightest
 // var(--flag-light), and the ones between become hatching (dark lines on light) where hatching reads,
@@ -22,7 +22,9 @@ import { optimize } from 'svgo';
 const [FI, HATA] = process.argv.slice(2);
 if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const OUT = path.join(ROOT, 'styles', 'flags', 'index.json');
+// FLAGS_ONLY=us-ga,nen FLAGS_OUT=/tmp/x: just those, written elsewhere (for trying a change).
+const OUT = path.join(process.env.FLAGS_OUT || path.join(ROOT, 'styles', 'flags'), 'index.json');
+const ONLY = process.env.FLAGS_ONLY ? new Set(process.env.FLAGS_ONLY.split(',')) : null;
 const DRAWN = path.join(ROOT, 'build', 'flags-extra');
 
 // From hata, by its module name: the 50 states and DC, and flags in place of (or beside) flag-icons'.
@@ -36,17 +38,25 @@ const FROM_HATA = {
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
 // subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
-const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp'];
+const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp',
+    // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
+    'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen']);
-// Flags whose ends matter (Artsakh's stepped pattern runs to the fly edge): squeezed to 4:3, nothing cut.
-const SQUEEZE = new Set(['art']);
+// Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
+const COLOURS = {
+    pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
+    'us-vt': [['field', 'dark']],                                // Vermont: a black field
+};
+// Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
+// drawn within about a seventh of square (Rhode Island).
+const SQUARE = new Set(['ch', 'va']);
 
 const jobs = [];
 const fi = path.join(FI, 'flags', '4x3');
 for (const f of (await fs.readdir(fi)).sort()) {
     const m = f.match(/^([a-z]{2}|gb-(eng|sct|wls|nir))\.svg$/); if (!m) continue;
-    jobs.push({ key: m[1], svg: await fs.readFile(path.join(fi, f), 'utf8'), from: 'flag-icons' });
+    jobs.push({ key: m[1], svg: await fs.readFile(path.join(SQUARE.has(m[1]) ? fi.replace(/4x3$/, '1x1') : fi, f), 'utf8'), from: 'flag-icons' });
 }
 if (HATA) {
     const manifest = JSON.parse(await fs.readFile(path.join(HATA, 'dist', 'manifest.json'), 'utf8'));
@@ -73,29 +83,55 @@ await page.setContent('<!doctype html><html><body></body></html>');
 const out = {};
 for (const job of jobs) {
     const { key: cc } = job;
+    if (ONLY && !ONLY.has(cc)) continue;
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, squeeze }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
         const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
         const NS = 'http://www.w3.org/2000/svg';
 
-        // One shape: every flag 4:3, in a 640×480 frame. A wider or taller flag gives up half the difference
-        // by keeping its middle and half by being squeezed (a 1:2 flag keeps 82% of its width, squeezed 18%;
-        // a 3:2 one 94% and 6%), so neither its ends nor its emblems suffer much.
+        // One shape: every flag 4:3 (a square one stays square), in a 640×480 frame (480×480). Content-aware:
+        // what's plain along the long side (stripes running on past a canton, a field beside an emblem) is
+        // squeezed, and what isn't (cantons, emblems, seals) keeps its shape; only if the plain parts can't
+        // give enough is the whole flag squeezed the rest of the way. Nothing is cut off. The layout is
+        // worked out here from the drawing at its own proportions; the analysis below uses the flag simply
+        // squeezed to the frame, and "Slices" at the end draws it in the content-aware layout.
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
-        const FW = 640, FH = 480, r = vb[2] / vb[3], T = FW / FH;
-        const cut = squeeze ? [1, 1] : r > T ? [Math.sqrt(T / r), 1] : [1, Math.sqrt(r / T)];
-        const vbc = [vb[0] + vb[2] * (1 - cut[0]) / 2, vb[1] + vb[3] * (1 - cut[1]) / 2, vb[2] * cut[0], vb[3] * cut[1]];
+        const r = vb[2] / vb[3], square = r <= 1.15;
+        const FW = square ? 480 : 640, FH = 480, T = FW / FH;
+        const { across, segs } = await (async () => {
+            const across = r > T;   // along x (wider than the frame) or along y (taller)
+            if (Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
+            const H0 = 240, W0 = Math.round(H0 * r);
+            const s1 = src.cloneNode(true); s1.setAttribute('width', W0); s1.setAttribute('height', H0); s1.setAttribute('preserveAspectRatio', 'none');
+            const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s1)); await im.decode();
+            const c = document.createElement('canvas'); c.width = W0; c.height = H0; c.getContext('2d').drawImage(im, 0, 0, W0, H0);
+            const d = c.getContext('2d').getImageData(0, 0, W0, H0).data;
+            const N = across ? W0 : H0, M = across ? H0 : W0;
+            const at = (u, v) => 4 * (across ? v * W0 + u : u * W0 + v);
+            // A line across the flag is plain if it's the same as the one before it (all but 1% of it).
+            const plain = new Uint8Array(N);
+            for (let u = 1; u < N; u++) { let diff = 0; for (let v = 0; v < M; v++) { const i = at(u, v), j = at(u - 1, v); if (Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2]) > 40) diff++; } plain[u] = diff <= M * 0.01; }
+            plain[0] = plain[1];
+            // Runs of plain shorter than 4 lines are left alone (an edge's anti-aliasing, a hairline gap).
+            for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; if (plain[u] && e - u < 4) for (let k = u; k < e; k++) plain[k] = 0; u = e; }
+            const want = across ? H0 * T : W0 / T, need = N - want, P = plain.reduce((x, y) => x + y, 0);
+            const MIN = 0.2;   // a plain part keeps at least a fifth of its length
+            const f = P ? Math.max(MIN, 1 - need / P) : 1;
+            const segs = [];
+            for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; segs.push({ a: u / N, b: e / N, s: plain[u] ? f : 1 }); u = e; }
+            return { across, segs };
+        })();
         const doc = document.implementation.createDocument(NS, 'svg', null), root = doc.documentElement;
         root.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
         const inner = doc.importNode(src, true);
         ['id', 'x', 'y'].forEach((a) => inner.removeAttribute(a));
-        inner.setAttribute('viewBox', vbc.map((v) => +v.toFixed(3)).join(' ')); inner.setAttribute('width', FW); inner.setAttribute('height', FH); inner.setAttribute('preserveAspectRatio', 'none');
+        inner.setAttribute('viewBox', vb.join(' ')); inner.setAttribute('width', FW); inner.setAttribute('height', FH); inner.setAttribute('preserveAspectRatio', 'none');
         root.append(inner);
 
         // The palette: every colour written in it, and black where a shape has no fill of its own.
@@ -182,12 +218,18 @@ for (const job of jobs) {
         const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
         const busy = big.length >= 5 || two;
-        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
+        const force = new Map();
+        for (const [c, t] of calls) {
+            const k = c === 'field' ? [...kept].sort((a, b) => b.w - a.w)[0] : [...kept].sort((a, b) => dist(a.c, c) - dist(b.c, c))[0];
+            if (k && (c === 'field' || dist(k.c, c) < 100)) force.set(k, t);
+        }
+        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && !force.has(k) && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
             .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
-        mids.forEach((k, i) => { k.tok = `url(#f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
+        mids.forEach((k, i) => { k.tok = `var(--f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
         if (dark) dark.tok = 'var(--flag-dark)';
         if (light) light.tok = 'var(--flag-light)';
+        force.forEach((t, k) => { k.tok = `var(--flag-${t})`; });
         const Lstar = (c) => { const y = lum(c); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
         const snap = (c) => (!light || Math.abs(Lstar(c) - Lstar(dark.c)) <= Math.abs(Lstar(c) - Lstar(light.c)) ? dark.tok : light.tok);
         kept.forEach((k) => { if (!k.tok) { k.tok = snap(k.c); k.snapped = true; } });
@@ -207,7 +249,7 @@ for (const job of jobs) {
         }
         const pick = (c, onlySolid) => {
             const rep = kept.find((k) => dist(k.c, c) < 40);
-            if (rep && rep.tok && (!onlySolid || !rep.tok.startsWith('url('))) return rep.tok;
+            if (rep && rep.tok && (!onlySolid || !mids.includes(rep))) return rep.tok;
             return snap(c);
         };
         const tokenOf = (v, onlySolid) => {
@@ -250,15 +292,54 @@ for (const job of jobs) {
         }
         // A shape with no fill of its own is black: the darkest's token, or the nearest.
         root.setAttribute('fill', pick([0, 0, 0]));
+        // Slices: the drawing, kept once (in defs), shown through one window a segment of the layout above,
+        // each squeezed by its own amount along the long side. A hatched colour is a custom property, and each
+        // window sets it to a pattern of its own, undoing that window's squeeze, so the lines keep one width
+        // and angle and run on unbroken from window to window.
         const defs = doc.createElementNS(NS, 'defs');
-        for (const [i, k] of mids.entries()) {
-            const p = doc.createElementNS(NS, 'pattern');
-            p.setAttribute('id', `f-${cc}-h${i}`); p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '80'); p.setAttribute('height', '80');
-            // Shapes using it are in the drawing's own units, not the frame's: scaled to match.
-            p.setAttribute('patternTransform', `scale(${+(vbc[2] / FW).toFixed(5)} ${+(vbc[3] / FH).toFixed(5)}) rotate(${k.angle})`);
-            p.innerHTML = `<rect width="80" height="80" fill="var(--flag-light)"/><rect width="${k.width}" height="80" fill="var(--flag-dark)"/>`;
-            defs.append(p);
+        while (root.firstChild) root.firstChild.remove();
+        const id = `f-${cc}--c`;
+        inner.setAttribute('id', id); inner.removeAttribute('preserveAspectRatio');
+        [['x', vb[0]], ['y', vb[1]], ['width', vb[2]], ['height', vb[3]]].forEach(([a, v]) => inner.setAttribute(a, v));
+        defs.append(inner);
+        // The squeezed windows go first, each running on a little under its neighbours (EPS: more than a pixel even
+        // at emoji size); the windows kept to shape go on top of them, edge to edge. So no seam shows the page
+        // through, and nothing drawn at one scale lies over a detail drawn at another.
+        const L = segs.reduce((t, g) => t + (g.b - g.a) * g.s, 0), LONG = across ? FW : FH, EPS = 40;
+        const wins = [];
+        let pos = 0;
+        const f5 = (v) => +v.toFixed(5);
+        for (const [n, g] of segs.entries()) {
+            const out = (g.b - g.a) * g.s / L * LONG;
+            const under = g.s < 1 && segs.some((h) => h.s > g.s);
+            const lo = n && under ? EPS : 0, hi = n < segs.length - 1 && under ? EPS : 0;
+            const s0 = (across ? vb[2] : vb[3]) * (g.b - g.a), sc = out / s0;            // drawing units → frame units, along the long side
+            const o0 = (across ? vb[0] : vb[1]) + (across ? vb[2] : vb[3]) * g.a;
+            const box = across ? [o0 - lo / sc, vb[1], s0 + (lo + hi) / sc, vb[3]] : [vb[0], o0 - lo / sc, vb[2], s0 + (lo + hi) / sc];
+            const win = doc.createElementNS(NS, 'svg');
+            const at = across ? [pos - lo, 0, out + lo + hi, FH] : [0, pos - lo, FW, out + lo + hi];
+            [['x', at[0]], ['y', at[1]], ['width', at[2]], ['height', at[3]]].forEach(([a, v]) => win.setAttribute(a, f5(v)));
+            win.setAttribute('viewBox', box.map(f5).join(' ')); win.setAttribute('preserveAspectRatio', 'none');
+            const sx = across ? sc : FW / vb[2], sy = across ? FH / vb[3] : sc;
+            // The frame's origin, in this window's drawing units: where every pattern starts.
+            const ox = box[0] - at[0] / sx, oy = box[1] - at[1] / sy;
+            const vars = [];
+            for (const [i, k] of mids.entries()) {
+                const p = doc.createElementNS(NS, 'pattern');
+                p.setAttribute('id', `f-${cc}-h${i}-${n}`); p.setAttribute('patternUnits', 'userSpaceOnUse'); p.setAttribute('width', '80'); p.setAttribute('height', '80');
+                p.setAttribute('patternTransform', `translate(${f5(ox)} ${f5(oy)}) scale(${f5(1 / sx)} ${f5(1 / sy)}) rotate(${k.angle})`);
+                p.innerHTML = `<rect width="80" height="80" fill="var(--flag-light)"/><rect width="${k.width}" height="80" fill="var(--flag-dark)"/>`;
+                defs.append(p);
+                vars.push(`--f-${cc}-h${i}:url(#f-${cc}-h${i}-${n})`);
+            }
+            if (vars.length) win.setAttribute('style', vars.join(';'));
+            // As one layer (the opacity makes it one), so its clipped edge doesn't let the shapes under
+            // the top one show through (a hairline at every seam).
+            const use = doc.createElementNS(NS, 'use'); use.setAttribute('href', '#' + id); use.setAttribute('opacity', '0.999');
+            win.append(use); wins.push([under ? 0 : 1, win]);
+            pos += out;
         }
+        wins.sort((a, b) => a[0] - b[0]).forEach(([, w]) => root.append(w));
         root.prepend(defs);
         // An edge in the text colour, so a flag never vanishes into the page: light on light, or dark on dark.
         const edge = doc.createElementNS(NS, 'rect');
@@ -270,7 +351,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), squeeze: SQUEEZE.has(cc) });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [] });
 }
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.
