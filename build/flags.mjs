@@ -140,6 +140,21 @@ for (const key of [...armsKeys, ...Object.keys(FOLLOW).filter((k) => armsKeys.in
     if (at >= 0) jobs[at] = job; else jobs.push(job);
 }
 
+// Wendy's ruling: the Name is hyphenated on the shahadas too, as G-d is in English. Each "الله" is cut between
+// its two lams, where they join, and a hyphen set in the gap: [x0, x1, y0, y1] of the cut and the dash's y, in
+// the drawing's own units; the field's colour, then the writing's.
+const hyphen = (cuts, field, ink, tf = '') => `<g${tf ? ` transform="${tf}"` : ''}>` + cuts.map(([x0, x1, y0, y1, dy]) => {
+    const w = x1 - x0, t = Math.max(4, w * 0.4);
+    return `<path fill="${field}" d="M${x0} ${y0}H${x1}V${y1}H${x0}Z"/><path fill="${ink}" d="M${x0 + w * 0.15} ${dy - t / 2}H${x1 - w * 0.15}V${dy + t / 2}H${x0 + w * 0.15}Z"/>`;
+}).join('') + '</g>';
+const SHAHADA = [[450, 458, 200, 232, 218], [274, 281, 195, 232, 215]];   // the Islamic Emirate's lettering (hata)
+const EDITS = {
+    sa: hyphen([[285, 297, 148, 170, 159], [178, 184, 156, 174, 165]], '#165d31', '#fff'),
+    af: hyphen(SHAHADA, '#fff', '#000'),
+    sml: hyphen(SHAHADA, '#006d21', '#fff', 'translate(260 -36.7) scale(.48)'),   // the same lettering, placed
+};
+for (const job of jobs) if (EDITS[job.key]) job.svg = job.svg.replace(/<\/svg>\s*$/, EDITS[job.key] + '</svg>');
+
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
