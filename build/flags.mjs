@@ -52,7 +52,6 @@ const COLOURS = {
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
     bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
     aw: [[[204, 0, 0], 'light']],                                // Aruba: the star white
-    ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
     // [colour, 'dark' | 'light' | 'hatch' | null, 'outline'?]: an outlined colour gets a band of the other colour around it.
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
     'us-oh': [[[200, 16, 46], 'dark']],                          // Ohio: the red stripes dark, so they show
@@ -102,7 +101,7 @@ for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN
 
 // Tricolours (and a few bicolours) that come out the same in two colours are drawn instead as their arms on
 // white (Wendy's idea: Romania's, France's and Armenia's arms are distinct; the stripes aren't). The arms
-// are Commons' public-domain drawings, in build/flags-extra/arms/<key>.svg. Places that fly another's flag
+// are Commons' drawings (credited in styles/flags/LICENSE.txt), in build/flags-extra/arms/<key>.svg. Places that fly another's flag
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
 const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
@@ -114,7 +113,9 @@ const onWhite = (arms) => {
     // The arms as tall as 70% of the flag (or 60% of its width, if wider), centred.
     const H = Math.min(336, 384 * h / w), W = H * w / h;
     const tag = open.replace(/\s(width|height|x|y|viewBox|preserveAspectRatio)="[^"]*"/g, '').replace(/<svg\b/, `<svg x="${(640 - W) / 2}" y="${(480 - H) / 2}" width="${W}" height="${H}" viewBox="${vb}"`);
-    const body = arms.slice(arms.indexOf(open) + open.length);
+    // Coordinates to about a pixel of the arms' drawn height: the engraved arms (Netherlands, Nigeria…) shed a
+    // third of their bytes, and nothing shows.
+    const body = optimize(arms, { multipass: true, floatPrecision: Math.max(0, Math.ceil(Math.log10(H / h))) }).data.replace(/^<svg\b[^>]*>/, '');
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480"><path fill="#fff" d="M0 0h640v480H0z"/>${tag}${body}</svg>`;
 };
 let armsKeys = [];

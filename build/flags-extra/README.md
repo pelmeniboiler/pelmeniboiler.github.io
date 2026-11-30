@@ -13,7 +13,8 @@ svgo: the Gadsden flag (gad), the Green Mountain Boys (gmb), An Appeal to Heaven
 the Sons of Liberty's rebellious stripes (sol: nine, red at both edges) and Washington's Headquarters flag (gwh: blue,
 thirteen white six-pointed stars, 3-2-3-2-3).
 
-arms/: national arms from Commons (public domain, or CC BY 3.0 for Chad and Ireland; see styles/flags/LICENSE.txt),
-made smaller by svgo. build/flags.mjs draws each country with a file here as its arms on white, in place of a
-tricolour that would come out the same as others in two colours. Austria, the Netherlands, Russia, Luxembourg, Guinea, Côte d'Ivoire, Senegal,
-Nigeria and Sierra Leone are drawn here instead, by arms/draw.py (python3 build/flags-extra/arms/draw.py rewrites them).
+arms/: national arms from Commons (public domain; CC BY 3.0 for Chad and Ireland; CC BY-SA 3.0 for the Netherlands,
+Senegal, Nigeria, Sierra Leone and Monaco; see styles/flags/LICENSE.txt), made smaller by svgo. build/flags.mjs draws
+each country with a file here as its arms on white, in place of a flag that would come out the same as others in two
+colours. Austria, Luxembourg, Guinea and Côte d'Ivoire are drawn here instead, by arms/draw.py
+(python3 build/flags-extra/arms/draw.py rewrites them).

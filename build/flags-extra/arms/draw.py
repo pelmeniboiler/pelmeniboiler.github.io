@@ -2,7 +2,7 @@
 # arms on Commons are share-alike or wouldn't download. Simple heraldic shapes, in the arms' own colours;
 # build/flags.mjs turns them into the theme's two colours.
 #
-#   python3 build/flags-extra/arms/draw.py      writes at, nl, ru, lu, gn, ci, sn, ng, sl .svg beside it
+#   python3 build/flags-extra/arms/draw.py      writes at, lu, gn, ci .svg beside it (the rest of arms/ is Commons')
 import math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -175,30 +175,6 @@ def austria():
         b += f'<ellipse cx="{x}" cy="262" rx="7" ry="4.5" fill="none" stroke="{GOLD}" stroke-width="3"/><ellipse cx="{x + side * 11}" cy="268" rx="4.5" ry="7" fill="none" stroke="{GOLD}" stroke-width="3"/>'
     write('at', svg(300, 285, b))
 
-# The Netherlands: a crowned shield, blue with gold billets and a crowned gold lion holding a sword and arrows.
-def netherlands():
-    sd, sh = shield(40, 70, 160, 190, BLUE)
-    b = clip(CLIP, sd) + sh + f'<g clip-path="url(#{CLIP})">'
-    for i, (x, y) in enumerate([(55, 85), (85, 82), (150, 82), (178, 88), (52, 140), (180, 150), (60, 200), (175, 205), (95, 235), (140, 238), (120, 90)]):
-        b += f'<rect x="{x}" y="{y}" width="11" height="18" fill="{GOLD}" stroke="{BLACK}" stroke-width="1"/>'
-    b += '</g>'
-    b += f'<path d="M78 120L58 88" stroke="{BLACK}" stroke-width="5"/><path d="M58 88l-4-9 9 4z" fill="{WHITE}" stroke="{BLACK}"/>'
-    b += lion(66, 102, 1.25, GOLD) + royal_crown(110, 92, 22)
-    b += f'<path d="M88 205l-18 18M92 208l-14 22M96 210l-8 24" stroke="{BLACK}" stroke-width="2.5"/>'
-    b += royal_crown(120, 18, 92)
-    write('nl', svg(240, 270, b))
-
-# Russia: a red shield with a gold double-headed eagle, three crowns, a small red shield on its breast.
-def russia():
-    sd, sh = shield(20, 20, 260, 300, RED)
-    b = sh + eagle(150, 92, 170, GOLD, GOLD, heads=2)
-    for x, y, w in ((122, 86, 28), (178, 86, 28), (150, 52, 40)):
-        b += royal_crown(x, y, w)
-    sd2, sh2 = shield(135, 165, 30, 38, RED)
-    b += sh2 + f'<path d="M142 192l7-15 7 10 5-5" fill="none" stroke="{WHITE}" stroke-width="3"/>'
-    b += f'<line x1="110" y1="250" x2="90" y2="212" stroke="{BLACK}" stroke-width="4"/><circle cx="196" cy="252" r="9" fill="{GOLD}" stroke="{BLACK}" stroke-width="2"/>'
-    write('ru', svg(300, 340, b))
-
 # Luxembourg: barry of ten white and blue, a red lion rampant crowned gold, a royal crown above.
 def luxembourg():
     sd, sh = shield(40, 70, 160, 190, WHITE)
@@ -247,52 +223,4 @@ def cote_divoire():
     b += ribbon(150, 240, 200)
     write('ci', svg(300, 290, b))
 
-# Senegal: a green star above a shield, per pale red with a gold lion and gold with a green baobab over a
-# wavy green fess; palm branches around, a ribbon below.
-def senegal():
-    b = star(150, 40, 24, GREEN)
-    b += palm_branch(86, 250, 190, -1) + palm_branch(214, 250, 190, 1)
-    sd, sh = shield(90, 75, 120, 160, GOLD)
-    b += clip(CLIP, sd) + sh + f'<g clip-path="url(#{CLIP})"><rect x="90" y="75" width="60" height="160" fill="{RED}"/>'
-    b += f'<path d="M150 190q8-6 15 0t15 0 15 0 15 0V202q-8 6-15 0t-15 0-15 0-15 0Z" fill="{GREEN}"/></g>'
-    b += f'<path d="{sd}" fill="none" stroke="{BLACK}" stroke-width="3"/><line x1="150" y1="75" x2="150" y2="232" stroke="{BLACK}" stroke-width="2"/>'
-    b += lion(94, 112, 0.56, GOLD)
-    b += f'<path d="M176 186V150q-12-2-14-14 4-14 16-12 4-12 14-6 10-2 12 10 8 8 0 16-6 6-14 4V186Z" fill="{GREEN}" stroke="{BLACK}" stroke-width="2"/>'
-    b += ribbon(150, 250, 180)
-    write('sn', svg(300, 300, b))
-
-# Nigeria: a black shield with a white wavy pall, a red eagle above on a wreath, two white horses beside.
-def nigeria():
-    b = f'<ellipse cx="150" cy="78" rx="44" ry="8" fill="{GREEN}" stroke="{BLACK}" stroke-width="2"/>'
-    b += eagle(150, -2, 92, RED, RED, legs=False)
-    sd, sh = shield(95, 90, 110, 140, BLACK)
-    b += clip(CLIP, sd) + sh + f'<g clip-path="url(#{CLIP})">'
-    b += f'<path d="M100 92q12 18 30 30t20 34q2-18 20-34t30-30M150 156q-8 20 0 40t0 40" fill="none" stroke="{WHITE}" stroke-width="12"/></g>'
-    horse = ('M10 40Q4 20 18 10L22 2L26 9Q36 8 42 16Q48 28 52 40Q60 46 62 60L58 100L50 100L52 66Q44 70 36 68L34 100L26 100'
-             'L28 64Q22 56 26 44Q20 44 14 46Z')
-    b += f'<path d="{horse}" transform="translate(38 112) scale(0.95)" fill="{WHITE}" stroke="{BLACK}" stroke-width="2.5" stroke-linejoin="round"/>'
-    b += f'<path d="{horse}" transform="translate(262 112) scale(-0.95 0.95)" fill="{WHITE}" stroke="{BLACK}" stroke-width="2.5" stroke-linejoin="round"/>'
-    b += f'<path d="M60 236Q150 256 240 236" fill="none" stroke="{GREEN}" stroke-width="10"/>'
-    for x in (80, 120, 180, 220):
-        b += f'<circle cx="{x}" cy="{240 if x in (80, 220) else 246}" r="7" fill="{RED}" stroke="{BLACK}" stroke-width="1.5"/>'
-    b += ribbon(150, 254, 170)
-    write('ng', svg(300, 316, f'<g transform="translate(0 26)">{b}</g>'))
-
-# Sierra Leone: a white chief, zigzagged below, with three torches; green with a gold lion passant; wavy white
-# and blue below; gold lions either side.
-def sierra_leone():
-    b = lion(4, 120, 0.62, GOLD, passant=False) + lion(296 - 62, 120, 0.62, GOLD, passant=False, mirror=True)
-    sd, sh = shield(80, 40, 140, 190, GREEN)
-    b += clip(CLIP, sd) + sh + f'<g clip-path="url(#{CLIP})">'
-    zig = [(80, 40), (220, 40), (220, 95)] + [(220 - 14 * i, 95 if i % 2 == 0 else 108) for i in range(11)] + [(80, 95)]
-    b += f'<polygon points="{pts(zig)}" fill="{WHITE}" stroke="{BLACK}" stroke-width="1.5"/>'
-    for i in range(4):
-        y = 168 + 16 * i
-        b += f'<path d="M78 {y}q12-7 23 0t23 0 23 0 23 0 23 0 23 0 23 0V{y + 8}q-12 7-23 0t-23 0-23 0-23 0-23 0-23 0-23 0Z" fill="{WHITE if i % 2 == 0 else BLUE}"/>'
-    b += '</g>' + f'<path d="{sd}" fill="none" stroke="{BLACK}" stroke-width="3"/>'
-    for x in (112, 150, 188): b += torch(x, 48, 42)
-    b += lion(102, 112, 0.74, GOLD, passant=True)
-    b += ribbon(150, 238, 220)
-    write('sl', svg(300, 290, b))
-
-for fn in (austria, netherlands, russia, luxembourg, guinea, cote_divoire, senegal, nigeria, sierra_leone): fn()
+for fn in (austria, luxembourg, guinea, cote_divoire): fn()
