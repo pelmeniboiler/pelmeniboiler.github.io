@@ -30,7 +30,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
 ## Words
 
 - G-d is never written out, in English or in Hebrew (אלקים, יי), in content, data or code. One exception, Wendy's
-  ruling: international flags may carry the shahada or other Arabic writing of the Name (Saudi Arabia, Somaliland…).
+  ruling: international flags may carry the shahada or other Arabic writing of the Name (Saudi Arabia, Somaliland…);
+  on the shahadas it is hyphenated too, cut between its two lams with a dash in the gap (EDITS in build/flags.mjs).
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
 
