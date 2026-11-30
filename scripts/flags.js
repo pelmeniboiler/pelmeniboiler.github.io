@@ -5,20 +5,21 @@
 // darkest flag colour is the text colour; in a dark theme the lightest is. Worked out again whenever the
 // theme changes (its class, its inline palette, or its stylesheet arriving).
 //
-//   pbFlags.load()            → Promise of the flags (fetched once, only by a page that shows one)
-//   pbFlags.load('us-ca')     → … and the US states' file too, if the key is a state's (flags-us.json)
-//   pbFlags.has('fr')         → is there a flag for it (after load)
+//   pbFlags.load('fr')        → Promise: that flag fetched (styles/flags/fr.svg, once; only flags a page shows)
+//   pbFlags.load()            → Promise of the keys there are flags for (styles/flags/index.json)
+//   pbFlags.has('fr')         → is that flag here (after its load)
 //   pbFlags.element('fr', t)  → <span class="emoji emoji-flag"> with the flag, and t (the emoji) for copying
 // Keys: a country's two letters, a subdivision's code (gb-eng, us-ca), or three letters (irp, tib, abk…).
 // Used by scripts/emoji.js (flag emoji anywhere) and tools/emojiviewer.html.
 (() => {
     if (window.pbFlags) return;
     const NS = 'http://www.w3.org/2000/svg', root = document.documentElement;
-    let map = null;
-    const files = {};
-    const get = (name) => files[name] || (files[name] = fetch(`/styles/flags/${name}.json`)
-        .then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => { map = Object.assign(map || {}, m); ink(); return map; }));
-    const load = (key) => (key && /^us-/.test(key) ? Promise.all([get('flags'), get('flags-us')]).then(() => map) : get('flags'));
+    let map = null, keys = null;
+    const got = {};
+    const index = () => keys || (keys = fetch('/styles/flags/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then((k) => new Set(k)));
+    const load = (key) => (!key ? index() : index().then((k) => (!k.has(key) ? null : got[key] || (got[key] = fetch(`/styles/flags/${key}.svg`)
+        .then((r) => (r.ok ? r.text() : null)).catch(() => null)
+        .then((svg) => { if (!svg) return null; const first = !map; map = map || {}; map[key] = svg; if (first) ink(); return svg; })))));
 
     // Relative luminance of a CSS colour as the browser computes it.
     let probe = null;

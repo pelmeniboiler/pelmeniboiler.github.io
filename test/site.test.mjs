@@ -2121,6 +2121,9 @@ try {
             const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
             await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
             await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.emoji-flag'), null, { timeout: 20000 });
+            // Flags come as they near the screen: scroll past them all.
+            await p.evaluate(async () => { const gs = [...document.querySelectorAll('.glyph[data-flag]')]; for (let i = 0; i < gs.length; i += 12) { gs[i].scrollIntoView(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); } });
+            await p.waitForFunction(() => document.querySelectorAll('.glyph[data-flag]').length === document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length, null, { timeout: 30000 }).catch(() => {});
             const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length }));
             await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
             // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
@@ -2135,12 +2138,12 @@ try {
             res[theme] = { ...viewer, ...page, errs }; await c.close();
         }
         // Wendy's picks: these read best in two colours, these hatched.
-        const F = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/flags.json'), 'utf8'));
+        const F = Object.fromEntries(await Promise.all('us za gb br lr my pn es cd cc nen bb ba by bf do ax'.split(' ').map(async (k) => [k, await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')])));
         const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
         res.picks = { wrongTwo: two, wrongHatched: hatched };
         const L = res.light, D = res.dark;
-        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio[3] === 1.5 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length,
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length,
             `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
     }
 

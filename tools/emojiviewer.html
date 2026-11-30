@@ -282,9 +282,17 @@
                     render(stack);
                     void mainContainer.offsetHeight;   // lay it out, so the browser asks for the fonts it needs
                     // Flags in the theme's two colours (scripts/flags.js), in place of the fonts' flags.
-                    const flagsIn = window.pbFlags ? Promise.all([pbFlags.load(), pbFlags.load('us-al')]).then(() => {
-                        mainContainer.querySelectorAll('.glyph[data-flag]').forEach((g) => { if (pbFlags.has(g.dataset.flag)) { g.replaceChildren(pbFlags.element(g.dataset.flag, g.textContent)); } });
-                    }) : Promise.resolve();
+                    // Each flag is fetched as it comes near the screen; the page shows when the ones in view are in.
+                    const glyphs = [...mainContainer.querySelectorAll('.glyph[data-flag]')];
+                    const flagsIn = !window.pbFlags || !glyphs.length ? Promise.resolve() : new Promise((first) => {
+                        const io = new IntersectionObserver((es) => {
+                            Promise.all(es.filter((e) => e.isIntersecting).map(({ target: g }) => {
+                                io.unobserve(g);
+                                return pbFlags.load(g.dataset.flag).then(() => { if (pbFlags.has(g.dataset.flag)) g.replaceChildren(pbFlags.element(g.dataset.flag, g.textContent)); });
+                            })).then(first);
+                        }, { rootMargin: '100% 0px' });
+                        glyphs.forEach((g) => io.observe(g));
+                    });
                     return Promise.race([Promise.all([document.fonts.ready, flagsIn]), new Promise((r) => setTimeout(r, 8000))]);
                 })
                 .then(() => { mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy'); });
