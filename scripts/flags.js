@@ -6,15 +6,19 @@
 // theme changes (its class, its inline palette, or its stylesheet arriving).
 //
 //   pbFlags.load()            → Promise of the flags (fetched once, only by a page that shows one)
+//   pbFlags.load('us-ca')     → … and the US states' file too, if the key is a state's (flags-us.json)
 //   pbFlags.has('fr')         → is there a flag for it (after load)
 //   pbFlags.element('fr', t)  → <span class="emoji emoji-flag"> with the flag, and t (the emoji) for copying
+// Keys: a country's two letters, a subdivision's code (gb-eng, us-ca), or three letters (irp, tib, abk…).
 // Used by scripts/emoji.js (flag emoji anywhere) and tools/emojiviewer.html.
 (() => {
     if (window.pbFlags) return;
     const NS = 'http://www.w3.org/2000/svg', root = document.documentElement;
-    let map = null, loading = null;
-    const load = () => loading || (loading = fetch('/styles/flags/flags.json')
-        .then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => { map = m; ink(); return m; }));
+    let map = null;
+    const files = {};
+    const get = (name) => files[name] || (files[name] = fetch(`/styles/flags/${name}.json`)
+        .then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => { map = Object.assign(map || {}, m); ink(); return map; }));
+    const load = (key) => (key && /^us-/.test(key) ? Promise.all([get('flags'), get('flags-us')]).then(() => map) : get('flags'));
 
     // Relative luminance of a CSS colour as the browser computes it.
     let probe = null;
@@ -44,10 +48,11 @@
         wrap.className = 'emoji emoji-flag';
         const outer = document.createElementNS(NS, 'svg');
         outer.setAttribute('aria-hidden', 'true'); outer.setAttribute('focusable', 'false');
-        outer.setAttribute('viewBox', '0 0 640 480');
-        outer.setAttribute('style', 'width:1.333em;height:1em;vertical-align:-0.125em');
         const flag = new DOMParser().parseFromString(map[cc], 'image/svg+xml').documentElement;
-        flag.setAttribute('width', '640'); flag.setAttribute('height', '480');
+        const [, , w, h] = (flag.getAttribute('viewBox') || '0 0 640 480').split(/\s+/).map(Number);   // its own proportions
+        outer.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        outer.setAttribute('style', `width:${(w / h).toFixed(3)}em;height:1em;vertical-align:-0.125em`);
+        flag.setAttribute('width', w); flag.setAttribute('height', h);
         outer.append(document.importNode(flag, true));
         const t = document.createElement('span');
         t.className = 'emoji-t'; t.textContent = text;

@@ -57,7 +57,7 @@ const SKIP_DIRS = new Set(['_site', 'node_modules', '.git', '.github', 'img', 't
 // The site uses those as icons just as much, and any one of them left as text
 // makes the browser download the whole emoji font stack to find its glyph.
 // One emoji "cluster": flag pair | keycap | pictograph (+VS) (+skin tone) (ZWJ pictograph…)*
-export const EMOJI_RE = /\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
+export const EMOJI_RE = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F}|\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
 // Pictographic by Unicode's reckoning, but plain typography on this site.
 const NOT_EMOJI = new Set(['©', '®', '™']);
 export const keyOf = (seq) => seq.replace(/[︎️]/g, '');
@@ -241,7 +241,7 @@ export function emojifyDocument(doc, map) {
         let last = 0;
         const text = node.data;
         for (const m of text.matchAll(EMOJI_RE)) {
-            if (/^\p{RI}\p{RI}$/u.test(m[0])) continue;   // flags: scripts/flags.js draws them in the theme's colours
+            if (/^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u.test(m[0])) continue;   // flags: scripts/flags.js draws them in the theme's colours
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             if (m.index > last) frag.append(text.slice(last, m.index));
@@ -326,7 +326,7 @@ export function emojifySource(html, map) {
         let out = '';
         let last = 0;
         for (const m of text.matchAll(EMOJI_RE)) {
-            if (/^\p{RI}\p{RI}$/u.test(m[0])) continue;   // flags: drawn at runtime by scripts/flags.js
+            if (/^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u.test(m[0])) continue;   // flags: drawn at runtime by scripts/flags.js
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             out += text.slice(last, m.index);

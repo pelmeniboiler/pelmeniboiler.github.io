@@ -9,7 +9,7 @@
 // screen readers and textContent. Build-generated pages already arrive
 // converted, so no-JS readers get the same glyphs.
 (function () {
-    const RE = /\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
+    const RE = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F}|\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
     // Non-global twin for quick tests: a /g regex's lastIndex would make the
     // following matchAll() start after the first emoji.
     const HAS = new RegExp(RE.source, 'u');
@@ -51,22 +51,33 @@
     // Flags (two Regional Indicator letters) are drawn in the theme's two colours by scripts/flags.js,
     // fetched only by a page that has one. Until it's in, a flag waits as a placeholder (its emoji
     // kept for copying); a country it has no flag for gets our font's glyph, as before.
-    let flags = null;
-    const RI = /^\p{RI}\p{RI}$/u;
-    const ccOf = (seq) => [...seq].map((c) => String.fromCharCode(c.codePointAt(0) - 0x1F1E6 + 97)).join('');
+    // A country: two Regional Indicator letters (🇫🇷 → fr). A subdivision: the black flag, its code in tag
+    // letters, and a cancel tag (🏴 g b e n g → gb-eng, 🏴 u s c a → us-ca).
+    const RI = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
+    const ccOf = (seq) => {
+        const cps = [...seq].map((c) => c.codePointAt(0));
+        if (cps[0] === 0x1F3F4) { const t = cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''); return `${t.slice(0, 2)}-${t.slice(2)}`; }
+        return cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
+    };
+    // flags.js once; then, every time flags wait, the files their keys need (the states' only for a state).
+    let script = null, queued = false;
     function needFlags() {
-        if (flags) return flags;
-        flags = (window.pbFlags ? Promise.resolve() : new Promise((done) => {
+        script = script || (window.pbFlags ? Promise.resolve() : new Promise((done) => {
             const sc = document.createElement('script'); sc.src = '/scripts/flags.js'; sc.onload = done; sc.onerror = done; document.head.append(sc);
-        })).then(() => (window.pbFlags ? window.pbFlags.load() : {})).then(() => {
-            document.querySelectorAll('.emoji-flag[data-flag]').forEach((ph) => {
-                const seq = ph.dataset.flag, cc = ccOf(seq);
-                if (window.pbFlags && window.pbFlags.has(cc)) { ph.replaceWith(window.pbFlags.element(cc, seq)); return; }
-                const g = glyphsFor(seq);
-                ph.replaceWith(...(g ? g.map((p) => (typeof p === 'string' ? p : element(p.g, p.text))) : [seq]));
-            });
-        });
-        return flags;
+        }));
+        if (queued) return; queued = true;
+        script.then(() => new Promise((r) => setTimeout(r))).then(() => {
+            queued = false;
+            const waiting = [...document.querySelectorAll('.emoji-flag[data-flag]')];
+            if (!window.pbFlags) return [waiting, null];
+            return Promise.all([...new Set(waiting.map((ph) => ccOf(ph.dataset.flag)))].map((k) => window.pbFlags.load(k))).then(() => [waiting, window.pbFlags]);
+        }).then(([waiting, F]) => waiting.forEach((ph) => {
+            if (!ph.isConnected) return;
+            const seq = ph.dataset.flag, cc = ccOf(seq);
+            if (F && F.has(cc)) { ph.replaceWith(F.element(cc, seq)); return; }
+            const g = glyphsFor(seq);
+            ph.replaceWith(...(g ? g.map((p) => (typeof p === 'string' ? p : element(p.g, p.text))) : [seq]));
+        }));
     }
     function flagOf(seq) {
         const cc = ccOf(seq);

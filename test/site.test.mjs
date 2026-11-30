@@ -2121,14 +2121,16 @@ try {
             const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
             await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
             await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.emoji-flag'), null, { timeout: 20000 });
-            const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag svg svg').length }));
+            const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length }));
             await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
-            await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱 and Japan 🇯🇵'; document.querySelector('.window .content').append(q); });
-            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag svg svg').length === 2, null, { timeout: 10000 }).catch(() => {});
+            // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
+            await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱, Japan 🇯🇵, Scotland \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F} and California \u{1F3F4}\u{E0075}\u{E0073}\u{E0063}\u{E0061}\u{E007F}'; document.querySelector('.window .content').append(q); });
+            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > svg > svg').length === 4, null, { timeout: 15000 }).catch(() => {});
             const page = await p.evaluate(() => {
                 const cs = getComputedStyle(document.documentElement), q = document.getElementById('flag-test');
                 const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
-                return { inText: q.querySelectorAll('.emoji-flag svg svg').length, copy: q.textContent.includes('🇮🇱'), dark: rgb('var(--flag-dark)'), text: rgb('var(--text-color)'), bg: rgb('var(--win-bg-color)') };
+                const ratio = [...q.querySelectorAll('.emoji-flag > svg')].map((s) => +(s.getBoundingClientRect().width / s.getBoundingClientRect().height).toFixed(2));
+                return { inText: q.querySelectorAll('.emoji-flag > svg > svg').length, ratio, copy: q.textContent.includes('🇮🇱') && q.textContent.includes('\u{E0063}\u{E0061}'), dark: rgb('var(--flag-dark)'), text: rgb('var(--text-color)'), bg: rgb('var(--win-bg-color)') };
             });
             res[theme] = { ...viewer, ...page, errs }; await c.close();
         }
@@ -2138,7 +2140,7 @@ try {
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
         res.picks = { wrongTwo: two, wrongHatched: hatched };
         const L = res.light, D = res.dark;
-        ok(L.flags > 200 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 2 && D.inText === 2 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length,
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio[3] === 1.5 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length,
             `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
     }
 
