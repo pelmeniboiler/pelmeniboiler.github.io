@@ -18,7 +18,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Emoji are monochrome. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
   all 4:3, fetched one by one by scripts/flags.js; from flag-icons, hata and build/flags-extra, licences in
   styles/flags/LICENSE.txt). Wendy's calls: TW's field and canton may share a colour; a thin border never merges
-  with the field beside it.
+  with the field beside it; a small detail is never hatched, nor surrounded by hatching.
 
 ## Words
 
