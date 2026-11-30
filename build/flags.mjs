@@ -148,10 +148,26 @@ const hyphen = (cuts, field, ink, tf = '') => `<g${tf ? ` transform="${tf}"` : '
     return `<path fill="${field}" d="M${x0} ${y0}H${x1}V${y1}H${x0}Z"/><path fill="${ink}" d="M${x0 + w * 0.15} ${dy - t / 2}H${x1 - w * 0.15}V${dy + t / 2}H${x0 + w * 0.15}Z"/>`;
 }).join('') + '</g>';
 const SHAHADA = [[450, 458, 200, 232, 218], [274, 281, 195, 232, 215]];   // the Islamic Emirate's lettering (hata)
+// In English, as everywhere: "GOD" on a state's flag is G-D, its O painted out and a dash set in its place.
+// [centre x, y, width, height, turn] of the O, in the drawing's own units; the ground's colour, then the letters'.
+const unO = (os, ground, ink) => os.map(([cx, cy, w, h, a]) => `<g transform="rotate(${a} ${cx} ${cy})">`
+    + `<path fill="${ground}" d="M${cx - w / 2} ${cy - h / 2}h${w}v${h}h${-w}Z"/><path fill="${ink}" d="M${cx - w * 0.3} ${cy - h * 0.065}h${w * 0.6}v${h * 0.13}h${-w * 0.6}Z"/></g>`).join('');
+// Iran's takbir, 22 times in square Kufic along its stripes (flag-icons draws each the same, moved): each Name's
+// two lams are cut apart at the foot and a dash set between them, on the green above and on the red below.
+const TAKBIR = [-183.8, -102.2, -21.6, 58.35, 138.67, 219.52, 300.69, 381.44, 462.19, 543.36, 622.72].flatMap((x0) => [[0, '#239f40'], [207.6, '#da0000']].map(([dy, ground]) =>
+    `<path fill="${ground}" d="M${x0 + 58} ${159.8 + dy}h4.6v4h-4.6Z"/><path fill="#fff" d="M${x0 + 58.9} ${152 + dy}h2.8v2.8h-2.8Z"/>`)).join('');
 const EDITS = {
     sa: hyphen([[285, 297, 148, 170, 159], [178, 184, 156, 174, 165]], '#165d31', '#fff'),
     af: hyphen(SHAHADA, '#fff', '#000'),
     sml: hyphen(SHAHADA, '#006d21', '#fff', 'translate(260 -36.7) scale(.48)'),   // the same lettering, placed
+    // Iraq's takbir: its letters stand apart already; a dash between the two lams.
+    iq: '<path fill="#007a3d" d="M350 257h15v7h-15Z"/>',
+    // Iran: the takbirs, and the emblem (the Name, drawn): its sword parted at the middle, a dash between.
+    ir: `<g transform="translate(80)scale(.9375)">${TAKBIR}</g><path fill="#fff" d="M308 241h26v9h-26Z"/><path fill="#da0000" d="M315 244h11v3h-11Z"/>`,
+    'us-ms': unO([[15875, 17480, 730, 1020, 12]], '#041e42', '#fff'),
+    'us-fl': unO([[2021, 2129, 84, 104, 18]], '#ffb900', '#af0536'),
+    'us-ga': unO([[1204, 2050, 110, 110, 0]], '#00205b', '#eed000'),
+    'us-sd': unO([[344.4, 151.2, 6.8, 7.6, -14]], '#fff', '#000'),
 };
 for (const job of jobs) if (EDITS[job.key]) job.svg = job.svg.replace(/<\/svg>\s*$/, EDITS[job.key] + '</svg>');
 
