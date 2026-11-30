@@ -144,13 +144,23 @@ for (const job of jobs) {
             if (x < W - 1) D[i] = Math.min(D[i], D[i + 1] + 1); if (y < H - 1) D[i] = Math.min(D[i], D[i + W] + 1);
             if (x < W - 1 && y < H - 1) D[i] = Math.min(D[i], D[i + W + 1] + 1.414); if (x > 0 && y < H - 1) D[i] = Math.min(D[i], D[i + W - 1] + 1.414); }
         const seen = new Uint8Array(W * H);
-        kept.forEach((k) => { k.pieces = 0; k.ds = []; k.touch = new Map(); });
+        kept.forEach((k) => { k.pieces = 0; k.ds = []; k.touch = new Map(); k.holds = 0; });
+        // Small details: a piece under 1.5% of the flag, off its edges (a star, a crescent, a charge), and
+        // the colour around it (the one most of its edge meets).
+        const details = [];
         for (let s0 = 0; s0 < W * H; s0++) {
             if (seen[s0] || lab[s0] < 0) continue;
-            const k = lab[s0]; let n = 0; const st = [s0]; seen[s0] = 1;
-            while (st.length) { const i = st.pop(); n++; kept[k].ds.push(D[i]); const y = (i / W) | 0, x = i % W;
+            const k = lab[s0]; let n = 0, edge = false; const st = [s0], mine = []; seen[s0] = 1;
+            while (st.length) { const i = st.pop(); n++; mine.push(i); kept[k].ds.push(D[i]); const y = (i / W) | 0, x = i % W;
+                if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
                 for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !seen[j] && lab[j] === k) { seen[j] = 1; st.push(j); } }
             if (n > W * H * 0.003) kept[k].pieces++;
+            if (edge || n < W * H * 0.0003 || n > W * H * 0.015) continue;
+            const round = new Map();
+            for (const i of mine) { if (D[i] > 0) continue; const y = (i / W) | 0, x = i % W;
+                for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const b = lab[yy * W + xx]; if (b >= 0 && b !== k) round.set(b, (round.get(b) || 0) + 1); } }
+            const all = [...round.values()].reduce((a, b) => a + b, 0), [sur, m] = [...round].sort((a, b) => b[1] - a[1])[0] || [];
+            if (all && m / all >= 0.5) { details.push({ k, sur, n }); kept[sur].holds += n / (W * H); }
         }
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // touching: another colour within 2 pixels
             const a = lab[y * W + x]; if (a < 0 || D[y * W + x] > 2) continue;
@@ -164,14 +174,15 @@ for (const job of jobs) {
         // of white in a motto is not the flag's lightest). Between them, a colour is hatched only where
         // hatching reads: 8% or more of the flag, shapes thick enough for the lines (not stripes), in at
         // most three pieces (not a field cut up by crosses), and not a field over half the flag with real
-        // dark shapes on it. A flag of five colours or more is drawn in two. Every other colour goes to
+        // dark shapes on it, and never around a small detail (Wendy's rule: a detail is neither hatched nor
+        // surrounded by hatching). A flag of five colours or more is drawn in two. Every other colour goes to
         // the dark or the light, whichever it's nearer in lightness. (Tuned on Wendy's picks: two colours
         // for US, ZA, GB, BR, LR, MY, PN, ES, CD, CC; hatching for BB, BA, BY, BF, DO, AX.)
         const big = kept.filter((k) => k.w >= 0.02), from = big.length >= 2 ? big : kept;
         const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
         const busy = big.length >= 5 || two;
-        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10))
+        const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
             .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
         mids.forEach((k, i) => { k.tok = `url(#f-${cc}-h${i})`; k.width = WIDTH[Math.min(3, Math.round(i * 3 / Math.max(1, mids.length - 1)))]; k.angle = ANG[i]; });
@@ -184,7 +195,9 @@ for (const job of jobs) {
         // and what it touches have come out the same, the colour that was only snapped goes to the other
         // side, if that leaves fewer such meetings (South Africa's red and blue: dark, so the white and gold
         // borders show). Two thick shapes may share a colour (Taiwan's red field and blue canton).
-        const clash = () => { let s = 0; for (const a of kept) for (const [bi, len] of a.touch) { const b = kept[bi]; if (a.tok === b.tok && (a.thick < 0.04 || b.thick < 0.04) && len >= 0.15) s += len; } return s; };
+        // Nor a detail into what's around it (Jordan's star, Mozambique's emblem): each one counts as a meeting.
+        const clash = () => { let s = 0; for (const a of kept) for (const [bi, len] of a.touch) { const b = kept[bi]; if (a.tok === b.tok && (a.thick < 0.04 || b.thick < 0.04) && len >= 0.15) s += len; }
+            for (const d of details) if (kept[d.k].tok === kept[d.sur].tok) s += 0.2 + 100 * d.n / (W * H); return s; };
         const other = (t) => (t === dark.tok && light ? light.tok : dark.tok);
         for (let round = 0; round < 8; round++) {
             let best = null, now = clash(), gain = 0;
@@ -213,6 +226,10 @@ for (const job of jobs) {
                 if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return false;
                 const b = el.getBoundingClientRect(); return b.width < 2 && b.height < 2;
             }).map(([, i]) => i);
+            // A shape (or group) under a sixteenth of the frame, and under a third of it each way, is a detail:
+            // drawn solid, never hatched.
+            const parts = [...live.querySelectorAll(SHAPES + ',g')], orig = [...root.querySelectorAll(SHAPES + ',g')];
+            parts.forEach((el, i) => { if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return; const b = el.getBoundingClientRect(); if (b.width * b.height < FW * FH / 16 && b.width < FW / 3 && b.height < FH / 3) orig[i].setAttribute('data-detail', ''); });
             host.remove();
             const all = [...root.querySelectorAll(SHAPES)]; tiny.forEach((i) => all[i].remove());
         }
@@ -222,12 +239,13 @@ for (const job of jobs) {
         root.querySelectorAll('[id]').forEach((el) => { const n = `f-${cc}-${el.id}`; ids.set(el.id, n); el.id = n; });
         const fixRef = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => ids.has(id) ? `url(#${ids.get(id)})` : m);
         for (const el of root.querySelectorAll('*')) {
+            const solid = el.hasAttribute('data-detail'); el.removeAttribute('data-detail');
             for (const a of ['href', 'xlink:href']) { const h = el.getAttribute(a); if (h && h.startsWith('#') && ids.has(h.slice(1))) el.setAttribute(a, '#' + ids.get(h.slice(1))); }
-            for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v) : a === 'stroke' ? tokenOf(v, true) : v)); }
+            for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v, solid) : a === 'stroke' ? tokenOf(v, true) : v)); }
             const sc = el.getAttribute('stop-color'); if (sc) el.setAttribute('stop-color', tokenOf(sc, true));
             const co = el.getAttribute('color'); if (co) el.setAttribute('color', tokenOf(co, true));
             const st = el.getAttribute('style');
-            if (st) el.setAttribute('style', st.replace(DECL, (m, p, v) => `${p}:${fixRef(tokenOf(v, p !== 'fill'))}`));
+            if (st) el.setAttribute('style', st.replace(DECL, (m, p, v) => `${p}:${fixRef(tokenOf(v, solid || p !== 'fill'))}`));
             if (el.localName === 'style') el.textContent = el.textContent.replace(DECL, (m, p, v) => `${p}:${fixRef(tokenOf(v, p !== 'fill'))}`);
         }
         // A shape with no fill of its own is black: the darkest's token, or the nearest.
