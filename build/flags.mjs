@@ -371,6 +371,10 @@ for (const job of jobs) {
         for (const el of root.querySelectorAll('*')) for (const p of ['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity']) {
             const v = prop(el, p); if (v !== '' && +v > 0 && +v < 1) put(el, p, +v >= 0.5 ? 1 : 0);
         }
+        // Classes are the flag's own too: a <style> inside an SVG reaches the whole page, so Russia's .fil1 would
+        // paint Azerbaijan's wherever both are shown (the emoji viewer).
+        root.querySelectorAll('[class]').forEach((el) => el.setAttribute('class', el.getAttribute('class').trim().split(/\s+/).map((c) => `f-${cc}-${c}`).join(' ')));
+        root.querySelectorAll('style').forEach((el) => { el.textContent = el.textContent.replace(/([^{}]*)(\{[^}]*\})/g, (m, sel, body) => sel.replace(/\.(-?[_a-zA-Z][\w-]*)/g, `.f-${cc}-$1`) + body); });
         const ids = new Map();
         root.querySelectorAll('[id]').forEach((el) => { const n = `f-${cc}-${el.id}`; ids.set(el.id, n); el.id = n; });
         const fixRef = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => ids.has(id) ? `url(#${ids.get(id)})` : m);
@@ -464,6 +468,9 @@ const greys = Object.entries(out).flatMap(([k, v]) => [
     ...(v.match(/<(?:linear|radial)Gradient\b[\s\S]*?<\/(?:linear|radial)Gradient>/g) || []).filter((g) => /flag-dark/.test(g) && /flag-light/.test(g)).map(() => 'gradient'),
 ].map((m) => `${k}: ${m}`));
 if (greys.length) { console.error('Greys left:', greys.slice(0, 20)); process.exit(1); }
+// Nor a class one flag's <style> could share with another's.
+const shared = Object.entries(out).flatMap(([k, v]) => (v.match(/<style[^>]*>[^<]*/g) || []).flatMap((s) => (s.replace(/\{[^}]*\}/g, '').match(/\.-?[_a-zA-Z][\w-]*/g) || []).filter((c) => !c.startsWith(`.f-${k}-`)).map((c) => `${k}: ${c}`)));
+if (shared.length) { console.error('Classes not the flag\'s own:', shared.slice(0, 20)); process.exit(1); }
 // One file a flag (styles/flags/<key>.svg), and a list of them (index.json): a page fetches only the flags
 // it shows, and the emoji viewer only those near where it's scrolled to.
 const DIR = path.dirname(OUT);
