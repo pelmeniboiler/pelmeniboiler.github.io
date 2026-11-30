@@ -80,3 +80,6 @@ Ukraine.svg"), Yemen ("Emblem of Yemen.svg"); otherwise "Coat of arms of
 Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Chad, "Coat of arms of
 Chad.svg" by Milenioscuro; Ireland, "Coat of arms of Ireland.svg" by Setanta Saki (also marked public domain as
 an Irish Government work).
+Drawn for this site (build/flags-extra/arms/draw.py, simple heraldic shapes, no one's artwork copied): the arms
+of Austria, the Netherlands (also used for Caribbean Netherlands), Russia, Luxembourg, Guinea, Côte d'Ivoire,
+Senegal, Nigeria and Sierra Leone.

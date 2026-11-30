@@ -43,11 +43,12 @@ const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'i
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen', 'kp']);
+const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw']);
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
+    ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
 // drawn within about a seventh of square (Rhode Island).
