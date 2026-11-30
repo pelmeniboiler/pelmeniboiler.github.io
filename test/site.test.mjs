@@ -2136,7 +2136,7 @@ try {
         }
         // Wendy's picks: these read best in two colours, these hatched.
         const F = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/flags.json'), 'utf8'));
-        const two = 'us za gb br lr my pn es cd cc'.split(' ').filter((x) => F[x].includes('<pattern'));
+        const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
         res.picks = { wrongTwo: two, wrongHatched: hatched };
         const L = res.light, D = res.dark;

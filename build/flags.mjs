@@ -33,8 +33,11 @@ const FROM_HATA = {
     tib: 'xtb',               // Tibet, the snow lion flag
     ...Object.fromEntries(STATES.map((s) => [`us-${s}`, `us-${s}`])),
 };
-// Drawn for this site (build/flags-extra): no emoji of their own, so three letters.
-const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen'];
+// Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
+// subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
+const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'ich', 'sea', 'azw', 'bfr', 'ru-da', 'ru-ce', 'md-ga', 'ba-srp'];
+// Wendy's calls where the rule would hatch: two colours.
+const TWO_COLOURS = new Set(['nen']);
 
 const jobs = [];
 const fi = path.join(FI, 'flags', '4x3');
@@ -66,7 +69,7 @@ await page.setContent('<!doctype html><html><body></body></html>');
 
 const out = {};
 for (const { key: cc, svg } of jobs) {
-    out[cc] = await page.evaluate(async ({ cc, svg }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -157,7 +160,7 @@ for (const { key: cc, svg } of jobs) {
         const big = kept.filter((k) => k.w >= 0.02), from = big.length >= 2 ? big : kept;
         const byLum = [...from].sort((a, b) => a.l - b.l);
         const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
-        const busy = big.length >= 5;
+        const busy = big.length >= 5 || two;
         const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10))
             .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
@@ -225,7 +228,7 @@ for (const { key: cc, svg } of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg });
+    }, { cc, svg, two: TWO_COLOURS.has(cc) });
 }
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.

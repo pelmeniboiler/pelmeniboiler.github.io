@@ -54,5 +54,6 @@ Its flags are drawings from Wikimedia Commons, each in the public domain, under 
 Used here: the US states and DC, Syria (2025), the Islamic Emirate of Afghanistan, Iran's Lion and Sun
 (1964-1980) and Tibet.
 
-3. Drawn for this site (build/flags-extra): Artsakh, Abkhazia, South Ossetia, Northern Cyprus, Kurdistan
-and New England, from their official descriptions.
+3. Drawn for this site (build/flags-extra), from their official descriptions: Artsakh, Abkhazia, South Ossetia,
+Northern Cyprus, Kurdistan, New England, Transnistria, Donetsk, Luhansk, Ichkeria, Sealand, Azawad, Biafra,
+Dagestan, Chechnya, Gagauzia and Republika Srpska.
