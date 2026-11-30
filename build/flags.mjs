@@ -43,12 +43,13 @@ const EXTRA = ['art', 'abk', 'ose', 'ncy', 'krd', 'nen', 'pmr', 'dpr', 'lpr', 'i
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw']);
+const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa']);
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
     bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
+    aw: [[[204, 0, 0], 'light']],                                // Aruba: the star white
     ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
@@ -242,15 +243,18 @@ for (const job of jobs) {
         // surrounded by hatching). A flag of five colours or more is drawn in two. Every other colour goes to
         // the dark or the light, whichever it's nearer in lightness. (Tuned on Wendy's picks: two colours
         // for US, ZA, GB, BR, LR, MY, PN, ES, CD, CC; hatching for BB, BA, BY, BF, DO, AX.)
-        const big = kept.filter((k) => k.w >= 0.02), from = big.length >= 2 ? big : kept;
-        const byLum = [...from].sort((a, b) => a.l - b.l);
-        const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
-        const busy = big.length >= 5 || two;
+        // Wendy's calls on a colour come first, and a colour she's placed is never the darkest or lightest
+        // the others are measured against (Aruba's red star, called white, is the darkest red there is).
         const force = new Map();
         for (const [c, t] of calls) {
             const k = c === 'field' ? [...kept].sort((a, b) => b.w - a.w)[0] : [...kept].sort((a, b) => dist(a.c, c) - dist(b.c, c))[0];
             if (k && (c === 'field' || dist(k.c, c) < 100)) force.set(k, t);
         }
+        const big = kept.filter((k) => k.w >= 0.02), free = big.filter((k) => !force.has(k));
+        const from = free.length >= 2 ? free : big.length >= 2 ? big : kept;
+        const byLum = [...from].sort((a, b) => a.l - b.l);
+        const dark = byLum[0], light = byLum.length > 1 ? byLum.at(-1) : null;
+        const busy = big.length >= 5 || two;
         const mids = busy ? [] : kept.filter((k) => k !== dark && k !== light && !force.has(k) && k.w >= 0.08 && k.thick >= 0.04 && k.pieces <= 3 && !(k.w >= 0.5 && dark && dark.w >= 0.10) && k.holds < 0.001)
             .sort((a, b) => b.w - a.w).slice(0, 4).sort((a, b) => a.l - b.l);
         const ANG = [45, 135, 0, 90], WIDTH = [52, 40, 28, 18];   // darker: wider lines (of 80)
