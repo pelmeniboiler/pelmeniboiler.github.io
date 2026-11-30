@@ -76,11 +76,19 @@ Armenia ("Coat of arms of Armenia.svg"), Belgium ("Coats of arms of Belgium Gove
 coat of arms of Estonia.svg"), France ("Arms of the French Republic.svg", also used for the places that fly
 France's flag), Gabon, Germany, Hungary, Italy ("Emblem of Italy.svg"), Indonesia ("National emblem of Indonesia
 Garuda Pancasila.svg"), Mali, Peru ("Escudo nacional del Perú.svg"), Romania, Ukraine ("Lesser Coat of Arms of
-Ukraine.svg"), Yemen ("Emblem of Yemen.svg"), Lithuania, Bulgaria, Colombia; otherwise "Coat of arms of
-<country>.svg".
+Ukraine.svg"), Yemen ("Emblem of Yemen.svg"), Lithuania, Bulgaria, Colombia, Russia ("Coat of Arms of the
+Russian Federation.svg", Yevgeny Ukhnalyov's design: public domain in Russia, CC BY-SA 2.0 elsewhere), Poland
+("Herb Polski.svg", Zygmunt Kamiński and Andrzej Heidrich's design), Azerbaijan ("Emblem of Azerbaijan.svg",
+vector by Zscout370); otherwise "Coat of arms of <country>.svg".
 Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Chad, "Coat of arms of
 Chad.svg" by Milenioscuro; Ireland, "Coat of arms of Ireland.svg" by Setanta Saki (also marked public domain as
 an Irish Government work).
+Under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), changed (recoloured, coordinates rounded); the
+flag files made from them (styles/flags/<key>.svg) are adaptations, shared under the same licence: the Netherlands
+(also used for Caribbean Netherlands), "State coat of arms of the Netherlands.svg" by Sodacan; Senegal, "Coat of
+arms of Senegal.svg" by Xavi Garcia (Xavigivax); Nigeria, "Coat of arms of Nigeria.svg" by Lumia1234; Sierra
+Leone, "Coat of arms of Sierra Leone.svg", derivative work by Yuma from files by Bluebear2, Rinaldum, S@m,
+Zigeuner and Thommy9; Monaco, "Coat of arms of Monaco.svg" by Denelson83 and Echando una mano; Guinea, "Coat of
+Arms of Guinea.svg" by Turn685, derivative work by Avenhar.
 Drawn for this site (build/flags-extra/arms/draw.py, simple heraldic shapes, no one's artwork copied): the arms
-of Austria, the Netherlands (also used for Caribbean Netherlands), Russia, Luxembourg, Guinea, Côte d'Ivoire,
-Senegal, Nigeria and Sierra Leone.
+of Austria, Luxembourg and Côte d'Ivoire.

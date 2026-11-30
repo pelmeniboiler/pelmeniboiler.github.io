@@ -52,7 +52,6 @@ const COLOURS = {
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
     bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
     aw: [[[204, 0, 0], 'light']],                                // Aruba: the star white
-    ru: [[[242, 194, 0], 'light']],                              // Russia's arms (drawn here): the gold eagle light on the red
     // [colour, 'dark' | 'light' | 'hatch' | null, 'outline'?]: an outlined colour gets a band of the other colour around it.
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
     'us-oh': [[[200, 16, 46], 'dark']],                          // Ohio: the red stripes dark, so they show
@@ -67,6 +66,7 @@ const COLOURS = {
     ss: [[[15, 71, 175], null, 'outline']],
     gw: [[[206, 17, 38], 'dark'], [[0, 0, 1], 'light'], [[0, 158, 73], 'hatch']],   // Guinea-Bissau: the star white on the red, out of the hatching
     'us-az': [[[206, 92, 23], 'light']],                         // Arizona: the copper star light
+    tib: [[[91, 165, 106], 'dark']],                             // Tibet: the snow lions' green manes (a gradient) dark, as before
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
 // drawn within about a seventh of square (Rhode Island).
@@ -102,7 +102,7 @@ for (const key of EXTRA) jobs.push({ key, svg: await fs.readFile(path.join(DRAWN
 
 // Tricolours (and a few bicolours) that come out the same in two colours are drawn instead as their arms on
 // white (Wendy's idea: Romania's, France's and Armenia's arms are distinct; the stripes aren't). The arms
-// are Commons' public-domain drawings, in build/flags-extra/arms/<key>.svg. Places that fly another's flag
+// are Commons' drawings (credited in styles/flags/LICENSE.txt), in build/flags-extra/arms/<key>.svg. Places that fly another's flag
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
 const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
@@ -114,7 +114,9 @@ const onWhite = (arms) => {
     // The arms as tall as 70% of the flag (or 60% of its width, if wider), centred.
     const H = Math.min(336, 384 * h / w), W = H * w / h;
     const tag = open.replace(/\s(width|height|x|y|viewBox|preserveAspectRatio)="[^"]*"/g, '').replace(/<svg\b/, `<svg x="${(640 - W) / 2}" y="${(480 - H) / 2}" width="${W}" height="${H}" viewBox="${vb}"`);
-    const body = arms.slice(arms.indexOf(open) + open.length);
+    // Coordinates to about a pixel of the arms' drawn height: the engraved arms (Netherlands, Nigeria…) shed a
+    // third of their bytes, and nothing shows.
+    const body = optimize(arms, { multipass: true, floatPrecision: Math.max(0, Math.ceil(Math.log10(H / h))) }).data.replace(/^<svg\b[^>]*>/, '');
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480"><path fill="#fff" d="M0 0h640v480H0z"/>${tag}${body}</svg>`;
 };
 let armsKeys = [];
@@ -314,6 +316,9 @@ for (const job of jobs) {
         const OUT = 40 * vb[3] / FH;   // drawing units: 20 of the 480-high frame show
         const outlined = (v) => { const c = v && norm(v.trim()); const k = c && kept.find((x) => dist(x.c, c) < 40); return k && k.outline ? k : null; };
         const pick = (c, onlySolid) => {
+            // A colour Wendy called follows her call, even one the picture never shows whole (a gradient's mean).
+            const call = calls.find(([cc0, t]) => cc0 !== 'field' && (t === 'dark' || t === 'light') && dist(cc0, c) < 40);
+            if (call) return `var(--flag-${call[1]})`;
             const rep = kept.find((k) => dist(k.c, c) < 40);
             if (rep && rep.tok && (!onlySolid || !mids.includes(rep))) return rep.tok;
             return snap(c);
@@ -351,6 +356,25 @@ for (const job of jobs) {
         }
 
         // Ids made unique to this flag, so many flags can share a page.
+        // No greys: a gradient is one colour, the mean of its stops (stops on either side of the theme's two colours
+        // would fade from one to the other), and opaque or not at all; anything half see-through is one or the other.
+        const prop = (el, p) => { const m = (el.getAttribute('style') || '').match(new RegExp(`(?:^|;)\\s*${p}\\s*:\\s*([^;]+)`)); return (m ? m[1] : el.getAttribute(p) || '').trim(); };
+        const put = (el, p, v) => { el.setAttribute(p, v); const st = el.getAttribute('style'); if (st) el.setAttribute('style', st.replace(new RegExp(`(?:^|;)\\s*${p}\\s*:[^;]*`, 'g'), '')); };
+        for (const g of root.querySelectorAll('linearGradient, radialGradient')) {
+            const stops = [...g.querySelectorAll('stop')]; if (stops.length < 2) continue;
+            const ss = stops.map((s) => ({ c: norm(prop(s, 'stop-color') || '#000'), a: prop(s, 'stop-opacity') === '' ? 1 : +prop(s, 'stop-opacity') }));
+            const seen = ss.filter((s) => s.c && s.a > 0), wt = seen.reduce((a, s) => a + s.a, 0) || 1;
+            const m = [0, 1, 2].map((i) => Math.round(seen.reduce((a, s) => a + s.c[i] * s.a, 0) / wt)), hex = '#' + m.map((v) => v.toString(16).padStart(2, '0')).join('');
+            const a = ss.reduce((x, s) => x + s.a, 0) / ss.length >= 0.5 ? 1 : 0;
+            for (const s of stops) { put(s, 'stop-color', hex); put(s, 'stop-opacity', a); }
+        }
+        for (const el of root.querySelectorAll('*')) for (const p of ['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity']) {
+            const v = prop(el, p); if (v !== '' && +v > 0 && +v < 1) put(el, p, +v >= 0.5 ? 1 : 0);
+        }
+        // Classes are the flag's own too: a <style> inside an SVG reaches the whole page, so Russia's .fil1 would
+        // paint Azerbaijan's wherever both are shown (the emoji viewer).
+        root.querySelectorAll('[class]').forEach((el) => el.setAttribute('class', el.getAttribute('class').trim().split(/\s+/).map((c) => `f-${cc}-${c}`).join(' ')));
+        root.querySelectorAll('style').forEach((el) => { el.textContent = el.textContent.replace(/([^{}]*)(\{[^}]*\})/g, (m, sel, body) => sel.replace(/\.(-?[_a-zA-Z][\w-]*)/g, `.f-${cc}-$1`) + body); });
         const ids = new Map();
         root.querySelectorAll('[id]').forEach((el) => { const n = `f-${cc}-${el.id}`; ids.set(el.id, n); el.id = n; });
         const fixRef = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => ids.has(id) ? `url(#${ids.get(id)})` : m);
@@ -438,6 +462,15 @@ await browser.close();
 // Nothing but the theme's colours may be left in a flag.
 const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
 if (stray.length) { console.error('Colours left that are not the theme\'s:', stray.slice(0, 20)); process.exit(1); }
+// Nor greys: nothing half see-through (but the 0.999 that makes a window one layer), no gradient between the two.
+const greys = Object.entries(out).flatMap(([k, v]) => [
+    ...(v.match(/opacity\s*[:=]\s*"?\s*0?\.\d+/g) || []).filter((m) => !/0?\.999$/.test(m)),
+    ...(v.match(/<(?:linear|radial)Gradient\b[\s\S]*?<\/(?:linear|radial)Gradient>/g) || []).filter((g) => /flag-dark/.test(g) && /flag-light/.test(g)).map(() => 'gradient'),
+].map((m) => `${k}: ${m}`));
+if (greys.length) { console.error('Greys left:', greys.slice(0, 20)); process.exit(1); }
+// Nor a class one flag's <style> could share with another's.
+const shared = Object.entries(out).flatMap(([k, v]) => (v.match(/<style[^>]*>[^<]*/g) || []).flatMap((s) => (s.replace(/\{[^}]*\}/g, '').match(/\.-?[_a-zA-Z][\w-]*/g) || []).filter((c) => !c.startsWith(`.f-${k}-`)).map((c) => `${k}: ${c}`)));
+if (shared.length) { console.error('Classes not the flag\'s own:', shared.slice(0, 20)); process.exit(1); }
 // One file a flag (styles/flags/<key>.svg), and a list of them (index.json): a page fetches only the flags
 // it shows, and the emoji viewer only those near where it's scrolled to.
 const DIR = path.dirname(OUT);
