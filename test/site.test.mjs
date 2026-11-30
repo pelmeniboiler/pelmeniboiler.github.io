@@ -2132,9 +2132,14 @@ try {
             });
             res[theme] = { ...viewer, ...page, errs }; await c.close();
         }
+        // Wendy's picks: these read best in two colours, these hatched.
+        const F = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/flags.json'), 'utf8'));
+        const two = 'us za gb br lr my pn es cd cc'.split(' ').filter((x) => F[x].includes('<pattern'));
+        const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
+        res.picks = { wrongTwo: two, wrongHatched: hatched };
         const L = res.light, D = res.dark;
-        ok(L.flags > 200 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 2 && D.inText === 2 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length,
-            `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme (${JSON.stringify(res)})`);
+        ok(L.flags > 200 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 2 && D.inText === 2 && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length,
+            `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
     }
 
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
