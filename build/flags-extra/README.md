@@ -7,3 +7,8 @@ the New England pine tree ensign (nen: red, a white canton with a green pine; tw
 (ru-da), Chechnya (ru-ce), Gagauzia (md-ga), Republika Srpska (ba-srp) and Somaliland (sml; the shahada's lettering from hata's public-domain
 drawing of the Islamic Emirate's flag, the same words). Used by build/flags.mjs. Simplified where a detail would vanish at emoji size
 (Abkhazia's hand, Kurdistan's sun).
+
+Also here: the Revolution and early America, and Israel's Ink Flag. Commons' public-domain drawings, made smaller by
+svgo: the Gadsden flag (gad), the Green Mountain Boys (gmb), An Appeal to Heaven (aph) and the Ink Flag (ink). Drawn here:
+the Sons of Liberty's rebellious stripes (sol: nine, red at both edges) and Washington's Headquarters flag (gwh: blue,
+thirteen white six-pointed stars, 3-2-3-2-3).

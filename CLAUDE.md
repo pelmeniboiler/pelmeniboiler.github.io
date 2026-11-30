@@ -16,9 +16,11 @@ These are Wendy's standing rules. They apply to every change, in every file.
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
 - Emoji are monochrome. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
-  all 4:3, fetched one by one by scripts/flags.js; from flag-icons, hata and build/flags-extra, licences in
-  styles/flags/LICENSE.txt). Wendy's calls: TW's field and canton may share a colour; a thin border never merges
-  with the field beside it; a small detail is never hatched, nor surrounded by hatching.
+  fetched one by one by scripts/flags.js; from flag-icons, hata, Commons and build/flags-extra, licences in
+  styles/flags/LICENSE.txt). Every flag is 4:3 by a content-aware squeeze (plain stripes and fields give, cantons
+  and emblems keep their shape); square flags stay square. Wendy's calls: TW's field and canton may share a colour;
+  a thin border never merges with the field beside it; a small detail is never hatched, nor surrounded by hatching;
+  PNG's bird is black on white; VT's field is black; Wales is unhatched.
 
 ## Words
 
