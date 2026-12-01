@@ -33,3 +33,10 @@ spqr (drawn whole, no edge), sassanid, anjouan, rif, refreshment, rhodesia, eflo
 byzantine (its rounded fly kept: SHAPED), navarre, tavolara, trieste, llywelyn (the flag of Gwynedd), royal, anv. In
 arms/: the arms she marked (bo cz dz gf gh gm gw ic is lv ly mg mm mu mw pmr rs si sk ve; no.svg for Bouvet and
 Svalbard, not Norway) and Fiume's (fiume, in place of a flag).
+
+Traced or drawn here from pictures Wendy sent: ayyubid.svg (traced from "علم الدولة الأيوبية.png" on Commons, CC0, by
+Alasrialyafei1; its three tails kept: SHAPED), nma.svg (the New Model Army's ensign, traced from her picture),
+cuckold.svg (Come Ovt Yov Cvckold, an English Civil War cornet: its device and words traced from her photograph, its
+field and fringe drawn), prague.svg (the Jews of Prague's flag, drawn from her photographs and the 2002 Israeli stamp:
+the square with its scalloped tail; שמע and ישראל set in Frank Ruhl Libre, SIL OFL; the inscriptions, which hold the
+Name, drawn as marks, not letters).
