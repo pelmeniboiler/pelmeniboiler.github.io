@@ -21,8 +21,8 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 DIR = os.path.join(HERE, 'tohru'); sys.path.insert(0, HERE)
 N = 20000
-# She never writes G-d out, so these are never in Tohru's lists or lessons.
-NAME = {'god', "god's", 'goddamn', 'godly'}
+# She never writes G-d out, so these are never in Tohru's lists or lessons (spelled out only at run time).
+NAME = {w.replace('-', 'o') for w in ('g-d', "g-d's", 'g-ddamn', 'g-dly')}
 
 def hers_for_teacher():
     """Her words (articles and dictionary), minus the spelling test's words, and the ones she keeps in Latin."""

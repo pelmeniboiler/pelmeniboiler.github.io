@@ -1997,7 +1997,8 @@ try {
         const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8'));
         const passages = JSON.parse(await fs.readFile(path.join(ROOT, 'tools/sentbench-passages.json'), 'utf8')).passages;
         const all = passages.flatMap((x) => x.lines).join('\n');
-        const written = all.match(/\bGods?\b/g) || [], name = all.normalize('NFD').replace(/[֑-ׇ]/g, '').match(/יהוה|(?<![א-ת])ו?[הבלמכ]?אלה(?:ים|ינו|י|יך|יכם)(?![א-ת])/g) || [];
+        // The Name is spelled only at run time (from G-d, and from escapes), never in this file.
+        const written = all.match(new RegExp(`\\b${'G-d'.replace('-', 'o')}s?\\b`, 'g')) || [], name = all.normalize('NFD').replace(/[֑-ׇ]/g, '').match(/\u05D9\u05D4\u05D5\u05D4|(?<![א-ת])ו?[הבלמכ]?\u05D0\u05DC\u05D4(?:ים|ינו|י|יך|יכם)(?![א-ת])/g) || [];
         await c.close();
         ok(/Jane Eyre/.test(title) && first.startsWith('Anybody') && here === second && /[-]/.test(glyphs) && /1 answered/.test(count) && saved.answers['eyre:1'] === 'enībxdī mē blēm mī'
             && hebrew === 'rtl' && passages.length === 7 && !written.length && !name.length && !errs.length,

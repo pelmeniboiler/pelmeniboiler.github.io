@@ -140,7 +140,7 @@ for (const key of [...armsKeys, ...Object.keys(FOLLOW).filter((k) => armsKeys.in
     if (at >= 0) jobs[at] = job; else jobs.push(job);
 }
 
-// Wendy's ruling: the Name is hyphenated on the shahadas too, as G-d is in English. Each "الله" is cut between
+// Wendy's ruling: the Name is hyphenated on the shahadas too, as G-d is in English. Each writing of the Name is cut between
 // its two lams, where they join, and a hyphen set in the gap: [x0, x1, y0, y1] of the cut and the dash's y, in
 // the drawing's own units; the field's colour, then the writing's.
 const hyphen = (cuts, field, ink, tf = '') => `<g${tf ? ` transform="${tf}"` : ''}>` + cuts.map(([x0, x1, y0, y1, dy]) => {
@@ -148,10 +148,13 @@ const hyphen = (cuts, field, ink, tf = '') => `<g${tf ? ` transform="${tf}"` : '
     return `<path fill="${field}" d="M${x0} ${y0}H${x1}V${y1}H${x0}Z"/><path fill="${ink}" d="M${x0 + w * 0.15} ${dy - t / 2}H${x1 - w * 0.15}V${dy + t / 2}H${x0 + w * 0.15}Z"/>`;
 }).join('') + '</g>';
 const SHAHADA = [[450, 458, 200, 232, 218], [274, 281, 195, 232, 215]];   // the Islamic Emirate's lettering (hata)
-// In English, as everywhere: "GOD" on a state's flag is G-D, its O painted out and a dash set in its place.
-// [centre x, y, width, height, turn] of the O, in the drawing's own units; the ground's colour, then the letters'.
-const unO = (os, ground, ink) => os.map(([cx, cy, w, h, a]) => `<g transform="rotate(${a} ${cx} ${cy})">`
-    + `<path fill="${ground}" d="M${cx - w / 2} ${cy - h / 2}h${w}v${h}h${-w}Z"/><path fill="${ink}" d="M${cx - w * 0.3} ${cy - h * 0.065}h${w * 0.6}v${h * 0.13}h${-w * 0.6}Z"/></g>`).join('');
+// In English, as everywhere: the Name on a state's flag is G-D, its O painted out and a dash set in its place.
+// [centre x, y, width, height, turn] of the O, in the drawing's own units, and if need be the dash's length and turn
+// (a slanted I is painted out along its slant, its dash along the line); the ground's colour, then the letters'.
+// The same in every language: DIOS is D-OS, DEO is D-O.
+const unO = (os, ground, ink) => os.map(([cx, cy, w, h, a, dl = w * 0.6, da = a]) =>
+    `<path transform="rotate(${a} ${cx} ${cy})" fill="${ground}" d="M${cx - w / 2} ${cy - h / 2}h${w}v${h}h${-w}Z"/>`
+    + `<path transform="rotate(${da} ${cx} ${cy})" fill="${ink}" d="M${cx - dl / 2} ${cy - h * 0.065}h${dl}v${h * 0.13}h${-dl}Z"/>`).join('');
 // Iran's takbir, 22 times in square Kufic along its stripes (flag-icons draws each the same, moved): each Name's
 // two lams are cut apart at the foot and a dash set between them, on the green above and on the red below.
 const TAKBIR = [-183.8, -102.2, -21.6, 58.35, 138.67, 219.52, 300.69, 381.44, 462.19, 543.36, 622.72].flatMap((x0) => [[0, '#239f40'], [207.6, '#da0000']].map(([dy, ground]) =>
@@ -167,9 +170,16 @@ const EDITS = {
     'us-ms': unO([[15875, 17480, 730, 1020, 12]], '#041e42', '#fff'),
     'us-fl': unO([[2021, 2129, 84, 104, 18]], '#ffb900', '#af0536'),
     'us-ga': unO([[1204, 2050, 110, 110, 0]], '#00205b', '#eed000'),
+    sv: unO([[305.68, 277.0, 0.75, 3.4, 25, 1, 20]], '#fff', '#000'),                  // DIOS UNION LIBERTAD
+    do: unO([[298.1, 200.8, 1.5, 4.2, -15, 1.6, -10]], '#002d62', '#eac102'),        // DIOS PATRIA LIBERTAD
+    mc: unO([[457.1, 1003.4, 30, 40, 40, 18]], '#fef5aa', '#000'),                   // DEO JUVANTE, on its arms
     'us-sd': unO([[344.4, 151.2, 6.8, 7.6, -14]], '#fff', '#000'),
 };
-for (const job of jobs) if (EDITS[job.key]) job.svg = job.svg.replace(/<\/svg>\s*$/, EDITS[job.key] + '</svg>');
+for (const job of jobs) if (EDITS[job.key]) {
+    // Into the drawing itself: arms on white are a drawing inside the white flag, so before its own end.
+    const end = job.svg.lastIndexOf('</svg>'), at = job.from.startsWith('arms') ? job.svg.lastIndexOf('</svg>', end - 1) : end;
+    job.svg = job.svg.slice(0, at) + EDITS[job.key] + job.svg.slice(at);
+}
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();

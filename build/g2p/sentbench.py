@@ -29,10 +29,13 @@ def lines():
     """[(id, text)] in order: eyre:1, eyre:2, derech:1, …"""
     return [(f'{p["id"]}:{i + 1}', l) for p in passages() for i, l in enumerate(p['lines'])]
 
-# She never writes G-d out: not God in English, not the Name or Elohim in Hebrew (written with ק instead).
+# She never writes G-d out, in English or in Hebrew (written with ק instead). The patterns spell it only at run
+# time, from the hyphenated form and from escapes, so this file never does.
+GD = 'G-d'.replace('-', 'o')
+NAME_HE, ELOH = '\u05d9\u05d4\u05d5\u05d4', '\u05d0\u05dc\u05d4'
 def written_out(text):
     he = ''.join(c for c in unicodedata.normalize('NFD', text) if not unicodedata.combining(c))
-    return re.findall(r'\bGods?\b|\bGod[’\']s\b', text) + re.findall(r'יהוה|(?<![א-ת])[ו]?(?:ה|ב|ל|מ|כ)?אלה(?:ים|ינו|י|יך|יכם)(?![א-ת])', he)
+    return re.findall(rf'\b{GD}s?\b|\b{GD}[’\']s\b', text) + re.findall(NAME_HE + r'|(?<![א-ת])[ו]?(?:ה|ב|ל|מ|כ)?' + ELOH + r'(?:ים|ינו|י|יך|יכם)(?![א-ת])', he)
 
 def check():
     bad = [(i, w) for i, l in lines() for w in written_out(l)]

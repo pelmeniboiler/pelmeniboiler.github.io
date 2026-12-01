@@ -1,15 +1,15 @@
 # The sentence bench: results
 
-27 of 44 lines answered. Her words in order, matched as glyphs; a line counts if every word matches.
+44 of 44 lines answered. Her words in order, matched as glyphs; a line counts if every word matches.
 
 | contestant | words right | lines exact | eyre | derech | eco | calvino | nabokov | mishima | trava |
 |---|---|---|---|---|---|---|---|---|---|
-| opus | 335/426 (78.6%) | 0/27 | 97/120 | 88/124 | – | 27/30 | 45/52 | 63/77 | 15/23 |
-| sonnet | 322/426 (75.6%) | 0/27 | 97/120 | 78/124 | – | 27/30 | 45/52 | 62/77 | 13/23 |
-| tohru2 | 312/426 (73.2%) | 0/27 | 100/120 | 69/124 | – | 28/30 | 45/52 | 61/77 | 9/23 |
-| rules | 306/426 (71.8%) | 0/27 | 100/120 | 68/124 | – | 28/30 | 42/52 | 59/77 | 9/23 |
-| kanna | 304/426 (71.4%) | 0/27 | 97/120 | 68/124 | – | 25/30 | 44/52 | 61/77 | 9/23 |
-| haiku | 292/426 (68.5%) | 0/27 | 91/120 | 59/124 | – | 26/30 | 46/52 | 59/77 | 11/23 |
+| opus | 529/689 (76.8%) | 0/44 | 97/120 | 153/219 | 129/168 | 27/30 | 45/52 | 63/77 | 15/23 |
+| sonnet | 504/689 (73.1%) | 0/44 | 97/120 | 136/219 | 124/168 | 27/30 | 45/52 | 62/77 | 13/23 |
+| tohru2 | 473/689 (68.7%) | 0/44 | 100/120 | 116/219 | 114/168 | 28/30 | 45/52 | 61/77 | 9/23 |
+| rules | 470/689 (68.2%) | 0/44 | 100/120 | 117/219 | 115/168 | 28/30 | 42/52 | 59/77 | 9/23 |
+| kanna | 461/689 (66.9%) | 0/44 | 97/120 | 115/219 | 110/168 | 25/30 | 44/52 | 61/77 | 9/23 |
+| haiku | 450/689 (65.3%) | 0/44 | 91/120 | 102/219 | 115/168 | 26/30 | 46/52 | 59/77 | 11/23 |
 
 ## Every line
 
@@ -162,6 +162,176 @@
 - rules: וְתִתְּנֵנוּ לְחֵן וּלְחֶסֶד וּלְרַחֲמִים — gränt xs grēs, kaindnis änd mrsī
 - sonnet: vetitnēnü lekhēn ülekhesed ülerakhámīm — gränt xs grēs, kaindnis änd mrsī
 - tohru2: וְתִתְּנֵנוּ לְחֵן וּלְחֶסֶד וּלְרַחֲמִים — gränt xs grēs, kaindnis änd mrsī
+
+**derech:14** בְּעֵינֶיךָ וּבְעֵינֵי כָל רֹאֵינוּ — in Your eyes and in the eyes of all who see us,
+
+- Wendy: bēnēnēkhx üvēnī kōl rhōēnü, in yōr aiz änd in dhx aiz xv ál hü sī xs,
+- haiku: bēeinekhä ūbēeinē kōl rōeinu—in yir aiz änd in dhx aiz xv ōl hü sī xs,
+- kanna: בְּעֵינֶיךָ וּבְעֵינֵי כָל רֹאֵינוּ — in yir aiz änd in dhī aiz xv ál hü sī xs,
+- opus: beēnekhá üveēnē khōl rhōēnü — in yir aiz änd in dhī aiz xv ál hü sī xs,
+- rules: בְּעֵינֶיךָ וּבְעֵינֵי כָל רֹאֵינוּ — in yir aiz änd in dhī aiz xv ál hü sī xs,
+- sonnet: beēnekhá üveēnē khál rōēnü — in yür aiz änd in dhī aiz xv ál hü sī xs,
+- tohru2: בְּעֵינֶיךָ וּבְעֵינֵי כָל רֹאֵינוּ — in yir aiz änd in dhī aiz xv ál hü sī xs,
+
+**derech:15** כִּי קֵל שׁוֹמֵעַ תְּפִלָּה וְתַחֲנוּן אַתָּה — for You are a G-d who hears prayer and pleading.
+
+- Wendy: kī kel šōmēá tefīlá vetákhxnün átá, fōr yü ár x G-D hü hīrz pr4 änd plīdīngg.
+- haiku: kī käl šōmēä tefillä vetäkhänun ätä—fōr yü ár x g-d hü hīrz prēr änd plīdīngg.
+- kanna: כִּי קֵל שׁוֹמֵעַ תְּפִלָּה וְתַחֲנוּן אַתָּה — fōr yü ár x ‹G›-‹d› hü hīrz prēr änd plīdīngg.
+- opus: kī kel šōmeá tefīlá vetákhánün átá — fōr yü ár x g-d hü hīrz pr4 änd plīdīngg.
+- rules: כִּי קֵל שׁוֹמֵעַ תְּפִלָּה וְתַחֲנוּן אַתָּה — fōr yü ár x jī-dī hü hīrz pr4 änd plīdīngg.
+- sonnet: kī kel šōmēá tefilá vetákhánün átá — fōr yü ár x g-d hü hīrz pr4 änd plīdīngg.
+- tohru2: כִּי קֵל שׁוֹמֵעַ תְּפִלָּה וְתַחֲנוּן אַתָּה — fōr yü ár x ‹G›-‹d› hü hīrz prēr änd plīdīngg.
+
+**derech:16** בָּרוּךְ אַתָּה יי שׁוֹמֵעַ תְּפִלָּה — Blessed are You, Hashem, who hears prayer.
+
+- Wendy: bárükh xtá ádōnai šōmēx tefīlx, blesed ár yu hášem, hü hīrz pr4.
+- haiku: bärukh ätä adōnai šōmēä tefillä—blesd ár yü, häšem, hü hīrz prēr.
+- kanna: בָּרוּךְ אַתָּה יי שׁוֹמֵעַ תְּפִלָּה — blest ár yü, hæšim, hü hīrz prēr.
+- opus: bárhükh átá hášem šōmeá tefīlá — blesid ár yü, hášem, hü hīrz pr4.
+- rules: בָּרוּךְ אַתָּה יי שׁוֹמֵעַ תְּפִלָּה — blest ár yü, hæšim, hü hīrz pr4.
+- sonnet: bárükh átá hášem šōmēá tefilá — blesd ár yü, hášem, hü hīrz pr4.
+- tohru2: בָּרוּךְ אַתָּה יי שׁוֹמֵעַ תְּפִלָּה — blest ár yü, hæšim, hü hīrz prēr.
+
+**derech:17** וְיַעֲקֹב הָלַךְ לְדַרְכּוֹ — And Yaakov went on his way,
+
+- Wendy: veyáxkōv hálēkh ledárhkō, änd yákōv went án hiz wē,
+- haiku: vēyäakōv hälakh ledärkō—änd yäakōv went án hiz wē,
+- kanna: וְיַעֲקֹב הָלַךְ לְדַרְכּוֹ — änd yákáv went án hiz wē,
+- opus: veyáákōv hálákh ledárhkō — änd yáákōv went án hiz wē,
+- rules: וְיַעֲקֹב הָלַךְ לְדַרְכּוֹ — änd ‹Yaakov› went án hiz wē,
+- sonnet: veyaakōv hálákh ledarkō — änd yáakōv went án hiz wē,
+- tohru2: וְיַעֲקֹב הָלַךְ לְדַרְכּוֹ — änd yákáv went án hiz wē,
+
+**derech:18** וַיִּפְגְּעוּ בוֹ מַלְאֲכֵי אֱלֹקִים — and angels of G-d met him.
+
+- Wendy: váyīfgeü bō málákhē elōkīm, änd ēngelz xv G-D met him.
+- haiku: vayifgēu vō malakhei elōkim—änd änjxlz xv g-d met him.
+- kanna: וַיִּפְגְּעוּ בוֹ מַלְאֲכֵי אֱלֹקִים — änd ængxlz xv ‹G›-‹d› met him.
+- opus: váyīfgeü vō málákhē elōkīm — änd ēnjxlz xv g-d met him.
+- rules: וַיִּפְגְּעוּ בוֹ מַלְאֲכֵי אֱלֹקִים — änd ēnjxlz xv jī-dī met him.
+- sonnet: vayifgeü vō malákhē elōkīm — änd ēnjxlz xv g-d met him.
+- tohru2: וַיִּפְגְּעוּ בוֹ מַלְאֲכֵי אֱלֹקִים — änd ēnjxlz xv ‹G›-‹d› met him.
+
+**derech:19** וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — And Yaakov said when he saw them,
+
+- Wendy: váyōmerh yáxkōv káxšerh rhxám, änd yákōv sed wen hī sá dhxm,
+- haiku: vayōmer yäakōv käasher räam—änd yäakōv sed wen hī sá dhem,
+- kanna: וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — änd yákáv sed wen hī sá dhem,
+- opus: váyōmerh yáákōv káášerh rháám — änd yáákōv sed wen hī sá dhem,
+- rules: וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — änd ‹Yaakov› sed wen hī sá dhem,
+- sonnet: vayōmer yaakōv káášer ráám — änd yáakōv sed wen hī sá dhem,
+- tohru2: וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — änd yákáv sed wen hī sá dhem,
+
+**derech:20** מַחֲנֵה אֱלֹקִים זֶה — “This is G-d’s camp,”
+
+- Wendy: mákhánē elōkīm zē, dhis iz G-D's kämp
+- haiku: mäkhanē elōkim zē—"dhis iz g-d'‹s› kämp,"
+- kanna: מַחֲנֵה אֱלֹקִים זֶה — “dhis iz ‹G›-‹d’s› kämp,”
+- opus: mákháne elōkīm ze — “dhis iz g-dz kämp,”
+- rules: מַחֲנֵה אֱלֹקִים זֶה — “dhis iz jī-dīz kämp,”
+- sonnet: makhánē elōkīm ze — “dhis iz g-dz kämp,”
+- tohru2: מַחֲנֵה אֱלֹקִים זֶה — “dhis iz ‹G›-‹d’s› kämp,”
+
+**derech:21** וַיִּקְרָא שֵׁם הַמָּקוֹם הַהוּא מַחֲנָיִם — and he called the name of that place Machanayim.
+
+- Wendy: váyīkrhá šem hámákōm háhü mákhánaiyīm, änd hī káld dhx nēm xv dhæt plēs mákhánaiyīm
+- haiku: vayikrä šem hämäkōm hähū mäkhanayim—änd hī káld dhx nēm xv dhæt plēs mäkhanayim.
+- kanna: וַיִּקְרָא שֵׁם הַמָּקוֹם הַהוּא מַחֲנָיִם — änd hī káld dhx nēm xv dhæt plēs mækxnaiīm.
+- opus: váyīkrhá šem hámákōm háhü mákhánáyīm — änd hī káld dhx nēm xv dhæt plēs mákhánáyīm.
+- rules: וַיִּקְרָא שֵׁם הַמָּקוֹם הַהוּא מַחֲנָיִם — änd hī káld dhx nēm xv dhæt plēs ‹Machanayim›.
+- sonnet: vayikrá šem hamákōm hahü makhánájīm — änd hī káld dhx nēm xv dhæt plēs makhánájīm.
+- tohru2: וַיִּקְרָא שֵׁם הַמָּקוֹם הַהוּא מַחֲנָיִם — änd hī káld dhx nēm xv dhæt plēs mäkxnēnaim.
+
+**eco:1** “But the lights of the Sefirot must be gathered in vessels that can contain their splendor without shattering.
+
+- Wendy: "bxt dhx laits xv dhx sfīrhōt mxst bī gædhrd in veslz dhæt kän kxntēn dh4 splendr widhowt šæturīngg.
+- haiku: bxt dhx laits xv dhx sefirōt mxst bī gædhrd in vesls dhæt kän kxntēn dh4 splendr withowt šætrīngg.
+- kanna: “bxt dhx laits xv dhx sefrát mxst bī gædhrd in vesxlz dhæt kän kántēn dh4 splendr withowt šætrīngg.
+- opus: “bxt dhx laits xv dhx sfīrhōt mxst bī gædhrd in vesxlz dhæt kän kxntēn dh4 splendr withowt šætrīngg.
+- rules: “bxt dhx laits xv dhx ‹Sefirot› mxst bī gædhrd in vesxlz dhæt kän kxntēn dh4 splendr withowt šætrīngg.
+- sonnet: “bxt dhx laits xv dhx sfīrōt mxst bī gædhrd in vesxlz dhæt kän kxntēn dh4 splendr withowt šætrīngg.
+- tohru2: “bxt dhx laits xv dhx sefrát mxst bī gædhrd in vesxlz dhæt kän kántēn dh4 splendōr withowt šætrīngg.
+
+**eco:2** The vessels destined to receive Keter, Hokhmah, and Binah withstood their magnificence, but for the lower Sefirot, from Hesed to Yesod, light was exhaled too strongly in a single burst, and the vessels broke.
+
+- Wendy: dhx veslz destind tü resīv ketärh, khōkhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōwr sfīrhōt, frxm khesed tü yesōd, lait wxz ehaled tü scrángglī in x sīngl burst, änd dhx veslz brōk.
+- haiku: dhx vesls destind tü risēv kēter, hōkhmä, änd binä withstud dh4 magnifisns, bxt fōr dhx lōr sefirōt, frxm hesed tü yesod, lait wxz igzhēld tü strángg in x sīngxl brxst, änd dhx vesls brōk.
+- kanna: dhx vesxlz distaind tü risīv kītr, hōkmx, änd bainx withstud dh4 mægnifaisxns, bxt fōr dhx lōr sefrát, frxm hīzd tü yesád, lait wxz igzhēld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
+- opus: dhx vesxlz destind tü risīv keterh, khōkhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōr sfīrhōt, frxm khesed tü yesōd, lait wxz ekshēld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
+- rules: dhx vesxlz destind tü risīv ‹Keter›, ‹Hokhmah›, änd ‹Binah› withstud dh4 ‹magnificence›, bxt fōr dhx lōr ‹Sefirot›, frxm ‹Hesed› tü ‹Yesod›, lait wxz ekshēld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
+- sonnet: dhx vesxlz destind tü rīsīv keter, khokhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōr sfīrōt, frxm khesed tü yesōd, lait wxz ekshēld tü stránglī in x sīngxl brst, änd dhx vesxlz brōk.
+- tohru2: dhx vesxlz distaind tü risīv kītr, hōkmx, änd bainx withstud dh4 mægnifisins, bxt fōr dhx lōr sefrát, frxm hīzd tü yesid, lait wxz igzháld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
+
+**eco:3** Fragments of light were spilled into the universe, and gross matter was thus born.”
+
+- Wendy: frægmints xv lait wur spild intü dhx yunivurs, änd grōs mætr wxz dhxs bōrn."
+- haiku: frægmints xv lait wir spild intü dhx yünivrs, änd grōs mætr wxz dhxs bōrn.
+- kanna: frægmxnts xv lait wir spild intü dhx yünxvrs, änd grás mætr wxz dhxs bōrn.”
+- opus: frægmints xv lait wir spild intü dhx yünivrs, änd grōs mætr wxz dhxs bōrn.”
+- rules: frægmxnts xv lait wir spild intü dhx yünxvrs, änd grōs mætr wxz dhxs bōrn.”
+- sonnet: frægmints xv lait wir spild intü dhx yünivrs, änd grōs mætr wxz dhxs bōrn.”
+- tohru2: frægmints xv lait wir spild intü dhx yünivrs, änd grōs mætr wxz dhxs bōrn.”
+
+**eco:4** “There’s a way back in, actually,” Diotallevi said.
+
+- Wendy: "dh4z x wē bæk in, ækcwxlī," dīōtxlēvī sed.
+- haiku: "dh4z x wē bæk in, æktxlī," ‹Diotallevi› sed.
+- kanna: “dh4z x wē bæk in, ækcüxlī,” daiōtálvī sed.
+- opus: “dh4z x wē bæk in, ækcüxlī,” ‹Diotallevi› sed.
+- rules: “dh4z x wē bæk in, ækcüxlī,” ‹Diotallevi› sed.
+- sonnet: “dh4z x wē bæk in, ækcüxlī,” ‹Diotallevi› sed.
+- tohru2: “dh4z x wē bæk in, ækcüxlī,” daiōtælivilī sed.
+
+**eco:5** “All emanates from G-d, in the contraction of simsum.
+
+- Wendy: "ál emxnēts frxm G-D, in dhx kxncrækšxn xv tzīmtzüm.
+- haiku: "ál emanēts frxm g-d, in dhx kxntrækšin xv simsum.
+- kanna: “ál īmänits frxm ‹G›-‹d›, in dhx kxncrækšin xv simsxm.
+- opus: “ál emxnēts frxm g-d, in dhx kxncrækšin xv tsīmtsüm.
+- rules: “ál emxnēts frxm jī-dī, in dhx kxncrækšin xv ‹simsum›.
+- sonnet: “ál emxnēts frxm g-d, in dhx kxncrækšin xv tsimtsüm.
+- tohru2: “ál eminēts frxm ‹G›-‹d›, in dhx kxncrækšin xv simsxm.
+
+**eco:6** The problem is to bring about tikkun, the restoration of Adam Qadmon.
+
+- Wendy: dhx práblxm iz tü brīng xbowt tīkün, dhx resturēšin xv ádám kádmōn.
+- haiku: dhx práblim iz tü brīngg xbaut tikun, dhx restxrēšin xv ädäm kädmōn.
+- kanna: dhx práblim iz tü brīngg xbowt tikin, dhx restrēšin xv xdäm kædmin.
+- opus: dhx práblim iz tü brīngg xbowt tīkün, dhx restxrēšin xv ádám kádmōn.
+- rules: dhx práblim iz tü brīngg xbowt ‹tikkun›, dhx restrēšin xv ædxm ‹Qadmon›.
+- sonnet: dhx práblim iz tü brīngg xbowt tikün, dhx restxrēšin xv ádám kádmōn.
+- tohru2: dhx práblim iz tü brīngg xbowt tīkün, dhx restxrēšin xv ædxm kwádmin.
+
+**eco:7** Then we will rebuild everything in the balanced structure of the parzufim, the faces—or, rather, forms—that will take the place of the Sefirot.
+
+- Wendy: dhen wī wil rībild evrīthingg in dhx bælinsed scrxcur xv dhx párhtzüfīm, dhx fēsiz—ōr, rædhur, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrhōt.
+- haiku: dhen wī wil rībild evrīthīngg in dhx bælxnst scrxkcr xv dhx parzufim, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sefirōt.
+- kanna: dhen wī wil ribild evrīthīngg in dhx bēlxnst scrxkcr xv dhx párzüfīm, dhx fēss—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sefrát.
+- opus: dhen wī wil rībild evrīthīngg in dhx bælinst scrxkcr xv dhx párhtsüfīm, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrhōt.
+- rules: dhen wī wil rībild evrīthīngg in dhx bælxnst scrxkcr xv dhx ‹parzufim›, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx ‹Sefirot›.
+- sonnet: dhen wī wil rībild evrīthīngg in dhx bælxnst scrxkcr xv dhx pártsüfīm, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrōt.
+- tohru2: dhen wī wil rībild evrīthīngg in dhx bælinst scrxkcr xv dhx párzüfīm, dhx fēss—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sefrát.
+
+**eco:8** The ascension of the soul is like a cord of silk that enables devout intention, groping in the darkness, to find the path to the light.
+
+- Wendy: dhx xsenšin xv dhx sōl iz laik x kōrd xv silk dhæt enēblz devowt intenšin, grōpīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+- haiku: dhx æsenšin xv dhx sōl iz laik x kōrd xv silk dhæt inēblz divowt intenšin, grōpīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+- kanna: dhī xsenšin xv dhx sül iz laik x kōrd xv silk dhæt inēblz divowt intenšin, grōpīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+- opus: dhī xsenšin xv dhx sōl iz laik x kōrd xv silk dhæt inēblz divowt intenšin, grōpīngg in dhx dárknis, tü faind dhx päth tü dhx lait.
+- rules: dhī xsenšin xv dhx sōl iz laik x kōrd xv silk dhæt inēbxlz divowt intencin, grōpīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+- sonnet: dhx xsenšin xv dhx sōl iz laik x kōrd xv silk dhæt inēblz divowt intenšin, grōpīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+- tohru2: dhī xsenšin xv dhx sül iz laik x kōrd xv silk dhæt inēblz divowt intenšin, grápīngg in dhx dárknis, tü faind dhx pæth tü dhx lait.
+
+**eco:9** And so the world constantly strives, by combining the letters of the Torah, to regain its natural form, to emerge from its horrible confusion.”
+
+- Wendy: änd sō dhx wurld kánstintlī straivz, bai kxmbainīngg dhx leturz xv dhx tōrhá, tü rīgēn its næcrul fōrm, tü īmurj frxm its háribl cxnfyüžin."
+- haiku: änd sō dhx wrld kánstxntlī strīvz, bai kxmbainīngg dhx letrz xv dhx tōrä, tü rigēn its natcrxl fōrm, tü imrj frxm its hōrxbxl kxnfyüžin."
+- kanna: änd sō dhx wrld kánstintlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrx, tü regin its næcrxl fōrm, tü emrj frxm its hōribl kxnfyüžin.”
+- opus: änd sō dhx wrld kánstintlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrhá, tü rigēn its næcrxl fōrm, tü imrj frxm its hōribl kxnfyüžin.”
+- rules: änd sō dhx wrld kánstxntlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrx, tü rigēn its næcrxl fōrm, tü imrj frxm its hōrxbl kxnfyüžin.”
+- sonnet: änd sō dhx wrld kánstxntlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrá, tü rigēn its næcrxl fōrm, tü imrj frxm its hōribl kxnfyüžin.”
+- tohru2: änd sō dhx wrld kánstintlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrx, tü rīgēn its næcrxl fōrm, tü imrj frxm its hōribl kxnfyüžin.”
 
 **calvino:1** Cities, like dreams, are made of desires and fears, even if the thread of their discourse is secret, their rules are absurd, their perspectives deceitful, and everything conceals something else.
 
