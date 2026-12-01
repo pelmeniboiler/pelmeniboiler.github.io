@@ -1,16 +1,16 @@
 # Flags drawn for this site
 
 Flags missing from flag-icons and hata, drawn here from their official descriptions (simple shapes, no one's
-artwork copied): Artsakh (art), Abkhazia (abk), Northern Cyprus (ncy), Kurdistan (krd) and
-the New England pine tree ensign (nen: red, a white canton with a green pine; two colours, Wendy's call), Transnistria
-(pmr, the civil flag), Ichkeria (ich), Sealand (sea), Azawad (azw), Biafra (bfr),
-, Chechnya (ru-ce), Gagauzia (md-ga) and Somaliland (sml; the shahada's lettering from hata's public-domain
+artwork copied): Artsakh (az-art), Abkhazia (ge-ab), Northern Cyprus (cy-ncy), Kurdistan (iq-kr) and
+the New England pine tree ensign (us-nen: red, a white canton with a green pine; two colours, Wendy's call), Transnistria
+(md-sn, the civil flag), Ichkeria (ru-ich), Sealand (gb-sea), Azawad (ml-azw), Biafra (ng-bfr),
+, Chechnya (ru-ce), Gagauzia (md-ga) and Somaliland (so-sml; the shahada's lettering from hata's public-domain
 drawing of the Islamic Emirate's flag, the same words). Used by build/flags.mjs. Simplified where a detail would vanish at emoji size
 (Abkhazia's hand, Kurdistan's sun).
 
 Also here: the Revolution and early America, and Israel's Ink Flag. Commons' public-domain drawings, made smaller by
-svgo: the Gadsden flag (gad), the Green Mountain Boys (gmb), An Appeal to Heaven (aph) and the Ink Flag (ink). Drawn here:
-the Sons of Liberty's rebellious stripes (sol: nine, red at both edges) and Washington's Headquarters flag (gwh: blue,
+svgo: the Gadsden flag (us-gad), the Green Mountain Boys (us-gmb), An Appeal to Heaven (us-aph) and the Ink Flag (il-ink). Drawn here:
+the Sons of Liberty's rebellious stripes (us-sol: nine, red at both edges) and Washington's Headquarters flag (us-gwh: blue,
 thirteen white six-pointed stars, 3-2-3-2-3).
 
 arms/: national arms from Commons (public domain; CC BY 3.0 for Chad and Ireland; CC BY-SA 3.0 for the Netherlands,
@@ -18,8 +18,8 @@ Senegal, Nigeria, Sierra Leone, Monaco, Guinea, Luxembourg, Côte d'Ivoire and D
 build/flags.mjs draws each country with a file here as its arms on white, in place of a flag that would come out
 the same as others in two colours. Luxembourg's, Côte d'Ivoire's, Dagestan's, Republika Srpska's and South Ossetia's are traced
 from images Wendy supplied (Luhansk's is Commons' drawing, which she sent too)
-(potrace, a few flat colours each); Donetsk's (dpr), Luhansk's (lpr), Dagestan's (ru-da), Republika Srpska's (ba-srp), South
-Ossetia's (ose) and Sudan's (sd) arms stand in for their flags.
+(potrace, a few flat colours each); Donetsk's (ua-dpr), Luhansk's (ua-lpr), Dagestan's (ru-da), Republika Srpska's (ba-srp), South
+Ossetia's (ge-ose) and Sudan's (sd) arms stand in for their flags.
 
 kr.svg: South Korea, flag-icons' drawing (MIT) with its taegeuk redrawn as two halves, one path each, so an
 outline goes round each half; used in place of flag-icons' own.
@@ -28,18 +28,18 @@ np.svg and us-oh.svg: Nepal and Ohio, Commons' public-domain drawings, in place 
 aren't rectangles, so build/flags.mjs draws them whole at their own proportions (SHAPED), not squeezed.
 
 Wendy's picks (2026), Commons' drawings, made smaller by svgo (credits in styles/flags/LICENSE.txt): mq.svg, Martinique's
-snake flag; and gone states, places, standards and battle flags: deseret, su (the Soviet Union), isis (its Name hyphenated by EDITS),
-spqr (drawn whole, no edge), sassanid, anjouan, rif, refreshment, rh (Rhodesia, redrawn at 4:3: three even bands, its arms scaled into the white), eflorida, aceh, sulu, zamboanga,
-byzantine (its rounded fly kept: SHAPED), navarre, tavolara, trieste, llywelyn (the flag of Gwynedd), royal, anv. In
-arms/: the arms she marked (bo cz dz gf gh gm gw ic is lv ly mg mm mu mw pmr rs si sk ve; no.svg for Bouvet and
-Svalbard, not Norway) and Fiume's (fiume, in place of a flag).
+snake flag; and gone states, places, standards and battle flags: us-deseret, su (the Soviet Union), iq-isis (its Name hyphenated by EDITS),
+it-spqr (drawn whole, no edge), ir-sassanid, km-a, ma-rif, sh-refreshment, rh (Rhodesia, redrawn at 4:3: three even bands, its arms scaled into the white), us-eflorida, id-aceh, ph-sulu, ph-zamboanga,
+tr-byzantine (its rounded fly kept: SHAPED), es-navarre, it-tavolara, it-trieste, gb-llywelyn (the flag of Gwynedd), gb-royal, us-anv. In
+arms/: the arms she marked (bo cz dz gf gh gm gw ic is lv ly mg mm mu mw md-sn rs si sk ve; no.svg for Bouvet and
+Svalbard, not Norway) and Fiume's (hr-fiume, in place of a flag).
 
-Traced or drawn here from pictures Wendy sent: ayyubid.svg (traced from "علم الدولة الأيوبية.png" on Commons, CC0, by
-Alasrialyafei1; its three tails kept: SHAPED), nma.svg (the New Model Army's ensign, traced from her picture),
-cuckold.svg (Come Ovt Yov Cvckold, an English Civil War cornet: its device and words traced from her photograph, its
-field and fringe drawn), prague.svg (the Jews of Prague's flag, drawn from her photographs and the 2002 Israeli stamp:
+Traced or drawn here from pictures Wendy sent: eg-ayyubid.svg (traced from "علم الدولة الأيوبية.png" on Commons, CC0, by
+Alasrialyafei1; its three tails kept: SHAPED), gb-nma.svg (the New Model Army's ensign, traced from her picture),
+gb-cuckold.svg (Come Ovt Yov Cvckold, an English Civil War cornet: its device and words traced from her photograph, its
+field and fringe drawn), cz-prague.svg (the Jews of Prague's flag, drawn from her photographs and the 2002 Israeli stamp:
 the square with its scalloped tail; שמע and ישראל set in Frank Ruhl Libre, SIL OFL; the inscriptions, which hold the
 Name, drawn as marks, not letters).
 
-cyrus.svg and zanzibar.svg: Commons' public-domain drawings (Sodacan; SuperManu), Cyrus the Great's standard and
+ir-cyrus.svg and tz-zanzibar.svg: Commons' public-domain drawings (Sodacan; SuperManu), Cyrus the Great's standard and
 Zanzibar's flag of December 1963 to January 1964.

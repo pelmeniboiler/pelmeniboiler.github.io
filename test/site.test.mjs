@@ -2033,7 +2033,7 @@ try {
         const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
         const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags;
         await c.close();
-        ok(tiles === index.length && shaped.join() === 'ayyubid,byzantine,np,prague,spqr,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
+        ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
     }
 
@@ -2059,7 +2059,7 @@ try {
         await c.close();
         const files = (await fs.readdir(path.join(ROOT, 'styles/flags'))).filter((f) => f.endsWith('.svg'));
         const unmarked = [];
-        for (const f of files) { const t = await fs.readFile(path.join(ROOT, 'styles/flags', f), 'utf8'); if (!/data-l="0"/.test(t) || (!/data-edge="[\d.]+"/.test(t) && f !== 'spqr.svg')) unmarked.push(f); }   // Rome's vexilloid has no edge
+        for (const f of files) { const t = await fs.readFile(path.join(ROOT, 'styles/flags', f), 'utf8'); if (!/data-l="0"/.test(t) || (!/data-edge="[\d.]+"/.test(t) && f !== 'it-spqr.svg')) unmarked.push(f); }   // Rome's vexilloid has no edge
         ok(rows.length === 4 && rows[0] === '3' && thinner < before && Math.abs(thinner / before - 18 / 20) < 0.01 && stroke === 'var(--text-color)' && hid === 'none' && top === '2'
             && saved.outlineWidth === 18 && saved.outlineColour === 'text' && saved.layers.order.join() === '0,1,3,2' && saved.layers.hidden.join() === '3' && /layers/.test(mine)
             && !unmarked.length && !errs.length,
@@ -2189,8 +2189,8 @@ try {
             const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length }));
             await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
             // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
-            await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱, Japan 🇯🇵, Scotland \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F} and California \u{1F3F4}\u{E0075}\u{E0073}\u{E0063}\u{E0061}\u{E007F}'; document.querySelector('.window .content').append(q); });
-            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > svg > svg').length === 4, null, { timeout: 15000 }).catch(() => {});
+            await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱, Japan 🇯🇵, Scotland \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F} California \u{1F3F4}\u{E0075}\u{E0073}\u{E0063}\u{E0061}\u{E007F} and the Gadsden flag \u{1F3F4}\u{E0075}\u{E0073}\u{E0067}\u{E0061}\u{E0064}\u{E007F}'; document.querySelector('.window .content').append(q); });
+            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > svg > svg').length === 5, null, { timeout: 15000 }).catch(() => {});
             const page = await p.evaluate(() => {
                 const cs = getComputedStyle(document.documentElement), q = document.getElementById('flag-test');
                 const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
@@ -2199,12 +2199,14 @@ try {
             });
             res[theme] = { ...viewer, ...page, errs }; await c.close();
         }
+        // Every flag copies as an emoji: its key two letters, or two letters, a dash and more (tag letters).
+        const badKeys = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/index.json'), 'utf8')).filter((k) => !/^[a-z]{2}(-[a-z0-9]+)?$/.test(k));
         // Wendy's picks: these read best in two colours, these hatched.
-        const F = Object.fromEntries(await Promise.all('us za gb br lr my pn es cd cc nen bb ba by bf do ax'.split(' ').map(async (k) => [k, await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')])));
+        const F = Object.fromEntries(await Promise.all('us za gb br lr my pn es cd cc us-nen bb ba by bf do ax'.split(' ').map(async (k) => [k, await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')])));
         // (Her later calls in the flag tweaker win: a flag she has since called otherwise isn't held to the old pick.)
         let called = {}; try { called = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/tweaks.json'), 'utf8')).flags || {}; } catch { /* none */ }
         const mine = (x) => called[x] && called[x].how;
-        const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => !mine(x) && F[x].includes('<pattern'));
+        const two = 'us za gb br lr my pn es cd cc us-nen'.split(' ').filter((x) => !mine(x) && F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !mine(x) && !F[x].includes('<pattern'));
         // And these outlined instead of hatched: no pattern, a band of light round the dark.
         for (const k of 'kw dj us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
@@ -2213,9 +2215,9 @@ try {
         const head = async (k) => (await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')).slice(0, 120);
         const shape = { ch: (await head('ch')).includes('viewBox="0 0 480 480"'), 'us-ri': (await head('us-ri')).includes('viewBox="0 0 480 480"'), us: (await head('us')).includes('viewBox="0 0 640 480"'),
             gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-ga.svg'), 'utf8')).match(/<svg x=/g) || []).length };
-        res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape };
+        res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape, badKeys };
         const L = res.light, D = res.dark;
-        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 4 && D.inText === 4 && L.ratio.length === 4 && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
             `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
     }
 

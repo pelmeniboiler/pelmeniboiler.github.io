@@ -22,7 +22,7 @@ import { optimize } from 'svgo';
 const [FI, HATA] = process.argv.slice(2);
 if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-// FLAGS_ONLY=us-ga,nen FLAGS_OUT=/tmp/x: just those, written elsewhere (for trying a change).
+// FLAGS_ONLY=us-ga,us-nen FLAGS_OUT=/tmp/x: just those, written elsewhere (for trying a change).
 const OUT = path.join(process.env.FLAGS_OUT || path.join(ROOT, 'styles', 'flags'), 'index.json');
 const ONLY = process.env.FLAGS_ONLY ? new Set(process.env.FLAGS_ONLY.split(',')) : null;
 const DRAWN = path.join(ROOT, 'build', 'flags-extra');
@@ -32,8 +32,8 @@ const STATES = 'al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma m
 const FROM_HATA = {
     sy: 'sy',                 // Syria's flag since 2025: green, white and black, three red stars
     af: 'af--de-facto',       // the Islamic Emirate of Afghanistan's flag
-    irp: 'ir--pahlavi-1964',  // Iran, the Lion and Sun (1964–1980)
-    tib: 'xtb',               // Tibet, the snow lion flag
+    'ir-pahlavi': 'ir--pahlavi-1964',  // Iran, the Lion and Sun (1964–1980)
+    'cn-xz': 'xtb',               // Tibet, the snow lion flag
     bl: 'bl--local',          // Saint-Barthélemy's own flag, its arms on white (CC BY 2.5: credited in LICENSE.txt)
     // France's overseas places with flags of their own, not France's (Wendy: "random french dependencies just get the FR flag").
     gf: 'gf--local', gp: 'gp--local', pm: 'pm--local', re: 're--local', wf: 'wf--local', yt: 'yt--local', mq: 'mq',
@@ -41,22 +41,22 @@ const FROM_HATA = {
 };
 // Drawn for this site (build/flags-extra): three letters where there's no emoji of their own; a
 // subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
-const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-ce', 'md-ga',
+const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich', 'gb-sea', 'ml-azw', 'ng-bfr', 'so-sml', 'ru-ce', 'md-ga',
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
-    'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink',
+    'us-gmb', 'us-sol', 'us-gad', 'us-aph', 'us-gwh', 'il-ink',
     // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings;
     // Martinique, the snake flag (Wendy's pick).
     'kr', 'np', 'us-oh', 'mq',
     // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
     // The Soviet Union (su) and Rhodesia (rh) by their old ISO codes, so 🇸🇺 and 🇷🇭 show them.
-    'deseret', 'su', 'isis', 'spqr', 'sassanid', 'anjouan', 'rif', 'refreshment', 'rh', 'eflorida', 'aceh', 'sulu',
-    'zamboanga', 'byzantine', 'navarre', 'tavolara', 'trieste', 'llywelyn', 'royal', 'anv',
+    'us-deseret', 'su', 'iq-isis', 'it-spqr', 'ir-sassanid', 'km-a', 'ma-rif', 'sh-refreshment', 'rh', 'us-eflorida', 'id-aceh', 'ph-sulu',
+    'ph-zamboanga', 'tr-byzantine', 'es-navarre', 'it-tavolara', 'it-trieste', 'gb-llywelyn', 'gb-royal', 'us-anv',
     // Traced or drawn here from pictures Wendy sent: the Ayyubids, the New Model Army, Come Ovt Yov Cvckold, and the Jews of Prague.
-    'ayyubid', 'nma', 'cuckold', 'prague',
+    'eg-ayyubid', 'gb-nma', 'gb-cuckold', 'cz-prague',
     // And Commons' drawings she sent after: Cyrus the Great's standard, Zanzibar's flag of December 1963.
-    'cyrus', 'zanzibar'];
+    'ir-cyrus', 'tz-zanzibar'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'rif', 'refreshment']);   // the Rif: red and green both dark, the white lozenge between
+const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
@@ -69,8 +69,8 @@ const COLOURS = {
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
     ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
     rh: [[[155, 119, 53], 'dark'], [[134, 102, 46], 'dark']],   // Rhodesia: the brown supporters dark, so they show on the white
-    zanzibar: [[[254, 0, 0], 'dark'], [[0, 155, 0], 'light'], [[254, 254, 0], 'light']],   // Zanzibar 1963: the green disc white, its cloves outlined
-    spqr: [[[136, 6, 6], 'dark'], [[230, 215, 100], 'light'], [[205, 180, 70], 'light'], [[245, 240, 190], 'light']],   // Rome: the banner dark, its gold light
+    'tz-zanzibar': [[[254, 0, 0], 'dark'], [[0, 155, 0], 'light'], [[254, 254, 0], 'light']],   // Zanzibar 1963: the green disc white, its cloves outlined
+    'it-spqr': [[[136, 6, 6], 'dark'], [[230, 215, 100], 'light'], [[205, 180, 70], 'light'], [[245, 240, 190], 'light']],   // Rome: the banner dark, its gold light
     cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
     dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
     pt: [[[255, 255, 0], 'light', 'outline']],                   // Portugal: the sphere white, outlined
@@ -84,9 +84,9 @@ const COLOURS = {
     'us-az': [[[206, 92, 23], 'light']],                         // Arizona: the copper star light
     lu: [[[234, 46, 49], 'light']],                              // Luxembourg's arms: the red lion light, so it shows on the blue
     ci: [[[50, 164, 62], 'dark']],                               // Côte d'Ivoire's arms: the green shield dark, its elephant white
-    dpr: [[[228, 30, 38], 'dark']],
-    lpr: [[[229, 42, 31], 'dark'], [[255, 30, 20], 'dark'], [[181, 25, 23], 'dark'], [[170, 11, 12], 'dark'], [[65, 15, 14], 'dark'], [[60, 16, 16], 'dark'], [[117, 153, 53], 'dark'], [[72, 114, 59], 'dark'], [[96, 134, 56], 'dark']],   // Luhansk's arms: the whole star dark, the oak too                              // Donetsk's arms: the red shield dark, the archangel white
-    tib: [[[91, 165, 106], 'dark']],                             // Tibet: the snow lions' green manes (a gradient) dark, as before
+    'ua-dpr': [[[228, 30, 38], 'dark']],
+    'ua-lpr': [[[229, 42, 31], 'dark'], [[255, 30, 20], 'dark'], [[181, 25, 23], 'dark'], [[170, 11, 12], 'dark'], [[65, 15, 14], 'dark'], [[60, 16, 16], 'dark'], [[117, 153, 53], 'dark'], [[72, 114, 59], 'dark'], [[96, 134, 56], 'dark']],   // Luhansk's arms: the whole star dark, the oak too                              // Donetsk's arms: the red shield dark, the archangel white
+    'cn-xz': [[[91, 165, 106], 'dark']],                             // Tibet: the snow lions' green manes (a gradient) dark, as before
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
 // drawn within about a seventh of square (Rhode Island).
@@ -94,11 +94,11 @@ const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
 // Cut to 4:3 at the ends entirely, nothing squeezed: a disc in a plain field (Zanzibar's would come out an oval).
-const CUT_ALL = new Set(['zanzibar']);
+const CUT_ALL = new Set(['tz-zanzibar']);
 // Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
-const CUT_RIGHT = new Set(['su', 'sulu']);
+const CUT_RIGHT = new Set(['su', 'ph-sulu']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
-const EVEN = new Set(['navarre']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field
+const EVEN = new Set(['es-navarre']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field
 // Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
 // band too thick beside the blue).
 const OUTLINE_WIDTH = { kr: 8 };
@@ -108,17 +108,17 @@ const OUTLINE_WIDTH = { kr: 8 };
 const SHAPED = {
     np: 'M-15 37.5736h60L-15 0v80h60L-15 20z',   // Nepal's two pennants (Commons, the constitution's construction)
     'us-oh': 'M0 16V0l26 3-6 5 6 5z',             // Ohio's swallowtail (Commons)
-    byzantine: 'M431.14 0H0v648h431.14c252.5.93 467.93-293.01 468.86-323.1C899.06 294.83 683.78 1.47 431.14 0z',   // its rounded fly
-    spqr: 'none',                                 // the Roman vexilloid: an eagle over a hanging banner, drawn whole, no edge
-    ayyubid: 'M12 30L1402 24L842 254L1398 473L848 686L1390 920L12 926Z',   // the Ayyubids' three tails
-    prague: 'M0 0H1110V62Q1098.1 98 1061.5 88.2Q1049.7 124.1 1013.1 114.3Q1001.2 150.3 964.6 140.5Q952.7 176.4 916.2 166.6Q904.3 202.6 867.7 192.8Q855.8 228.7 819.2 218.9Q807.3 254.9 770.8 245.1Q758.9 281 722.3 271.2Q710.4 307.2 673.8 297.4Q662 333.3 625.4 323.5Q613.5 359.5 576.9 349.7Q565 385.6 528.5 375.8Q516.6 411.8 480 402V480H0Z',   // the Jews of Prague: a square, a scalloped tail off its top
+    'tr-byzantine': 'M431.14 0H0v648h431.14c252.5.93 467.93-293.01 468.86-323.1C899.06 294.83 683.78 1.47 431.14 0z',   // its rounded fly
+    'it-spqr': 'none',                                 // the Roman vexilloid: an eagle over a hanging banner, drawn whole, no edge
+    'eg-ayyubid': 'M12 30L1402 24L842 254L1398 473L848 686L1390 920L12 926Z',   // the Ayyubids' three tails
+    'cz-prague': 'M0 0H1110V62Q1098.1 98 1061.5 88.2Q1049.7 124.1 1013.1 114.3Q1001.2 150.3 964.6 140.5Q952.7 176.4 916.2 166.6Q904.3 202.6 867.7 192.8Q855.8 228.7 819.2 218.9Q807.3 254.9 770.8 245.1Q758.9 281 722.3 271.2Q710.4 307.2 673.8 297.4Q662 333.3 625.4 323.5Q613.5 359.5 576.9 349.7Q565 385.6 528.5 375.8Q516.6 411.8 480 402V480H0Z',   // the Jews of Prague: a square, a scalloped tail off its top
 };
 // Shaped flags in a square frame, not 4:3 (Wendy: Rome's vexilloid square and short, the aquila atop, no ground).
-const SHAPED_SQUARE = new Set(['spqr']);
+const SHAPED_SQUARE = new Set(['it-spqr']);
 // Flags drawn in two colours with outlines instead of hatching (Wendy's idea): what would be hatched is dark,
 // outlined in light, so it's still told apart from the dark beside it.
-const OUTLINE = new Set(['ae', 'art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jo', 'ki', 'kw', 'la', 'lk',
-    'mg', 'mm', 'mr', 'ph', 'ps', 're', 'ru-ce', 'sb', 'sea', 'sr', 'st', 'sx', 'tg', 'ug', 'uz', 'vu',
+const OUTLINE = new Set(['ae', 'az-art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jo', 'ki', 'kw', 'la', 'lk',
+    'mg', 'mm', 'mr', 'ph', 'ps', 're', 'ru-ce', 'sb', 'gb-sea', 'sr', 'st', 'sx', 'tg', 'ug', 'uz', 'vu',
     'us-co', 'us-ia', 'us-mo', 'us-ms', 'us-nc', 'us-tx', 'us-ut', 'us-wy']);
 
 const jobs = [];
@@ -210,7 +210,7 @@ const TAKBIR = [-183.8, -102.2, -21.6, 58.35, 138.67, 219.52, 300.69, 381.44, 46
 const EDITS = {
     sa: hyphen([[285, 297, 148, 170, 159], [178, 184, 156, 174, 165]], '#165d31', '#fff'),
     af: hyphen(SHAHADA, '#fff', '#000'),
-    sml: hyphen(SHAHADA, '#006d21', '#fff', 'translate(260 -36.7) scale(.48)'),   // the same lettering, placed
+    'so-sml': hyphen(SHAHADA, '#006d21', '#fff', 'translate(260 -36.7) scale(.48)'),   // the same lettering, placed
     // Iraq's takbir: its letters stand apart already; a dash between the two lams.
     iq: '<path fill="#007a3d" d="M350 257h15v7h-15Z"/>',
     // Iran: the takbirs, and the emblem (the Name, drawn): its sword parted at the middle, a dash between.
@@ -223,7 +223,7 @@ const EDITS = {
     mc: unO([[457.1, 1003.4, 30, 40, 40, 18]], '#fef5aa', '#000'),                   // DEO JUVANTE, on its arms
     'us-sd': unO([[344.4, 151.2, 6.8, 7.6, -14]], '#fff', '#000'),
     // The Islamic State's flag: the shahada's Name, and the seal's, each cut between its lams.
-    isis: hyphen([[258, 278, 178, 216, 197]], '#000', '#fff') + hyphen([[512, 522, 437, 459, 448]], '#fff', '#000'),
+    'iq-isis': hyphen([[258, 278, 178, 216, 197]], '#000', '#fff') + hyphen([[512, 522, 437, 459, 448]], '#fff', '#000'),
 };
 for (const job of jobs) if (EDITS[job.key]) {
     // Into the drawing itself: arms on white are a drawing inside the white flag, so before its own end.
