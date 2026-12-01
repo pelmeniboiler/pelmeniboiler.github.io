@@ -44,10 +44,14 @@ const FROM_HATA = {
 const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-ce', 'md-ga',
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink',
-    // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings.
-    'kr', 'np', 'us-oh'];
+    // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings;
+    // Martinique, the snake flag (Wendy's pick).
+    'kr', 'np', 'us-oh', 'mq',
+    // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
+    'deseret', 'ussr', 'isis', 'spqr', 'sassanid', 'anjouan', 'rif', 'refreshment', 'rhodesia', 'eflorida', 'aceh', 'sulu',
+    'zamboanga', 'byzantine', 'navarre', 'tavolara', 'trieste', 'llywelyn', 'royal', 'anv'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa']);
+const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'rif']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
@@ -59,6 +63,7 @@ const COLOURS = {
     'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
     ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
+    spqr: [[[136, 6, 6], 'dark'], [[230, 215, 100], 'light'], [[205, 180, 70], 'light'], [[245, 240, 190], 'light']],   // Rome: the banner dark, its gold light
     cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
     dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
     pt: [[[255, 255, 0], 'light', 'outline']],                   // Portugal: the sphere white, outlined
@@ -92,6 +97,8 @@ const OUTLINE_WIDTH = { kr: 8 };
 const SHAPED = {
     np: 'M-15 37.5736h60L-15 0v80h60L-15 20z',   // Nepal's two pennants (Commons, the constitution's construction)
     'us-oh': 'M0 16V0l26 3-6 5 6 5z',             // Ohio's swallowtail (Commons)
+    byzantine: 'M431.14 0H0v648h431.14c252.5.93 467.93-293.01 468.86-323.1C899.06 294.83 683.78 1.47 431.14 0z',   // its rounded fly
+    spqr: 'none',                                 // the Roman vexilloid: an eagle over a hanging banner, drawn whole, no edge
 };
 // Flags drawn in two colours with outlines instead of hatching (Wendy's idea): what would be hatched is dark,
 // outlined in light, so it's still told apart from the dark beside it.
@@ -131,14 +138,14 @@ for (const key of EXTRA) {
 // are Commons' drawings (credited in styles/flags/LICENSE.txt), in build/flags-extra/arms/<key>.svg. Places that fly another's flag
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
-const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
+const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl', bv: 'no', sj: 'no' };   // Bouvet and Svalbard: Norway's arms
 // Wendy's calls from the flag tweaker (tools/flagtweak.html, which commits build/flag-tweaks.json): they win
 // over the sets above. how: "two" (two colours), "outline", "hatch" (neither), "flag" (the flag, not its arms);
 // layers ({order, hidden}), outlineWidth, outlineColour (dark, light, text) and edgeWidth, in the drawing below;
 // wantArms and note are for Claude (arms to find, things to look at) and change nothing here.
 let TWEAKS = {};
 try { TWEAKS = JSON.parse(await fs.readFile(path.join(ROOT, 'build', 'flag-tweaks.json'), 'utf8')).flags || {}; } catch { /* none yet */ }
-const NO_ARMS = new Set();
+const NO_ARMS = new Set(['no']);   // Norway's arms are here for Bouvet and Svalbard; Norway flies its flag
 for (const [k, t] of Object.entries(TWEAKS)) {
     if (t.how === 'two') { TWO_COLOURS.add(k); OUTLINE.delete(k); }
     else if (t.how === 'outline') { OUTLINE.add(k); TWO_COLOURS.delete(k); }
@@ -200,6 +207,8 @@ const EDITS = {
     do: unO([[298.1, 200.8, 1.5, 4.2, -15, 1.6, -10]], '#002d62', '#eac102'),        // DIOS PATRIA LIBERTAD
     mc: unO([[457.1, 1003.4, 30, 40, 40, 18]], '#fef5aa', '#000'),                   // DEO JUVANTE, on its arms
     'us-sd': unO([[344.4, 151.2, 6.8, 7.6, -14]], '#fff', '#000'),
+    // The Islamic State's flag: the shahada's Name, and the seal's, each cut between its lams.
+    isis: hyphen([[258, 278, 178, 216, 197]], '#000', '#fff') + hyphen([[512, 522, 437, 459, 448]], '#fff', '#000'),
 };
 for (const job of jobs) if (EDITS[job.key]) {
     // Into the drawing itself: arms on white are a drawing inside the white flag, so before its own end.
@@ -507,9 +516,34 @@ for (const job of jobs) {
             const a = ss.reduce((x, s) => x + s.a, 0) / ss.length >= 0.5 ? 1 : 0;
             for (const s of stops) { put(s, 'stop-color', hex); put(s, 'stop-opacity', a); }
         }
+        // A gradient of one colour is that colour: painted straight on, and the gradient dropped (Venezuela's arms
+        // carry 2,700 of them). One that takes its stops from another (href) is followed to them.
+        {
+            const byId = (r) => (r && r.startsWith('#') ? root.querySelector(`[id="${CSS.escape(r.slice(1))}"]`) : null);
+            const flat = new Map();
+            for (const g of root.querySelectorAll('linearGradient, radialGradient')) {
+                let h = g; for (let i = 0; h && !h.querySelector('stop') && i < 10; i++) h = byId(h.getAttribute('href') || h.getAttribute('xlink:href'));
+                const stops = h ? [...h.querySelectorAll('stop')] : []; if (!stops.length) continue;
+                const one = new Set(stops.map((x) => `${prop(x, 'stop-color') || '#000'}|${prop(x, 'stop-opacity') === '' ? 1 : +prop(x, 'stop-opacity')}`));
+                if (one.size === 1) { const [c, a] = [...one][0].split('|'); flat.set(g.id, +a > 0 ? c : 'none'); }
+            }
+            if (flat.size) {
+                const swap = (v) => v && v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m, id) => (flat.has(id) ? flat.get(id) : m));
+                for (const el of root.querySelectorAll('*')) {
+                    for (const a of ['fill', 'stroke']) { const v = el.getAttribute(a); if (v && v.includes('url(')) el.setAttribute(a, swap(v)); }
+                    const st = el.getAttribute('style'); if (st && st.includes('url(')) el.setAttribute('style', swap(st));
+                }
+                root.querySelectorAll('style').forEach((el) => { el.textContent = swap(el.textContent); });
+                // Dropped once nothing points at it (a gradient may still lend its stops to another that's kept).
+                const text = new XMLSerializer().serializeToString(root);
+                for (const id of flat.keys()) { const g = byId('#' + id); if (g && !text.includes(`#${id})`) && !text.includes(`"#${id}"`)) g.remove(); }
+            }
+        }
         for (const el of root.querySelectorAll('*')) for (const p of ['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity']) {
             const v = prop(el, p); if (v !== '' && +v > 0 && +v < 1) put(el, p, +v >= 0.5 ? 1 : 0);
         }
+        // And in a stylesheet inside the drawing (svgo makes classes of repeated styles: Venezuela's arms).
+        root.querySelectorAll('style').forEach((el) => { el.textContent = el.textContent.replace(/((?:fill-|stroke-|stop-)?opacity\s*:\s*)(0?\.\d+)/g, (m, p, v) => p + (+v >= 0.5 ? 1 : 0)); });
         // Classes are the flag's own too: a <style> inside an SVG reaches the whole page, so Russia's .fil1 would
         // paint Azerbaijan's wherever both are shown (the emoji viewer).
         root.querySelectorAll('[class]').forEach((el) => el.setAttribute('class', el.getAttribute('class').trim().split(/\s+/).map((c) => `f-${cc}-${c}`).join(' ')));
@@ -593,7 +627,9 @@ for (const job of jobs) {
         wins.sort((a, b) => a[0] - b[0]).forEach(([, w]) => root.append(w));
         root.prepend(defs);
         // An edge in the text colour, so a flag never vanishes into the page: light on light, or dark on dark.
-        if (shape) {
+        if (shape === 'none') {
+            // No edge at all (the Roman vexilloid: an eagle and a banner, no one edge to draw).
+        } else if (shape) {
             // Along the flag's own edge instead: the outline in the drawing's units, in a window placed as the flag is.
             const w = doc.createElementNS(NS, 'svg');
             [['x', fit[0]], ['y', fit[1]], ['width', fit[2]], ['height', fit[3]], ['viewBox', vb.join(' ')], ['overflow', 'visible']].forEach(([a, v]) => w.setAttribute(a, typeof v === 'number' ? f5(v) : v));

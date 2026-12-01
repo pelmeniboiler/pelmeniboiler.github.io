@@ -104,3 +104,48 @@ Public domain as state symbols, in place of their flags: Luhansk, "Coat of arms 
 Republic.svg" by Leonid 2; South Ossetia, traced from a picture of "Emblem of South Ossetia.svg" by
 Oc-pecypc; Republika Srpska, traced from a picture of "Seal of the Republika Srpska.svg" (also CC BY-SA 3.0; its
 uploaders are listed in the file's history); Sudan, "Emblem of Sudan.svg" by Thommy (CC0).
+
+6. Wendy's picks (2026): arms in place of flags she marked, and flags of gone states, places, standards and battle
+flags, from Wikimedia Commons, kept in build/flags-extra (arms in arms/), made smaller by svgo and redrawn here in
+the theme's two colours.
+Arms on white, public domain (state symbols, or released by their authors): Bolivia ("Coat of arms of
+Bolivia.svg"), Ghana ("Coat of arms of Ghana.svg", Sodacan), Madagascar ("Seal of Madagascar.svg", Ndriana),
+Norway ("Coat of arms of Norway.svg", Sverre Morken's emblazonment redrawn by Jonas Madsen Rogne for the
+Norwegian Government; used for Bouvet Island and Svalbard), Slovakia ("Coat of arms of Slovakia.svg", Tlusťa),
+Venezuela ("Coat of arms of Venezuela.svg"), Czechia ("Small coat of arms of the Czech Republic.svg", Jiří
+Louda), Algeria ("Emblem of Algeria.svg"), Iceland ("Coat of arms of Iceland.svg", Rkt2312), Latvia ("Coat of
+arms of Latvia.svg", Zscout370), Myanmar ("State Seal of the Republic of the Union of Myanmar.svg", Pho Sai's
+derivative work), Serbia ("Coat of arms of Serbia small.svg"), Slovenia ("Coat of arms of Slovenia.svg",
+Zscout370), Transnistria ("Coat of arms of Transnistria.svg"); and Fiume, "Coat of arms of the Free State of
+Fiume.svg" (CC0).
+Arms under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), changed (recoloured, coordinates
+rounded); the flag files made from them are adaptations, shared under the same licence: Guinea-Bissau, "Emblem
+of Guinea-Bissau.svg" by DzWiki; the Canary Islands, "Coat of Arms of the Canary Islands.svg" by Heralder (from
+"Escudo de Canarias.svg"); Libya, "Coat of arms of Libya (1952–1969).svg" by Пакко; Malawi, "Coat of arms of
+Malawi.svg" by Sodacan; Mauritius, "Coat of arms of Mauritius.svg" by Escondites; the Gambia, "Coat of arms of
+The Gambia.svg", Nicholas Potin's design vectorised by Fenn-O-maniC.
+Under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), adapted the same way: French Guiana, "Coat
+of arms of French Guiana, according to the original displayed at the Museum Franconie, at Cayenne.svg" by
+Henriquebachelor.
+Flags, public domain: Martinique's snake flag ("Snake Flag of Martinique.svg", andrewduhan), the Mormon Kingdom
+flag ("Mormon Flag of G-d´s Kingdom (2002).svg", shown as Deseret's), the Soviet Union ("Flag of the Soviet
+Union (1936 – 1955).svg", rotemliss), the Islamic State ("Flag of the Islamic State of Iraq and the
+Levant2.svg"; the Name hyphenated, as everywhere here), the Sassanid Empire ("Derafsh Kaviani flag of the late
+Sassanid Empire.svg", Oneasy), Anjouan ("Flag of Anjouan (1997-2012).svg", Euku), the Republic of the Rif ("Flag
+of the Republic of the Rif.svg", Mysid), the Islands of Refreshment ("Flag of the Islands of Refreshment.svg",
+XcepticZP), Rhodesia ("Flag of Rhodesia (1968–1979).svg", Actarux), the Sultanate of Aceh ("Flag of the
+Sultanate of Aceh.svg", Orange Tuesday), Sulu ("Late 19th Century Flag of Sulu.svg", Orange Tuesday), Zamboanga
+("Purported flag of the Republic of Zamboanga.svg", Arben Saavedra), Tavolara ("Flag of Tavolara.svg", Mario
+Fabretto), the Army of Northern Virginia ("Battle flag of the Confederate States of America (With White
+Border).svg", Marcus365).
+Under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), changed (recoloured): Rome, "Vexilloid of the
+Roman Empire.svg" by Ssolbergj.
+Under CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5), adapted: Llywelyn ap Gruffudd's banner,
+"Flag of Gwynedd.svg" by Oren neu dag.
+Under CC BY-SA 3.0, adapted: the Byzantine Empire, "Byzantine imperial flag, 14th century.svg" by Cplakidas
+(from "Byzantine imperial flag, 14th century (firesteels vesion).svg"); East Florida, "East Florida Patriot
+Flag.svg" by ArnoldPlaton; the Free Territory of Trieste, "Free Territory Trieste Flag.svg" (Kuemmjen at German
+Wikipedia; current version by Arlon Stok).
+Under CC BY-SA 4.0, adapted: the Kingdom of Navarre, "Bandera de Reino de Navarra.svg" by Miguillen; the Royal
+Standard of the United Kingdom, "Royal standard of the United Kingdom.svg" (its uploader's own work, with
+elements of the arms on Commons).
