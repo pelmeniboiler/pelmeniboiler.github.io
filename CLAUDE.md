@@ -28,7 +28,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
   (OUTLINE in build/flags.mjs, chosen flag by flag; BB, BA, BY, BF, DO and AX stay hatched, her pick); AZ's ends cut rather than its star squeezed; flags
   that aren't rectangles (NP's pennants, OH's swallowtail) are never squeezed: drawn whole at their own proportions
   in the 4:3 frame, outlined along their own edge (SHAPED); JM stays hatched (outlined it's Scotland); LPR's whole star
-  dark. Her calls in /tools/flagtweak.html (build/flag-tweaks.json) win over the sets in build/flags.mjs.
+  dark. Her calls in /tools/flagtweak.html (build/flag-tweaks.json) win over the sets in build/flags.mjs,
+  her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
+  outlines data-o and the edge data-edge for its editor).
 
 ## Words
 

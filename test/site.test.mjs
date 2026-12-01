@@ -2037,6 +2037,35 @@ try {
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
     }
 
+    // The flag tweaker's editor: a flag's layers (numbered by the build, top first), its outline and its edge,
+    // changed live and kept as her call; the build marks every flag's layers, outlines and edge for it.
+    {
+        const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/tools/flagtweak.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#grid .tile').length > 300);
+        await p.fill('#find', 'cz'); await p.click('.tile[data-k="cz"] .edit'); await p.waitForSelector('#ed-flag svg');
+        const rows = await p.$$eval('#ed-layers li', (l) => l.map((e) => e.dataset.l));
+        const sw = () => p.$eval('#ed-flag [data-o]', (e) => +e.getAttribute('stroke-width'));
+        const before = await sw(); await p.click('[data-step="ow"][data-by="-2"]'); const thinner = await sw();
+        await p.evaluate(() => { const s = document.getElementById('ed-oc'); s.value = 'text'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+        const stroke = await p.$eval('#ed-flag [data-o]', (e) => e.getAttribute('stroke'));
+        await p.click('#ed-layers li:first-child button[aria-label^="Hide"]');
+        const hid = await p.$eval(`#ed-flag [data-l="${rows[0]}"]`, (e) => e.getAttribute('display'));
+        await p.click('#ed-layers li:first-child button[aria-label^="Lower"]');
+        const top = await p.$eval('#ed-layers li:first-child', (e) => e.dataset.l);
+        await p.click('#ed-keep'); const mine = await p.textContent('.tile[data-k="cz"] .mine');
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
+        const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags.cz;
+        await c.close();
+        const files = (await fs.readdir(path.join(ROOT, 'styles/flags'))).filter((f) => f.endsWith('.svg'));
+        const unmarked = [];
+        for (const f of files) { const t = await fs.readFile(path.join(ROOT, 'styles/flags', f), 'utf8'); if (!/data-l="0"/.test(t) || !/data-edge="[\d.]+"/.test(t)) unmarked.push(f); }
+        ok(rows.length === 3 && rows[0] === '2' && thinner < before && Math.abs(thinner / before - 18 / 20) < 0.01 && stroke === 'var(--text-color)' && hid === 'none' && top === '1'
+            && saved.outlineWidth === 18 && saved.outlineColour === 'text' && saved.layers.order.join() === '0,2,1' && saved.layers.hidden.join() === '2' && /layers/.test(mine)
+            && !unmarked.length && !errs.length,
+            `Flag tweaker editor: layers top first, hidden and moved, outline thinner and recoloured, kept and downloaded (${JSON.stringify({ rows, before, thinner, stroke, hid, top, mine, saved, unmarked: unmarked.slice(0, 5), errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {

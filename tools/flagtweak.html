@@ -33,6 +33,24 @@
         .tile .name { font-weight: bold; overflow-wrap: anywhere; }
         .tile .how { grid-column: 1 / -1; }
         .tile .mine { grid-column: 1 / -1; font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
+        .tile .edit { grid-column: 1 / -1; justify-self: start; padding: 2px 8px; }
+        /* The editor: one flag, big, with its layers (top first) and its outline and edge. */
+        #editor { margin-top: 10px; border: 2px solid var(--border-color); padding: 10px; }
+        #editor[hidden] { display: none; }
+        #editor .ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+        @media (max-width: 700px) { #editor .ed { grid-template-columns: minmax(0, 1fr); } }
+        #ed-flag svg { display: block; width: 100%; height: auto; }
+        #ed-layers { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; border: 2px solid var(--border-color); }
+        #ed-layers li { display: flex; gap: 4px; align-items: center; padding: 3px 4px; border-bottom: 1px solid var(--border-color); }
+        #ed-layers li:last-child { border-bottom: 0; }
+        #ed-layers li .what { flex: 1; overflow-wrap: anywhere; }
+        #ed-layers li.off .what { text-decoration: line-through; }
+        #ed-layers li.solo { outline: 3px solid var(--text-color); outline-offset: -3px; }
+        #ed-layers button { padding: 1px 6px; }
+        .num { display: flex; gap: 4px; align-items: center; }
+        .num input { width: 4.5em; text-align: center; }
+        .ed-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+        .ed-row > span:first-child { min-width: 8em; }
         details.gh { margin-top: 12px; }
         details.gh .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
         details.gh input { flex: 1 1 14em; }
@@ -71,6 +89,22 @@
                 <button id="all">Tick all shown</button>
                 <button id="none">Untick all</button>
             </div>
+            <section id="editor" hidden aria-labelledby="ed-title">
+                <div class="bar"><strong id="ed-title" class="grow"></strong><button id="ed-keep">Keep</button><button id="ed-reset">Reset</button><button id="ed-close">Close</button></div>
+                <div class="ed">
+                    <div>
+                        <div id="ed-flag"></div>
+                        <p id="ed-say"></p>
+                        <div class="ed-row"><span id="ow-l">Outline width</span><span class="num"><button data-step="ow" data-by="-2" aria-label="Thinner outline">−</button><input id="ed-ow" inputmode="decimal" aria-labelledby="ow-l" autocomplete="off"><button data-step="ow" data-by="2" aria-label="Thicker outline">+</button></span></div>
+                        <div class="ed-row"><span id="oc-l">Outline colour</span><select id="ed-oc" aria-labelledby="oc-l"><option value="">Auto (the other colour)</option><option value="dark">Dark</option><option value="light">Light</option><option value="text">Text colour</option></select></div>
+                        <div class="ed-row"><span id="ew-l">Edge width</span><span class="num"><button data-step="ew" data-by="-2" aria-label="Thinner edge">−</button><input id="ed-ew" inputmode="decimal" aria-labelledby="ew-l" autocomplete="off"><button data-step="ew" data-by="2" aria-label="Thicker edge">+</button></span></div>
+                    </div>
+                    <div>
+                        <p id="ed-lh">Layers, top first. ▲ ▼ move one up or down the stack; Hide leaves it out; Alone shows only it (while you look; it isn't kept).</p>
+                        <ol id="ed-layers" aria-labelledby="ed-lh"></ol>
+                    </div>
+                </div>
+            </section>
             <div class="grid" id="grid"></div>
             <div class="bar" style="margin-top: 14px">
                 <span id="status" class="grow" aria-live="polite"></span>
@@ -118,8 +152,11 @@
         const name = document.createElement('span'); name.className = 'name'; name.textContent = `${k} · ${nameOf(k)}`;
         const flag = document.createElement('span'); flag.className = 'flag'; flag.dataset.k = k; seen.observe(flag);
         const how = document.createElement('span'); how.className = 'how'; how.textContent = HOW[modes[k]] || '';
-        t.append(box, name, flag, how);
-        const mine = [c.how && CALL[c.how], c.wantArms && 'want arms', c.note && `“${c.note}”`].filter(Boolean);
+        const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'edit'; ed.textContent = 'Edit…';
+        ed.addEventListener('click', (e) => { e.preventDefault(); edit(k); });
+        t.append(box, name, flag, how, ed);
+        const L = c.layers || {}, mine = [c.how && CALL[c.how], c.wantArms && 'want arms', (L.order || L.hidden) && `layers${L.hidden && L.hidden.length ? ` (${L.hidden.length} hidden)` : ''}`,
+            c.outlineWidth != null && `outline ${c.outlineWidth}`, c.outlineColour && `outline ${c.outlineColour}`, c.edgeWidth != null && `edge ${c.edgeWidth}`, c.note && `“${c.note}”`].filter(Boolean);
         if (mine.length) { const m = document.createElement('span'); m.className = 'mine'; m.textContent = mine.join(' · '); t.append(m); }
         return t;
     }
@@ -136,7 +173,7 @@
     $('all').addEventListener('click', () => { shown.forEach((k) => picked.add(k)); show(); });
     $('none').addEventListener('click', () => { picked.clear(); show(); });
     for (const b of document.querySelectorAll('.actions [data-how]')) b.addEventListener('click', () => {
-        const h = b.dataset.how; for (const k of picked) change(k, h === 'auto' ? { how: null, wantArms: null, note: null } : { how: h }); show();
+        const h = b.dataset.how; for (const k of picked) change(k, h === 'auto' ? { how: null, wantArms: null, note: null, layers: null, outlineWidth: null, outlineColour: null, edgeWidth: null } : { how: h }); show();
         $('status').textContent = `${picked.size} flag(s): ${h === 'auto' ? 'back to how the build draws them' : CALL[h]}. Send when you’re done.`;
     });
     document.querySelector('.actions [data-want]').addEventListener('click', () => { for (const k of picked) change(k, { wantArms: true }); show(); $('status').textContent = `${picked.size} flag(s) marked for new arms.`; });
@@ -145,8 +182,84 @@
         const n = await pelmeniDialog.prompt(`A note for ${picked.size} flag(s), for Claude:`, first.note || '');
         if (n === null) return; for (const k of picked) change(k, { note: n.trim() || null }); show();
     });
+    // The editor: one flag as built (styles/flags/<key>.svg, inline, its ids renamed so they don't meet the tile's),
+    // changed live as she works. The build numbers a flag's layers (data-l, bottom to top as drawn), marks its
+    // outlines (data-o) and its edge (data-edge); she reorders and hides layers and sets the widths and the
+    // outline's colour, and Keep makes them her calls, sent with the rest.
+    const TOK = { dark: 'var(--flag-dark)', light: 'var(--flag-light)', text: 'var(--text-color)' };
+    const OW0 = 20, EW0 = (k) => (modes[k] === 'shaped' ? 8 : 12);
+    let ed = null;   // { k, svg, layers: {i: el}, order (bottom to top), hidden: Set, solo, ow, oc, ew, base: {oc} }
+    const num = (v, d) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.min(n, 200) : d; };
+    const describe = (el) => {
+        if (el.localName === 'use') {   // a copy of a shape drawn elsewhere in the flag (a star, a letter): say what
+            const h = el.getAttribute('href') || el.getAttribute('xlink:href') || '', to = h.startsWith('#') && ed.svg.querySelector(`[id="${h.slice(1)}"]`);
+            if (to && to !== el && to.localName !== 'use') return `a copy of: ${describe(to)}`;
+        }
+        const fill = el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1] || (el.querySelector('[fill]') || { getAttribute: () => '' }).getAttribute('fill');
+        const col = /flag-dark/.test(fill) ? 'dark' : /flag-light/.test(fill) ? 'light' : /url\(/.test(fill || '') ? 'hatched' : '';
+        const n = el.querySelectorAll('*').length;
+        return [el.localName === 'svg' ? 'drawing' : el.localName === 'g' ? 'group' : el.localName, col, n ? `${n} parts` : '', el.hasAttribute('data-o') ? 'outlined' : ''].filter(Boolean).join(', ');
+    };
+    function paint() {
+        const { svg, layers, order, hidden, solo } = ed;
+        const box = layers[order[0]].parentNode;
+        for (const i of order) { box.append(layers[i]); const off = solo != null ? i !== solo : hidden.has(i); if (off) layers[i].setAttribute('display', 'none'); else layers[i].removeAttribute('display'); }
+        for (const el of svg.querySelectorAll('[data-o]')) {
+            el.setAttribute('stroke-width', +(el.dataset.o * ed.ow).toFixed(4));
+            el.setAttribute('stroke', ed.oc ? TOK[ed.oc] : el.dataset.st);
+        }
+        for (const el of svg.querySelectorAll('[data-edge]')) el.setAttribute('stroke-width', +(el.dataset.edge * ed.ew).toFixed(4));
+        $('ed-ow').value = ed.ow; $('ed-ew').value = ed.ew; $('ed-oc').value = ed.oc;
+        const rows = [...order].reverse().map((i, at) => {
+            const li = document.createElement('li'); li.className = (hidden.has(i) ? 'off' : '') + (solo === i ? ' solo' : ''); li.dataset.l = i;
+            const what = document.createElement('span'); what.className = 'what'; what.textContent = `${i} · ${describe(layers[i])}${hidden.has(i) ? ' (hidden)' : ''}`;
+            const b = (t, label, fn, off) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.setAttribute('aria-label', `${label} layer ${i}`); x.disabled = !!off; x.addEventListener('click', fn); return x; };
+            const move = (by) => () => { const o = ed.order, p = o.indexOf(i), q = p + by; [o[p], o[q]] = [o[q], o[p]]; paint(); $('ed-layers').querySelector(`[data-l="${i}"] button[data-m="${by}"]`)?.focus(); };
+            const up = b('▲', 'Raise', move(1), at === 0), down = b('▼', 'Lower', move(-1), at === order.length - 1); up.dataset.m = 1; down.dataset.m = -1;
+            li.append(what, up, down,
+                b(hidden.has(i) ? 'Show' : 'Hide', hidden.has(i) ? 'Show' : 'Hide', () => { if (hidden.has(i)) hidden.delete(i); else hidden.add(i); paint(); $('ed-layers').querySelector(`[data-l="${i}"] .vis`)?.focus(); }),
+                b(solo === i ? 'All' : 'Alone', solo === i ? 'Show all with' : 'Show only', () => { ed.solo = solo === i ? null : i; paint(); $('ed-layers').querySelector(`[data-l="${i}"] .solo-b`)?.focus(); }));
+            li.children[3].classList.add('vis'); li.children[4].classList.add('solo-b');
+            return li;
+        });
+        $('ed-layers').replaceChildren(...rows);
+        const outlines = svg.querySelectorAll('[data-o]').length;
+        for (const id of ['ed-ow', 'ed-oc']) document.getElementById(id).disabled = !outlines;
+        for (const x of document.querySelectorAll('[data-step="ow"]')) x.disabled = !outlines;
+        $('ed-say').textContent = (outlines ? '' : 'This flag has no outlines: choose Outline for it to have some, then rebuild. ')
+            + (ed.base.oc && !ed.oc ? 'Auto shows after the next build. ' : '') + `Widths in the frame’s units (it’s 480 high); outline ${OW0} and edge ${EW0(ed.k)} unless you say.`;
+    }
+    async function edit(k) {
+        const text = await fetch(`/styles/flags/${k}.svg`).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+        const doc = new DOMParser().parseFromString(text.split(`f-${k}-`).join(`fx-${k}-`), 'image/svg+xml').documentElement;
+        if (!text || doc.localName !== 'svg') { $('status').textContent = `Couldn’t load ${k}.`; return; }
+        const svg = document.importNode(doc, true); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${k}, as you’re changing it`);
+        const layers = {}; for (const el of svg.querySelectorAll('[data-l]')) if (!(el.dataset.l in layers)) layers[el.dataset.l] = el;
+        if (!Object.keys(layers).length) { $('status').textContent = `${k} was built before the editor; it can be edited after the next build.`; return; }
+        for (const el of svg.querySelectorAll('[data-o]')) el.dataset.st = el.getAttribute('stroke');
+        const s = sent[k] || {}, c = calls()[k] || {}, L = c.layers || {};
+        const built = [...svg.querySelectorAll('[data-l]')].map((el) => +el.dataset.l).filter((v, i, a) => a.indexOf(v) === i);
+        const order = (L.order || []).filter((i) => built.includes(i)); for (const i of built) if (!order.includes(i)) order.push(i);
+        const hidden = new Set(L.hidden || built.filter((i) => layers[i].getAttribute('display') === 'none'));
+        ed = { k, svg, layers, order, hidden, solo: null, ow: c.outlineWidth ?? OW0, ew: c.edgeWidth ?? EW0(k), oc: c.outlineColour || '', base: { oc: s.outlineColour || '' } };
+        $('ed-title').textContent = `Editing ${k} · ${nameOf(k)} · ${order.length} layer${order.length === 1 ? '' : 's'}`; $('ed-flag').replaceChildren(svg); $('editor').hidden = false; paint();
+        $('editor').scrollIntoView({ block: 'nearest' }); $('ed-keep').focus();
+    }
+    for (const x of document.querySelectorAll('[data-step]')) x.addEventListener('click', () => { if (!ed) return; const f = x.dataset.step; ed[f] = Math.max(0, num(ed[f], 0) + +x.dataset.by); paint(); });
+    $('ed-ow').addEventListener('change', () => { if (ed) { ed.ow = num($('ed-ow').value, ed.ow); paint(); } });
+    $('ed-ew').addEventListener('change', () => { if (ed) { ed.ew = num($('ed-ew').value, ed.ew); paint(); } });
+    $('ed-oc').addEventListener('change', () => { if (ed) { ed.oc = $('ed-oc').value; paint(); } });
+    $('ed-reset').addEventListener('click', () => { if (!ed) return; ed.order.sort((a, b) => a - b); ed.hidden.clear(); ed.solo = null; ed.ow = OW0; ed.ew = EW0(ed.k); ed.oc = ''; paint(); $('status').textContent = `${ed.k}: back to how the build draws it (Keep to make that your call).`; });
+    $('ed-close').addEventListener('click', () => { ed = null; $('editor').hidden = true; $('ed-flag').replaceChildren(); });
+    $('ed-keep').addEventListener('click', () => {
+        if (!ed) return; const { k, order, hidden } = ed;
+        const plain = order.every((v, i) => i === 0 || v > order[i - 1]) && !hidden.size;
+        change(k, { layers: plain ? null : { order: [...order], hidden: [...hidden].sort((a, b) => a - b) }, outlineWidth: ed.ow === OW0 ? null : ed.ow,
+            outlineColour: ed.oc || null, edgeWidth: ed.ew === EW0(k) ? null : ed.ew });
+        show(); $('status').textContent = `${k}: kept. Send when you’re done; the next build draws it so.`;
+    });
     // Sending: the whole file, her calls sent before and these, so nothing already sent is lost.
-    const payload = () => JSON.stringify({ note: 'Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys "how"; Claude reads wantArms and note.', flags: Object.fromEntries(Object.entries(calls()).sort()) }, null, 1) + '\n';
+    const payload = () => JSON.stringify({ note: 'Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys how, layers (order bottom to top, hidden), outlineWidth, outlineColour and edgeWidth; Claude reads wantArms and note.', flags: Object.fromEntries(Object.entries(calls()).sort()) }, null, 1) + '\n';
     const ghCfg = () => readJSON(GH, {});
     (() => { const c = ghCfg(); $('gh-token').value = c.token || ''; $('gh-repo').value = c.repo || 'pelmeniboiler/pelmeniboiler.github.io'; })();
     const saveGh = () => { const c = ghCfg(); writeJSON(GH, { ...c, token: $('gh-token').value.trim(), repo: $('gh-repo').value.trim(), base: c.base || 'main', mode: c.mode || 'pr' }); };

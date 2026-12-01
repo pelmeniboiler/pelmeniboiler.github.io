@@ -130,6 +130,7 @@ const ARMS_DIR = path.join(DRAWN, 'arms');
 const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
 // Wendy's calls from the flag tweaker (tools/flagtweak.html, which commits build/flag-tweaks.json): they win
 // over the sets above. how: "two" (two colours), "outline", "hatch" (neither), "flag" (the flag, not its arms);
+// layers ({order, hidden}), outlineWidth, outlineColour (dark, light, text) and edgeWidth, in the drawing below;
 // wantArms and note are for Claude (arms to find, things to look at) and change nothing here.
 let TWEAKS = {};
 try { TWEAKS = JSON.parse(await fs.readFile(path.join(ROOT, 'build', 'flag-tweaks.json'), 'utf8')).flags || {}; } catch { /* none yet */ }
@@ -213,7 +214,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape, tw }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -227,6 +228,25 @@ for (const job of jobs) {
         // worked out here from the drawing at its own proportions; the analysis below uses the flag simply
         // squeezed to the frame, and "Slices" at the end draws it in the content-aware layout.
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        // Layers: the drawing's own parts, bottom to top, the children of the first element that holds more than
+        // one thing to draw (flag-icons wraps a flag in one group). Numbered (data-l) for the flag tweaker, which
+        // shows them; Wendy's order (tw.layers.order, bottom to top) and hidden layers apply here. A hidden layer
+        // stays in the file, not drawn, so the tweaker can bring it back.
+        {
+            const SKIP = new Set(['defs', 'title', 'desc', 'metadata', 'style', 'clipPath', 'mask', 'pattern', 'linearGradient', 'radialGradient', 'symbol', 'marker', 'filter']);
+            const drawn = (el) => [...el.children].filter((c) => !SKIP.has(c.localName));
+            let box = src; while (drawn(box).length === 1 && ['g', 'svg', 'a'].includes(drawn(box)[0].localName)) box = drawn(box)[0];
+            const layers = drawn(box); layers.forEach((el, i) => el.setAttribute('data-l', i));
+            if (tw.layers) {
+                const order = (tw.layers.order || []).filter((i) => layers[i]);
+                for (const i of [...order, ...layers.map((_, i) => i).filter((i) => !order.includes(i))]) box.append(layers[i]);
+                for (const i of tw.layers.hidden || []) if (layers[i]) layers[i].setAttribute('display', 'none');
+            }
+        }
+        // Outlines (a band of the other colour round an outlined colour) and the edge (round the frame), in frame
+        // units that show: Wendy's widths if she has set them.
+        // Each stroke also carries its width for one unit (data-o, data-edge), so the tweaker can preview any width.
+        const OW = tw.outlineWidth ?? 20, EW = tw.edgeWidth ?? (shape ? 8 : 12);
         const cut = window.cut = window.cut || [];
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
         const r = vb[2] / vb[3], square = !shape && r <= 1.15;
@@ -394,7 +414,7 @@ for (const job of jobs) {
         if (outline) kept.forEach((k) => { if (k.tok === 'var(--flag-dark)') k.outline = true; });
         // An outlined colour (Wendy's calls: a triangle that would melt into the stripes beside it, a crescent
         // across two fields) is drawn with a band of the other colour around it, outside its edge.
-        const OUT = 40 * vb[3] / FH;   // drawing units: 20 of the 480-high frame show
+        const OUT = 2 * vb[3] / FH;   // drawing units for one unit of outline (20 of the 480-high frame show, by default)
         const outlined = (v) => { const c = v && norm(v.trim()); const k = c && kept.find((x) => dist(x.c, c) < 40); return k && k.outline ? k : null; };
         const pick = (c, onlySolid) => {
             // A colour Wendy called follows her call, even one the picture never shows whole (a gradient's mean).
@@ -422,7 +442,7 @@ for (const job of jobs) {
                 const k = outlined(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1]);
                 if (!k || el.closest('defs,pattern,clipPath,mask,symbol,marker')) return;
                 const m = el.getScreenCTM(); const sc = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1;
-                own[i].setAttribute('data-sw', +(40 / (sc || 1)).toFixed(4));
+                own[i].setAttribute('data-sw', +(2 / (sc || 1)).toFixed(5));
             });
             const tiny = [...live.querySelectorAll(SHAPES)].map((el, i) => [el, i]).filter(([el]) => {
                 if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return false;
@@ -464,8 +484,9 @@ for (const job of jobs) {
             const solid = el.hasAttribute('data-detail'), big = el.hasAttribute('data-big'); el.removeAttribute('data-detail'); el.removeAttribute('data-big');
             const ok = outlined(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1]);
             if (ok && !(outline && !big) && !el.getAttribute('stroke') && !/stroke\s*:/.test(el.getAttribute('style') || '')) {
-                const t = mids.includes(ok) || ok.tok === 'var(--flag-dark)' ? 'var(--flag-light)' : 'var(--flag-dark)';
-                [['stroke', t], ['stroke-width', el.getAttribute('data-sw') || +OUT.toFixed(3)], ['paint-order', 'stroke'], ['stroke-linejoin', 'round']].forEach(([a, v]) => el.setAttribute(a, v));
+                const t = { dark: 'var(--flag-dark)', light: 'var(--flag-light)', text: 'var(--text-color)' }[tw.outlineColour] || (mids.includes(ok) || ok.tok === 'var(--flag-dark)' ? 'var(--flag-light)' : 'var(--flag-dark)');
+                const u = +(el.getAttribute('data-sw') || OUT); el.setAttribute('data-o', +u.toFixed(5));
+                [['stroke', t], ['stroke-width', +(u * OW).toFixed(3)], ['paint-order', 'stroke'], ['stroke-linejoin', 'round']].forEach(([a, v]) => el.setAttribute(a, v));
             }
             el.removeAttribute('data-sw');
             for (const a of ['href', 'xlink:href']) { const h = el.getAttribute(a); if (h && h.startsWith('#') && ids.has(h.slice(1))) el.setAttribute(a, '#' + ids.get(h.slice(1))); }
@@ -536,11 +557,11 @@ for (const job of jobs) {
             const w = doc.createElementNS(NS, 'svg');
             [['x', fit[0]], ['y', fit[1]], ['width', fit[2]], ['height', fit[3]], ['viewBox', vb.join(' ')], ['overflow', 'visible']].forEach(([a, v]) => w.setAttribute(a, typeof v === 'number' ? f5(v) : v));
             const o = doc.createElementNS(NS, 'path');
-            [['d', shape], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', f5(16 * vb[2] / fit[2])], ['stroke-linejoin', 'round']].forEach(([a, v]) => o.setAttribute(a, v));
+            [['d', shape], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', f5(2 * EW * vb[2] / fit[2])], ['stroke-linejoin', 'round'], ['data-edge', f5(2 * vb[2] / fit[2])]].forEach(([a, v]) => o.setAttribute(a, v));
             w.append(o); root.append(w);
         } else {
             const edge = doc.createElementNS(NS, 'rect');
-            [['width', FW], ['height', FH], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 24]].forEach(([a, v]) => edge.setAttribute(a, v));
+            [['width', FW], ['height', FH], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 2 * EW], ['data-edge', 2]].forEach(([a, v]) => edge.setAttribute(a, v));
             root.append(edge);
         }
         // Decimals the drawing can show at this size (a thousandth of its height), and no more: Commons'
@@ -549,7 +570,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {} });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
