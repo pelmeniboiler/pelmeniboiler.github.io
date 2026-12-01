@@ -30,6 +30,33 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as fontkit from 'fontkit';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
+
+// Flags, baked too: each points at its own file (styles/flags/<key>.svg, by build/flags.mjs), kept once and
+// cached, in the theme's two colours (--flag-dark and --flag-light: the stylesheet's defaults, then
+// scripts/flags.js's, which follow the theme). The emoji stays beside it, for copying.
+const FLAG_RE = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
+let FLAGS = null;
+function flagOf(seq) {
+    if (!FLAGS) {
+        FLAGS = new Map();
+        const dir = new URL('../styles/flags/', import.meta.url);
+        try {
+            for (const k of JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))) {
+                const head = readFileSync(new URL(`${k}.svg`, dir), 'utf8').slice(0, 300);
+                const vb = (head.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) || [0, 640, 480]).slice(1).map(Number);
+                FLAGS.set(k, vb);
+            }
+        } catch { /* no flags built */ }
+    }
+    const cps = [...seq].map((c) => c.codePointAt(0));
+    const key = cps[0] === 0x1F3F4
+        ? ((t) => `${t.slice(0, 2)}-${t.slice(2)}`)(cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''))
+        : cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
+    const vb = FLAGS.get(key);
+    return vb ? { key, w: vb[0], h: vb[1] } : null;
+}
+const flagSvg = ({ key, w, h }) => `<svg aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${h}" style="width:${(w / h).toFixed(3)}em;height:1em;vertical-align:-0.125em"><use href="/styles/flags/${key}.svg#f-${key}" width="${w}" height="${h}"></use></svg>`;
 
 // CSS family name of each STACK entry (styles/pelmeni2025.css, --font-emoji).
 export const FAMILIES = [
@@ -241,7 +268,13 @@ export function emojifyDocument(doc, map) {
         let last = 0;
         const text = node.data;
         for (const m of text.matchAll(EMOJI_RE)) {
-            if (/^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u.test(m[0])) continue;   // flags: scripts/flags.js draws them in the theme's colours
+            if (FLAG_RE.test(m[0])) {   // a flag: its own file, baked (one this site doesn't have stays text)
+                const f = flagOf(m[0]); if (!f) continue;
+                if (m.index > last) frag.append(text.slice(last, m.index));
+                const wrap = doc.createElement('span'); wrap.className = 'emoji emoji-flag'; wrap.dataset.baked = f.key;
+                wrap.innerHTML = flagSvg(f); const t = doc.createElement('span'); t.className = 'emoji-t'; t.textContent = m[0]; wrap.append(t);
+                frag.append(wrap); n++; last = m.index + m[0].length; continue;
+            }
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             if (m.index > last) frag.append(text.slice(last, m.index));
@@ -326,7 +359,11 @@ export function emojifySource(html, map) {
         let out = '';
         let last = 0;
         for (const m of text.matchAll(EMOJI_RE)) {
-            if (/^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u.test(m[0])) continue;   // flags: drawn at runtime by scripts/flags.js
+            if (FLAG_RE.test(m[0])) {   // a flag: its own file, baked
+                const f = flagOf(m[0]); if (!f) continue;
+                out += text.slice(last, m.index) + `<span class="emoji emoji-flag" data-baked="${f.key}">${flagSvg(f)}<span class="emoji-t">${escText(m[0])}</span></span>`;
+                last = m.index + m[0].length; continue;
+            }
             const parts = glyphsFor(m[0], map.glyphs);
             if (!parts) continue;
             out += text.slice(last, m.index);
