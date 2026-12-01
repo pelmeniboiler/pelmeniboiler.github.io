@@ -29,10 +29,11 @@ These are Wendy's standing rules. They apply to every change, in every file.
 
 ## Words
 
-- G-d is never written out, in English or in Hebrew (אלקים, יי), in content, data or code. One exception, Wendy's
-  ruling: international flags may carry the shahada or other Arabic writing of the Name (Saudi Arabia, Somaliland…);
-  even there it is hyphenated, cut between its two lams with a dash in the gap (the shahadas, Iraq's and Iran's
-  takbirs; Iran's emblem, the Name drawn, has its sword parted), and GOD on a state's flag is G-D (EDITS in build/flags.mjs).
+- G-d is never written out, in any language (English G-d, Hebrew אלקים or יי, Spanish D-os, Latin D-o…), in content,
+  data or code; code that must find the Name spells it only at run time (from G-d, or from escapes). Every mention
+  is hyphenated, for respect, flags included (EDITS in build/flags.mjs): the shahadas', Iraq's and Iran's Arabic is
+  cut between its two lams with a dash in the gap (Iran's emblem, the Name drawn, has its sword parted); the states'
+  mottos read G-D; El Salvador's and the Dominican Republic's DIOS reads D-OS; Monaco's DEO reads D-O.
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
 
