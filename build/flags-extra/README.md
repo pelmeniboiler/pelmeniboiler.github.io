@@ -28,8 +28,8 @@ np.svg and us-oh.svg: Nepal and Ohio, Commons' public-domain drawings, in place 
 aren't rectangles, so build/flags.mjs draws them whole at their own proportions (SHAPED), not squeezed.
 
 Wendy's picks (2026), Commons' drawings, made smaller by svgo (credits in styles/flags/LICENSE.txt): mq.svg, Martinique's
-snake flag; and gone states, places, standards and battle flags: deseret, ussr, isis (its Name hyphenated by EDITS),
-spqr (drawn whole, no edge), sassanid, anjouan, rif, refreshment, rhodesia, eflorida, aceh, sulu, zamboanga,
+snake flag; and gone states, places, standards and battle flags: deseret, su (the Soviet Union), isis (its Name hyphenated by EDITS),
+spqr (drawn whole, no edge), sassanid, anjouan, rif, refreshment, rh (Rhodesia, redrawn at 4:3: three even bands, its arms scaled into the white), eflorida, aceh, sulu, zamboanga,
 byzantine (its rounded fly kept: SHAPED), navarre, tavolara, trieste, llywelyn (the flag of Gwynedd), royal, anv. In
 arms/: the arms she marked (bo cz dz gf gh gm gw ic is lv ly mg mm mu mw pmr rs si sk ve; no.svg for Bouvet and
 Svalbard, not Norway) and Fiume's (fiume, in place of a flag).
@@ -40,3 +40,6 @@ cuckold.svg (Come Ovt Yov Cvckold, an English Civil War cornet: its device and w
 field and fringe drawn), prague.svg (the Jews of Prague's flag, drawn from her photographs and the 2002 Israeli stamp:
 the square with its scalloped tail; שמע and ישראל set in Frank Ruhl Libre, SIL OFL; the inscriptions, which hold the
 Name, drawn as marks, not letters).
+
+cyrus.svg and zanzibar.svg: Commons' public-domain drawings (Sodacan; SuperManu), Cyrus the Great's standard and
+Zanzibar's flag of December 1963 to January 1964.

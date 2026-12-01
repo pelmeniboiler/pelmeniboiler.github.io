@@ -48,12 +48,15 @@ const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'b
     // Martinique, the snake flag (Wendy's pick).
     'kr', 'np', 'us-oh', 'mq',
     // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
-    'deseret', 'ussr', 'isis', 'spqr', 'sassanid', 'anjouan', 'rif', 'refreshment', 'rhodesia', 'eflorida', 'aceh', 'sulu',
+    // The Soviet Union (su) and Rhodesia (rh) by their old ISO codes, so 🇸🇺 and 🇷🇭 show them.
+    'deseret', 'su', 'isis', 'spqr', 'sassanid', 'anjouan', 'rif', 'refreshment', 'rh', 'eflorida', 'aceh', 'sulu',
     'zamboanga', 'byzantine', 'navarre', 'tavolara', 'trieste', 'llywelyn', 'royal', 'anv',
     // Traced or drawn here from pictures Wendy sent: the Ayyubids, the New Model Army, Come Ovt Yov Cvckold, and the Jews of Prague.
-    'ayyubid', 'nma', 'cuckold', 'prague'];
+    'ayyubid', 'nma', 'cuckold', 'prague',
+    // And Commons' drawings she sent after: Cyrus the Great's standard, Zanzibar's flag of December 1963.
+    'cyrus', 'zanzibar'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'rif']);   // the Rif: red and green both dark, the white lozenge between
+const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'rif', 'refreshment']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
@@ -65,6 +68,8 @@ const COLOURS = {
     'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
     ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
+    rh: [[[155, 119, 53], 'dark'], [[134, 102, 46], 'dark']],   // Rhodesia: the brown supporters dark, so they show on the white
+    zanzibar: [[[254, 0, 0], 'dark'], [[0, 155, 0], 'light'], [[254, 254, 0], 'light']],   // Zanzibar 1963: the green disc white, its cloves outlined
     spqr: [[[136, 6, 6], 'dark'], [[230, 215, 100], 'light'], [[205, 180, 70], 'light'], [[245, 240, 190], 'light']],   // Rome: the banner dark, its gold light
     cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
     dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
@@ -88,8 +93,12 @@ const COLOURS = {
 const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
+// Cut to 4:3 at the ends entirely, nothing squeezed: a disc in a plain field (Zanzibar's would come out an oval).
+const CUT_ALL = new Set(['zanzibar']);
+// Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
+const CUT_RIGHT = new Set(['su', 'sulu']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
-const EVEN = new Set([]);
+const EVEN = new Set(['navarre']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field
 // Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
 // band too thick beside the blue).
 const OUTLINE_WIDTH = { kr: 8 };
@@ -273,6 +282,7 @@ for (const job of jobs) {
         const { across, segs } = await (async () => {
             const across = r > T;   // along x (wider than the frame) or along y (taller)
             if (even || shape || Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
+            if (cuts === 'right' && across) { vb[2] = vb[3] * T; cut.push(cc); return { across, segs: [{ a: 0, b: 1, s: 1 }] }; }
             const H0 = 240, W0 = Math.round(H0 * r);
             const s1 = src.cloneNode(true); s1.setAttribute('width', W0); s1.setAttribute('height', H0); s1.setAttribute('preserveAspectRatio', 'none');
             const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s1)); await im.decode();
@@ -293,12 +303,13 @@ for (const job of jobs) {
             // star squeezed: as little as gets the rest from the plain parts.
             let e0 = 0;
             const P = (k) => { let n = 0; for (let u = k; u < N - k; u++) n += plain[u]; return n; };
-            while (cuts && e0 < N / 4 && P(e0) * (1 - MIN) < N - 2 * e0 - want) e0++;
+            while (cuts && e0 < N / 4 && (cuts === 'all' ? N - 2 * e0 > want : P(e0) * (1 - MIN) < N - 2 * e0 - want)) e0++;
             const n0 = N - 2 * e0, need = n0 - want, f = P(e0) ? Math.max(MIN, 1 - need / P(e0)) : 1;
             if (e0) {
                 const i = across ? 0 : 1;
                 vb[i] += vb[i + 2] * e0 / N; vb[i + 2] *= n0 / N;
                 cut.push(cc);
+                if (cuts === 'all') return { across, segs: [{ a: 0, b: 1, s: 1 }] };   // cut to shape: nothing left to squeeze
             }
             const segs = [];
             for (let u = e0; u < N - e0;) { let e = u; while (e < N - e0 && plain[e] === plain[u]) e++; segs.push({ a: (u - e0) / n0, b: (e - e0) / n0, s: plain[u] ? f : 1 }); u = e; }
@@ -653,7 +664,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT_RIGHT.has(cc) ? 'right' : CUT_ALL.has(cc) ? 'all' : CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
