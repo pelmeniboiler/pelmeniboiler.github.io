@@ -2201,8 +2201,11 @@ try {
         }
         // Wendy's picks: these read best in two colours, these hatched.
         const F = Object.fromEntries(await Promise.all('us za gb br lr my pn es cd cc nen bb ba by bf do ax'.split(' ').map(async (k) => [k, await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')])));
-        const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => F[x].includes('<pattern'));
-        const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
+        // (Her later calls in the flag tweaker win: a flag she has since called otherwise isn't held to the old pick.)
+        let called = {}; try { called = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/tweaks.json'), 'utf8')).flags || {}; } catch { /* none */ }
+        const mine = (x) => called[x] && called[x].how;
+        const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => !mine(x) && F[x].includes('<pattern'));
+        const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !mine(x) && !F[x].includes('<pattern'));
         // And these outlined instead of hatched: no pattern, a band of light round the dark.
         for (const k of 'cz dj us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
         const outlined = 'cz dj us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));

@@ -58,6 +58,7 @@ const COLOURS = {
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
     'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
+    ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
     cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
     dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
     pt: [[[255, 255, 0], 'light', 'outline']],                   // Portugal: the sphere white, outlined
@@ -82,6 +83,9 @@ const SQUARE = new Set(['ch', 'va']);
 const CUT = new Set(['us-az']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
 const EVEN = new Set([]);
+// Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
+// band too thick beside the blue).
+const OUTLINE_WIDTH = { kr: 8 };
 // Flags that aren't rectangles (Wendy: "flags with unusual tails"): never squeezed; drawn whole at their own
 // proportions in the middle of the 4:3 frame, nothing around them, and outlined along their own edge (this
 // path, in the drawing's units) in the text colour, as other flags are along the frame, so they never vanish into the page.
@@ -214,7 +218,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape, tw }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape, tw, OUTLINE_WIDTH }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -246,7 +250,7 @@ for (const job of jobs) {
         // Outlines (a band of the other colour round an outlined colour) and the edge (round the frame), in frame
         // units that show: Wendy's widths if she has set them.
         // Each stroke also carries its width for one unit (data-o, data-edge), so the tweaker can preview any width.
-        const OW = tw.outlineWidth ?? 20, EW = tw.edgeWidth ?? (shape ? 8 : 12);
+        const OW = tw.outlineWidth ?? OUTLINE_WIDTH[cc] ?? 20, EW = tw.edgeWidth ?? (shape ? 8 : 12);
         const cut = window.cut = window.cut || [];
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
         const r = vb[2] / vb[3], square = !shape && r <= 1.15;
@@ -265,8 +269,10 @@ for (const job of jobs) {
             const plain = new Uint8Array(N);
             for (let u = 1; u < N; u++) { let diff = 0; for (let v = 0; v < M; v++) { const i = at(u, v), j = at(u - 1, v); if (Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2]) > 40) diff++; } plain[u] = diff <= M * 0.01; }
             plain[0] = plain[1];
-            // Runs of plain shorter than 4 lines are left alone (an edge's anti-aliasing, a hairline gap).
-            for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; if (plain[u] && e - u < 4) for (let k = u; k < e; k++) plain[k] = 0; u = e; }
+            // Runs of plain shorter than 3% of the flag are left alone: an edge's anti-aliasing, a hairline gap, a
+            // letter's upright (squeezed, KANSAS's K and MONTANA's M came apart).
+            const RUN = Math.max(4, Math.round(N * 0.03));
+            for (let u = 0; u < N;) { let e = u; while (e < N && plain[e] === plain[u]) e++; if (plain[u] && e - u < RUN) for (let k = u; k < e; k++) plain[k] = 0; u = e; }
             const want = across ? H0 * T : W0 / T, MIN = 0.2;   // a plain part keeps at least a fifth of its length
             // Where Wendy has said so (CUT: Arizona, rays everywhere), the ends are cut, evenly, rather than the
             // star squeezed: as little as gets the rest from the plain parts.
@@ -415,6 +421,10 @@ for (const job of jobs) {
         // An outlined colour (Wendy's calls: a triangle that would melt into the stripes beside it, a crescent
         // across two fields) is drawn with a band of the other colour around it, outside its edge.
         const OUT = 2 * vb[3] / FH;   // drawing units for one unit of outline (20 of the 480-high frame show, by default)
+        // Colours that came out the same as another (Madagascar's red and green): their big upright rectangles are
+        // drawn with crisp edges, so where two meet no hairline of the page shows between them.
+        const merged = (v) => { const c = v && norm(v.trim()); const k = c && kept.find((x) => dist(x.c, c) < 40);
+            return k && /^var\(--flag-(dark|light)\)$/.test(k.tok || '') && kept.some((x) => x !== k && x.tok === k.tok && x.w >= 0.02) && k.w >= 0.02 ? k : null; };
         const outlined = (v) => { const c = v && norm(v.trim()); const k = c && kept.find((x) => dist(x.c, c) < 40); return k && k.outline ? k : null; };
         const pick = (c, onlySolid) => {
             // A colour Wendy called follows her call, even one the picture never shows whole (a gradient's mean).
@@ -444,6 +454,33 @@ for (const job of jobs) {
                 const m = el.getScreenCTM(); const sc = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1;
                 own[i].setAttribute('data-sw', +(2 / (sc || 1)).toFixed(5));
             });
+            // Wendy's rule: where outlined shapes only touch, the one nearer the top left is in front, so the band
+            // between them falls on the one further down and to the right (Benin's red no longer runs its band into
+            // the green). A shape moves forward only past shapes it doesn't overlap; fields (most of the flag) stay
+            // behind; her own layer order (tw.layers) wins.
+            if (!tw.layers) {
+                const LIVE = [...live.querySelectorAll('*')], ORIG = [...root.querySelectorAll('*')], twin = new Map(LIVE.map((el, i) => [el, ORIG[i]]));
+                const box = new Map(LIVE.map((el) => [el, el.getBoundingClientRect()]));
+                const fillOf = (el) => el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1];
+                const cand = new Set(LIVE.filter((el) => { if (!SHAPES.split(',').includes(el.localName) || el.closest('defs,pattern,clipPath,mask,symbol,marker') || !outlined(fillOf(el))) return false;
+                    const b = box.get(el); return b.width * b.height < FW * FH * 0.6 && (b.width * b.height >= FW * FH / 6 || b.width >= FW * 0.9 || b.height >= FH * 0.9); }));
+                // Apart: touching at most; from a smaller thing (an emblem, a disc), apart by the band too (Uganda's
+                // stripes moved over the crane's disc would cut its ring with their bands).
+                const bigBox = (el) => { const b = box.get(el); return b.width * b.height >= FW * FH / 4 || b.width >= FW * 0.9 || b.height >= FH * 0.9; };
+                const apart = (a, b) => { const A = box.get(a), B = box.get(b), m = cand.has(b) || bigBox(b) ? 0 : OW, w = Math.min(A.right, B.right) - Math.max(A.left, B.left) + m, h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) + m;
+                    return w <= 2 || h <= 2 || (!m && w * h < 0.005 * Math.min(A.width * A.height, B.width * B.height)); };
+                const key = (el) => box.get(el).left + box.get(el).top;
+                for (const P of new Set([...cand].map((el) => el.parentNode))) {
+                    for (let moved = true, guard = 0; moved && guard < 50; guard++) {
+                        moved = false; const kids = [...P.children];
+                        for (let i = 0; i < kids.length && !moved; i++) {
+                            const X = kids[i]; if (!cand.has(X)) continue;
+                            let to = -1; for (let j = i + 1; j < kids.length && apart(X, kids[j]); j++) if (cand.has(kids[j]) && key(kids[j]) > key(X) + 4) to = j;
+                            if (to >= 0) { kids[to].after(X); twin.get(kids[to]).after(twin.get(X)); moved = true; }
+                        }
+                    }
+                }
+            }
             const tiny = [...live.querySelectorAll(SHAPES)].map((el, i) => [el, i]).filter(([el]) => {
                 if (el.closest('defs,pattern,clipPath,mask,symbol,marker')) return false;
                 const b = el.getBoundingClientRect(); return b.width < 2 && b.height < 2;
@@ -487,10 +524,14 @@ for (const job of jobs) {
                 const t = { dark: 'var(--flag-dark)', light: 'var(--flag-light)', text: 'var(--text-color)' }[tw.outlineColour] || (mids.includes(ok) || ok.tok === 'var(--flag-dark)' ? 'var(--flag-light)' : 'var(--flag-dark)');
                 const u = +(el.getAttribute('data-sw') || OUT); el.setAttribute('data-o', +u.toFixed(5));
                 [['stroke', t], ['stroke-width', +(u * OW).toFixed(3)], ['paint-order', 'stroke'], ['stroke-linejoin', 'round']].forEach(([a, v]) => el.setAttribute(a, v));
+            } else if (big && !ok && merged(el.getAttribute('fill') || ((el.getAttribute('style') || '').match(/fill\s*:\s*([^;]+)/) || [])[1])
+                && (el.localName === 'rect' || (el.localName === 'path' && /^[MmHhVvZz\d.,\s-]+$/.test(el.getAttribute('d') || '')))) {
+                // Upright rectangles only, which crisp edges can't make ragged.
+                el.setAttribute('shape-rendering', 'crispEdges');
             }
             el.removeAttribute('data-sw');
             for (const a of ['href', 'xlink:href']) { const h = el.getAttribute(a); if (h && h.startsWith('#') && ids.has(h.slice(1))) el.setAttribute(a, '#' + ids.get(h.slice(1))); }
-            for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v, solid) : a === 'stroke' ? tokenOf(v, true) : v)); }
+            for (const a of ['fill', 'stroke', 'clip-path', 'mask', 'filter', 'marker-start', 'marker-mid', 'marker-end']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, fixRef(a === 'fill' ? tokenOf(v, solid) : a === 'stroke' ? tokenOf(v, true) : v)); }
             const sc = el.getAttribute('stop-color'); if (sc) el.setAttribute('stop-color', tokenOf(sc, true));
             const co = el.getAttribute('color'); if (co) el.setAttribute('color', tokenOf(co, true));
             const st = el.getAttribute('style');
@@ -570,7 +611,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {} });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
@@ -598,7 +639,7 @@ const how = (k) => { const j = jobs.find((x) => x.key === k); return j.from.star
 let modes = {}; if (ONLY) try { modes = JSON.parse(await fs.readFile(path.join(DIR, 'modes.json'), 'utf8')); } catch { /* a first trial */ }
 for (const k of Object.keys(out)) modes[k] = how(k);
 await fs.writeFile(path.join(DIR, 'modes.json'), JSON.stringify(Object.fromEntries(Object.entries(modes).sort())));
-await fs.writeFile(path.join(DIR, 'tweaks.json'), JSON.stringify({ flags: TWEAKS }));
+await fs.writeFile(path.join(DIR, 'tweaks.json'), JSON.stringify({ flags: TWEAKS, outlineWidth: OUTLINE_WIDTH }));
 const sizes = Object.values(out).map((v) => v.length).sort((a, b) => a - b);
 console.log(`${sizes.length} flags → styles/flags/<key>.svg: median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, largest ${(sizes.at(-1) / 1024).toFixed(0)} KB, all ${(sizes.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB`);
 const by = {}; for (const j of jobs) by[j.from.split(' ')[0]] = (by[j.from.split(' ')[0]] || 0) + 1; console.log(by);
