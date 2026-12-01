@@ -49,7 +49,9 @@ const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'b
     'kr', 'np', 'us-oh', 'mq',
     // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
     'deseret', 'ussr', 'isis', 'spqr', 'sassanid', 'anjouan', 'rif', 'refreshment', 'rhodesia', 'eflorida', 'aceh', 'sulu',
-    'zamboanga', 'byzantine', 'navarre', 'tavolara', 'trieste', 'llywelyn', 'royal', 'anv'];
+    'zamboanga', 'byzantine', 'navarre', 'tavolara', 'trieste', 'llywelyn', 'royal', 'anv',
+    // Traced or drawn here from pictures Wendy sent: the Ayyubids, the New Model Army, Come Ovt Yov Cvckold, and the Jews of Prague.
+    'ayyubid', 'nma', 'cuckold', 'prague'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'rif']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
@@ -99,7 +101,11 @@ const SHAPED = {
     'us-oh': 'M0 16V0l26 3-6 5 6 5z',             // Ohio's swallowtail (Commons)
     byzantine: 'M431.14 0H0v648h431.14c252.5.93 467.93-293.01 468.86-323.1C899.06 294.83 683.78 1.47 431.14 0z',   // its rounded fly
     spqr: 'none',                                 // the Roman vexilloid: an eagle over a hanging banner, drawn whole, no edge
+    ayyubid: 'M12 30L1402 24L842 254L1398 473L848 686L1390 920L12 926Z',   // the Ayyubids' three tails
+    prague: 'M0 0H1110V62Q1098.1 98 1061.5 88.2Q1049.7 124.1 1013.1 114.3Q1001.2 150.3 964.6 140.5Q952.7 176.4 916.2 166.6Q904.3 202.6 867.7 192.8Q855.8 228.7 819.2 218.9Q807.3 254.9 770.8 245.1Q758.9 281 722.3 271.2Q710.4 307.2 673.8 297.4Q662 333.3 625.4 323.5Q613.5 359.5 576.9 349.7Q565 385.6 528.5 375.8Q516.6 411.8 480 402V480H0Z',   // the Jews of Prague: a square, a scalloped tail off its top
 };
+// Shaped flags in a square frame, not 4:3 (Wendy: Rome's vexilloid square and short, the aquila atop, no ground).
+const SHAPED_SQUARE = new Set(['spqr']);
 // Flags drawn in two colours with outlines instead of hatching (Wendy's idea): what would be hatched is dark,
 // outlined in light, so it's still told apart from the dark beside it.
 const OUTLINE = new Set(['ae', 'art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jo', 'ki', 'kw', 'la', 'lk',
@@ -227,7 +233,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape, tw, OUTLINE_WIDTH }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape, tw, OUTLINE_WIDTH, squareFrame }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -262,7 +268,7 @@ for (const job of jobs) {
         const OW = tw.outlineWidth ?? OUTLINE_WIDTH[cc] ?? 20, EW = tw.edgeWidth ?? (shape ? 8 : 12);
         const cut = window.cut = window.cut || [];
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
-        const r = vb[2] / vb[3], square = !shape && r <= 1.15;
+        const r = vb[2] / vb[3], square = shape ? squareFrame : r <= 1.15;
         const FW = square ? 480 : 640, FH = 480, T = FW / FH;
         const { across, segs } = await (async () => {
             const across = r > T;   // along x (wider than the frame) or along y (taller)
@@ -647,7 +653,7 @@ for (const job of jobs) {
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
