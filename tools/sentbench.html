@@ -38,6 +38,9 @@
         #slug { width: 100%; font-family: monospace; font-size: 1.4em; padding: 8px; }
         .glyphs { font-size: 2.6em; min-height: 1.6em; margin: 10px 0 4px; overflow-wrap: anywhere; }
         .hint { font-size: 0.9em; }
+        /* Letters Graflect doesn't have (a plain a or o, a capital): named as she types, so a slip is caught before it's sent. */
+        .stray { font-size: 0.9em; min-height: 1.3em; margin: 0 0 4px; }
+        .stray b { text-decoration: underline; }
         /* The letters, 7×7 as on maycxc.github.io/type.html (U+ECBF down each column), then ·, space and ⌫:
            a tap puts the letter's SLUG in at the cursor. */
         .keys { display: grid; grid-template-columns: repeat(7, 2.4rem); gap: 3px; margin: 8px 0 4px; }
@@ -71,6 +74,7 @@
             <label for="slug" class="hint" id="hint">This line in SLUG (Enter for the next line)</label>
             <input id="slug" autocomplete="off" autocapitalize="off" spellcheck="false">
             <div class="glyphs" id="glyphs" aria-label="In Graflect"></div>
+            <div class="stray" id="stray" aria-live="polite"></div>
             <div class="keys" id="keys" role="group" aria-label="Graflect letters"></div>
             <div class="list" id="list" role="group" aria-label="The passages"></div>
             <div class="bar" style="margin-top: 14px">
@@ -112,6 +116,41 @@
         }
         return out;
     }
+    // Letters Graflect doesn't have, word by word: anything that isn't a SLUG letter, punctuation, a digit, ·, or
+    // Latin kept in ‹›. The Name, censored (G-D), is fine however it's written.
+    const PUNCT = '.,;:!?"“”‘’\'()[]{}…—–-/«»';
+    function strays(text) {
+        const out = [];
+        for (const t of (text || '').split(/\s+/)) {
+            if (!t || /^[gG]-[dD](?:['’]?s)?[.,;:!?"”’)]*$/.test(t)) continue;
+            let bad = '', i = 0;
+            while (i < t.length) {
+                const ch = t[i];
+                if (ch === '‹') { const e = t.indexOf('›', i); i = e < 0 ? t.length : e + 1; continue; }
+                if (ch === '·' || PUNCT.includes(ch) || /\d/.test(ch)) { i++; continue; }
+                const k = KEYS.find((x) => t.startsWith(x, i));
+                if (k) { i += k.length; continue; }
+                if (!bad.includes(ch)) bad += ch; i++;
+            }
+            if (bad) out.push({ word: t.replace(/^[^\p{L}‹]+|[^\p{L}›]+$/gu, ''), letters: [...bad] });
+        }
+        return out;
+    }
+    function showStrays() {
+        const el = $('stray'), found = strays($('slug').value);
+        el.replaceChildren();
+        if (!found.length) return;
+        el.append('Not Graflect: ');
+        found.forEach((f, n) => {
+            if (n) el.append(', ');
+            const b = document.createElement('b'); b.textContent = f.letters.join(' '); el.append(b, ` in “${f.word}”`);
+        });
+        el.append('. Latin goes in ‹›.');
+    }
+    // Every answered line that still has one, as "id (letters in word)", for a last look before sending.
+    const strayLines = () => words.filter((w) => answers()[w]).map((w) => [w, strays(answers()[w])]).filter(([, f]) => f.length)
+        .map(([w, f]) => `${w} (${f.map((x) => `${x.letters.join('')} in ${x.word}`).join(', ')})`);
+    const strayCheck = async () => { const l = strayLines(); return !l.length || pelmeniDialog.confirm(`${l.length} line(s) have letters Graflect doesn’t have: ${l.join('; ')}. Go on anyway?`); };
     let words = [], at = 0, text = {}, passages = [];
     // The letter keys: each puts its SLUG in at the cursor, with a · where it would otherwise merge
     // with the letter beside it (d then h is not dh).
@@ -162,14 +201,14 @@
         $('passage').replaceChildren(...p.lines.map((l, i) => { const e = document.createElement('p'); const id = `${pid}:${i + 1}`; e.className = (id === w ? 'here' : '') + (a[id] ? ' done' : ''); render(e, l); e.addEventListener('click', () => go(words.indexOf(id))); return e; }));
         $('word').className = 'word'; render($('word'), text[w]);
         $('hint').textContent = $('word').classList.contains('il') ? 'This line in SLUG: the Hebrew, then the English (Enter for the next line)' : 'This line in SLUG (Enter for the next line)';
-        $('slug').value = a[w] || ''; $('glyphs').textContent = toGlyphs($('slug').value);
+        $('slug').value = a[w] || ''; $('glyphs').textContent = toGlyphs($('slug').value); showStrays();
         $('count').textContent = `Line ${at + 1} of ${words.length} · ${Object.keys(a).length} answered`;
         $('back').disabled = at === 0; $('next').textContent = at === words.length - 1 ? 'Done' : 'Next →';
         for (const b of $('list').children) { const ids = words.filter((x) => x.startsWith(b.dataset.p + ':')); b.classList.toggle('done', ids.every((x) => a[x])); b.setAttribute('aria-current', b.dataset.p === pid ? 'true' : 'false'); }
         $('slug').focus();
     }
     const go = (i) => { keep(); at = Math.max(0, Math.min(words.length - 1, i)); const s = state(); s.at = at; writeJSON(KEY, s); show(); };
-    $('slug').addEventListener('input', () => { $('glyphs').textContent = toGlyphs($('slug').value); keep(); $('count').textContent = `Line ${at + 1} of ${words.length} · ${Object.keys(answers()).length} answered`; const h = $('passage').querySelector('.here'); if (h) h.classList.toggle('done', !!answers()[words[at]]); });
+    $('slug').addEventListener('input', () => { $('glyphs').textContent = toGlyphs($('slug').value); showStrays(); keep(); $('count').textContent = `Line ${at + 1} of ${words.length} · ${Object.keys(answers()).length} answered`; const h = $('passage').querySelector('.here'); if (h) h.classList.toggle('done', !!answers()[words[at]]); });
     $('slug').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(at + 1); } });
     $('back').addEventListener('click', () => go(at - 1));
     $('next').addEventListener('click', () => go(at + 1));
@@ -179,8 +218,8 @@
     const saveGh = () => { const c = ghCfg(); writeJSON(GH, { ...c, token: $('gh-token').value.trim(), repo: $('gh-repo').value.trim(), base: c.base || 'main', mode: c.mode || 'pr' }); };
     $('gh-token').addEventListener('change', saveGh); $('gh-repo').addEventListener('change', saveGh);
     const payload = () => JSON.stringify({ note: 'Wendy’s answers to the sentence test, typed blind on /tools/sentbench.html, by line id.', answers: Object.fromEntries(words.filter((w) => answers()[w]).map((w) => [w, answers()[w]])) }, null, 1) + '\n';
-    $('download').addEventListener('click', () => {
-        keep(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' })); a.download = 'wendy.json'; a.click();
+    $('download').addEventListener('click', async () => {
+        keep(); if (!await strayCheck()) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' })); a.download = 'wendy.json'; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000); $('status').textContent = `Saved wendy.json: put it in ${FILE.replace(/[^/]+$/, '')}.`;
     });
     let sending = false;
@@ -189,6 +228,7 @@
         const c = ghCfg(), n = Object.keys(answers()).length;
         if (!n) { $('status').textContent = 'Nothing answered yet.'; return; }
         if (n < words.length && !await pelmeniDialog.confirm(`${words.length - n} line(s) have no answer yet. Send anyway?`)) return;
+        if (!await strayCheck()) return;
         if (!c.token) { $('status').textContent = 'Add a GitHub token first (under GitHub).'; document.querySelector('details.gh').open = true; $('gh-token').focus(); return; }
         sending = true; $('status').textContent = 'sending…';
         const gh = async (p, opts = {}) => {
