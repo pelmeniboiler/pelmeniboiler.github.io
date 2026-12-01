@@ -12,6 +12,7 @@
 #       (fine-tuned on her words as spelltest.py does; G2P_ANCHOR=build/g2p/tohru/teacher.json for Tohru)
 #   python3 build/g2p/sentbench.py seal NAME answers.json  a language model's answers ({line id: SLUG}), sealed
 #   python3 build/g2p/sentbench.py grade                   results.md, once wendy.json is in
+#   (then sentbench_chart.py and sentbench_analysis.py redraw the figures in inprogress/graflect-graded.html)
 #
 # Everyone learns from the same thing: every line she has written in Graflect (not lines a machine wrote) and
 # her hand-made dictionary. Graded as the articles are: her words in order, matched as glyphs, so a word
@@ -81,13 +82,21 @@ def opened():
     return {n: json.loads(base64.b64decode(v['base64'])) for n, v in sealed()['answers'].items()}
 
 PUNCT = '.,;:!?"“”‘’\'()[]{}…—–-·/«»'
+# Wendy's ruling: whoever censors the Name passes, however they hyphenate it (G-D, g-d, ‹G›-‹d›, the letters'
+# names jī-dī), with or without a possessive. Spelled out, it fails.
+CENSORED = re.compile(r"^(?:‹?g›?|jī)-‹?(?:d|dī)(['’]?s|z)?›?$", re.I)
 def words(slug):
-    """Glyph words in order, punctuation dropped; ‹Latin› stays Latin."""
+    """Glyph words in order, punctuation dropped; ‹Latin› stays Latin. A dash between words parts them (Hebrew—English
+    with no spaces is two words), and a censored Name is one word, whichever way it was hyphenated."""
     from slugmap import to_glyph
     out = []
-    for t in to_glyph(slug or '').split():
-        t = t.strip(PUNCT)
-        if t: out.append(t)
+    for t in re.sub(r'[—–]', ' ', slug or '').split():
+        bare = t.strip(PUNCT.replace('-', '').replace('‹', '').replace('›', ''))
+        m = CENSORED.match(bare.replace('’', "'"))
+        if m: out.append('G-D' + ("'s" if m.group(1) else '')); continue
+        for g in to_glyph(t).split():
+            g = g.strip(PUNCT)
+            if g: out.append(g)
     return out
 
 def lcs(a, b):
