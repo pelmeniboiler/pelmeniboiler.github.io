@@ -51,9 +51,10 @@ You can start subagents; use model **opus** for every batch (it's the teacher; n
    - 150 of her own lines as examples (`second_opinion.lines()`: English, then her SLUG),
    - `sentbench.NOTES` (how to spell a line: in context, Hebrew read Israeli, Latin in ‹›, punctuation kept),
    - **what the bench taught us about her accent** (her habits, as seen; they are the main reason Opus beats CMUdict):
-     - the vowel of *nurse*, stressed or not, is ʊɹ, written ur: wurld, furst, hurd, burst, leturz, šæturīngg;
+     - the vowel of *nurse*, stressed or not, is ʊɹ, written ur: wurld, furst, hurd, wur, rædhur, burst, leturz, šæturīngg
+       (her older lines have frst and hrd: she hadn't noticed the u; her dictionary now has furst and hurd);
      - an unstressed first syllable keeps a full vowel: resīv, devowt, enēblz, rīpītīngg, rīgēn;
-     - -ing is īngg, and ng before g-sounds is ŋɡ: xlángg, lángg, plīdīngg;
+     - -ing is īngg (plīdīngg, rīpītīngg), but long and along are plain ng: láng, xláng;
      - t and d before r are tʃ and dʒ, written c and j: scrángglī, scraivz, næcrul;
      - a vowel before l or n in an unstressed ending is written: vesxlz, sīngxl;
      - her context pairs are all right, each in its place: ár/owr, yōr/yir, dhen/dhän;

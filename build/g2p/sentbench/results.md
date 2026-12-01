@@ -4,18 +4,18 @@
 
 | contestant | words right | lines exact | eyre | derech | eco | calvino | nabokov | mishima | trava |
 |---|---|---|---|---|---|---|---|---|---|
-| opus | 558/692 (80.6%) | 2/44 | 98/121 | 162/219 | 139/170 | 28/30 | 47/52 | 69/77 | 15/23 |
-| sonnet | 530/692 (76.6%) | 1/44 | 98/121 | 143/219 | 134/170 | 28/30 | 46/52 | 68/77 | 13/23 |
-| tohru2 | 499/692 (72.1%) | 2/44 | 101/121 | 123/219 | 124/170 | 29/30 | 47/52 | 66/77 | 9/23 |
-| rules | 496/692 (71.7%) | 2/44 | 101/121 | 124/219 | 125/170 | 29/30 | 44/52 | 64/77 | 9/23 |
-| haiku | 490/692 (70.8%) | 2/44 | 92/121 | 127/219 | 121/170 | 27/30 | 48/52 | 64/77 | 11/23 |
-| kanna | 485/692 (70.1%) | 1/44 | 98/121 | 121/219 | 120/170 | 26/30 | 45/52 | 66/77 | 9/23 |
+| opus | 563/692 (81.4%) | 2/44 | 101/121 | 163/219 | 139/170 | 28/30 | 48/52 | 69/77 | 15/23 |
+| sonnet | 535/692 (77.3%) | 1/44 | 101/121 | 144/219 | 134/170 | 28/30 | 47/52 | 68/77 | 13/23 |
+| tohru2 | 504/692 (72.8%) | 2/44 | 104/121 | 124/219 | 124/170 | 29/30 | 48/52 | 66/77 | 9/23 |
+| rules | 501/692 (72.4%) | 2/44 | 104/121 | 125/219 | 125/170 | 29/30 | 45/52 | 64/77 | 9/23 |
+| haiku | 495/692 (71.5%) | 2/44 | 95/121 | 128/219 | 121/170 | 27/30 | 49/52 | 64/77 | 11/23 |
+| kanna | 490/692 (70.8%) | 1/44 | 101/121 | 122/219 | 120/170 | 26/30 | 46/52 | 66/77 | 9/23 |
 
 ## Every line
 
 **eyre:1** Anybody may blame me who likes, when I add further, that, now and then, when I took a walk by myself in the grounds; when I went down to the gates and looked through them along the road; or when, while Adèle played with her nurse, and Mrs. Fairfax made jellies in the storeroom, I climbed the three staircases, raised the trap-door of the attic, and having reached the leads, looked out afar over sequestered field and hill, and along dim sky-line—that then I longed for a power of vision which might overpass that limit.
 
-- Wendy: enībxdī mē blēm mī hü laiks, wen ai æd furdhr, dhæt, now änd dhen, wen ai tuk x wák bai maiself in dhx growndz; wen ai went down tü dhx gēts änd lukd thrü dhem xlángg dhx rōd; ōr wen, wail xdel plēd with hur nurs, änd misis f4fæks mēd jelīz in dhx stōr-rüm, ai klaimd dhx thrī st4kēsiz, rēzd dhx cræp-dōr xv dhī ætik, änd hævīngg rīcd dhx līdz, lukd owt ōvr sekwestrd fīld änd hil, änd xlángg dim skai-lain—dhæt dhen ai lánggd fōr x powr xv vižin wic mait ōvrpæs dhæt limit.
+- Wendy: enībxdī mē blēm mī hü laiks, wen ai æd furdhr, dhæt, now änd dhen, wen ai tuk x wák bai maiself in dhx growndz; wen ai went down tü dhx gēts änd lukd thrü dhem xláng dhx rōd; ōr wen, wail xdel plēd with hur nurs, änd misis f4fæks mēd jelīz in dhx stōr-rüm, ai klaimd dhx thrī st4kēsiz, rēzd dhx cræp-dōr xv dhī ætik, änd hævīngg rīcd dhx līdz, lukd owt ōvr sekwestrd fīld änd hil, änd xláng dim skai-lain—dhæt dhen ai lángd fōr x powr xv vižin wic mait ōvrpæs dhæt limit.
 - haiku: enībádī mē blēm mī hü laiks, wen ai æd fxrdhr, dhæt, now änd dhen, wen ai tuk x wák bai maiself in dhx grownz; wen ai went down tü dhx gēts änd lukt thrü dhem xláng dhx rōd; ōr wen, wail ‹Adèle› plēd with hxr nrs, änd ‹Mrs›. ‹Fairfax› mēd jelīz in dhx stōrrüm, ai klaimd dhx thrī st4kēsiz, rēzd dhx træp-dōr xv dhx ætik, änd hævīngg rīct dhx ledz, lukt owt xfár ōvr sikwestrd fīld änd hil, änd xláng dim skai-lain—dhæt dhen ai lángd fōr x powr xv vižin wic mait ōvrpæs dhæt limit.
 - kanna: enībádī mē blēm mī hü laiks, wen ai æd frdhr, dhæt, now änd dhen, wen ai tuk x wák bai maiself in dhx growndz; wen ai went down tü dhx gēts änd lukt thrü dhem xláng dhx rōd; ōr wen, wail ‹Ad›è‹le› plēd with hxr nrs, änd ‹Mrs›. f4fæks mēd jelīz in dhx stōr·rüm, ai klimd dhx thrī st4kēsiz, rēzd dhx cræp-dōr xv dhī ætik, änd hævīngg rīct dhx ledz, lukt owt xfár ōvr sīkwestrd fīld änd hil, änd xláng dim skai-lain—dhæt dhen ai lángd fōr x powr xv vižin wic mait ōvrpæs dhæt limit.
 - opus: enībádī mē blēm mī hü laiks, wen ai æd frdhr, dhæt, now änd dhen, wen ai tuk x wák bai maiself in dhx growndz; wen ai went down tü dhx gēts änd lukt thrü dhem xláng dhx rōd; ōr wen, wail ‹Adèle› plēd with hxr nrs, änd ‹Mrs›. ‹Fairfax› mēd jelīz in dhx stōr·rüm, ai klaimd dhx thrī st4kēsiz, rēzd dhx cræp-dōr xv dhī ætik, änd hævīngg rīct dhx ledz, lukt owt xfár ōvr sikwestrd fīld änd hil, änd xláng dim skai-lain—dhæt dhen ai lángd fōr x powr xv vižin wic mait ōvrpæs dhæt limit.
@@ -95,7 +95,7 @@
 
 **derech:7** וְתַגִּיעֵנוּ לִמְחוֹז חֶפְצֵנוּ — and bring us to where we long to be,
 
-- Wendy: vetágīēnü lemēkhōz kháftzēnü, änd brīngg xs tü w4 wī lángg tü bī,
+- Wendy: vetágīēnü lemēkhōz kháftzēnü, änd brīngg xs tü w4 wī láng tü bī,
 - haiku: vetägiēnu limkhōz khefetsenu—änd brīngg xs tü w4 wī láng tü bī,
 - kanna: וְתַגִּיעֵנוּ לִמְחוֹז חֶפְצֵנוּ — änd brīngg xs tü w4 wī láng tü bī,
 - opus: vetágīenü līmkhōz kheftsenü — änd brīngg xs tü w4 wī láng tü bī,
@@ -355,7 +355,7 @@
 
 **nabokov:2** “The curvature of my spine has been calculated so well, so mysteriously.
 
-- Wendy: "dhx kurvxcr xv mai spain häz bin kælkyulētid sō wel, sō mistīrīxslī.
+- Wendy: "dhx kurvxcr xv mai spain hæz bin kælkyulētid sō wel, sō mistīrīxslī.
 - haiku: "dhx krvxcr xv mai spain hæz bin kælkyülētid sō wel, sō mistīrīxslī.
 - kanna: “dhx krvxcr xv mai spain hæz bin kælkyxlētid sō wel, sō mistīrīislī.
 - opus: “dhx krvxcr xv mai spain hæz bin kælkyülētid sō wel, sō mistīrīxslī.

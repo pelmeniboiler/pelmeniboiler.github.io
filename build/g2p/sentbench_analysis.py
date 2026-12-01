@@ -10,7 +10,10 @@ from slugmap import to_glyph
 WHO = {'opus': 'Opus', 'sonnet': 'Sonnet', 'tohru2': 'Tohru 2', 'rules': 'The rules', 'kanna': 'Kanna', 'haiku': 'Haiku'}
 HER = json.load(open(os.path.join(sb.DIR, 'wendy.json'), encoding='utf-8'))['answers']; GOT = sb.opened()
 NAMES = [n for n in WHO if n in GOT]
-DICT, _, _ = sb.hers()
+# Her dictionary as the contestants learned it, frozen when they sealed their answers (she has corrected it since:
+# frst → furst); falls back to today's.
+try: DICT = json.load(open(os.path.join(sb.DIR, 'dictionary.sealed.json'), encoding='utf-8'))['words']
+except FileNotFoundError: DICT, _, _ = sb.hers()
 
 # SLUG units, as sounds (graflect.html's table), to say where two spellings differ.
 IPA = {'p': 'p', 'b': 'b', 't': 't', 'd': 'd', 'k': 'k', 'g': 'ɡ', 'f': 'f', 'v': 'v', 'th': 'θ', 'dh': 'ð', 's': 's', 'z': 'z', 'š': 'ʃ', 'ž': 'ʒ',
