@@ -256,6 +256,32 @@ for (const job of jobs) {
         // worked out here from the drawing at its own proportions; the analysis below uses the flag simply
         // squeezed to the frame, and "Slices" at the end draws it in the content-aware layout.
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        // Markers drawn out as shapes, one at each point (the US's and UM's stars are marker-mid on one path): a flag
+        // baked into a page by <use> of its file draws no markers in Chrome.
+        for (const el of [...src.querySelectorAll('[marker-mid],[marker-start],[marker-end]')]) {
+            const pts = []; let x = 0, y = 0, x0 = 0, y0 = 0;
+            const toks = (el.getAttribute('d') || '').match(/[MmLlHhVvZz]|-?[\d.]+(?:e-?\d+)?/g) || []; let cmd = 'M';
+            for (let i = 0; i < toks.length;) {
+                if (/[A-Za-z]/.test(toks[i])) { cmd = toks[i++]; if (/[Zz]/.test(cmd)) { x = x0; y = y0; pts.push([x, y]); } continue; }
+                const n = () => +toks[i++];
+                if (cmd === 'M' || cmd === 'L') { x = n(); y = n(); } else if (cmd === 'm' || cmd === 'l') { x += n(); y += n(); }
+                else if (cmd === 'H') x = n(); else if (cmd === 'h') x += n(); else if (cmd === 'V') y = n(); else if (cmd === 'v') y += n();
+                else { i++; continue; }
+                if (cmd === 'M' || cmd === 'm') { x0 = x; y0 = y; cmd = cmd === 'M' ? 'L' : 'l'; }
+                pts.push([x, y]);
+            }
+            const at = { 'marker-start': [pts[0]], 'marker-mid': pts.slice(1, -1), 'marker-end': [pts.at(-1)] };
+            for (const [a, list] of Object.entries(at)) {
+                const ref = (el.getAttribute(a) || '').match(/#([^)'"]+)/); el.removeAttribute(a); if (!ref) continue;
+                const mk = src.querySelector(`marker[id="${ref[1]}"]`); if (!mk) continue;
+                const [rx, ry] = [+(mk.getAttribute('refX') || 0), +(mk.getAttribute('refY') || 0)];
+                for (const [px, py] of list) {
+                    const g = src.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('transform', `translate(${px - rx} ${py - ry})`);
+                    for (const c of mk.children) g.append(c.cloneNode(true));
+                    el.after(g);
+                }
+            }
+        }
         // Layers: the drawing's own parts, bottom to top, the children of the first element that holds more than
         // one thing to draw (flag-icons wraps a flag in one group). Numbered (data-l) for the flag tweaker, which
         // shows them; Wendy's order (tw.layers.order, bottom to top) and hidden layers apply here. A hidden layer
@@ -685,7 +711,8 @@ if (shared.length) { console.error('Classes not the flag\'s own:', shared.slice(
 const DIR = path.dirname(OUT);
 await fs.mkdir(DIR, { recursive: true });
 for (const f of await fs.readdir(DIR)) if (/\.svg$|^flags(-us)?\.json$|^index\.json$/.test(f)) await fs.rm(path.join(DIR, f));
-for (const [k, v] of Object.entries(out)) await fs.writeFile(path.join(DIR, `${k}.svg`), v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(<svg[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"([^>]*?xmlns="http:\/\/www\.w3\.org\/2000\/svg")/, '$1$2'));
+// Each with an id (f-<key>), so a baked page can point at it (<use href="/styles/flags/fr.svg#f-fr">).
+for (const [k, v] of Object.entries(out)) await fs.writeFile(path.join(DIR, `${k}.svg`), v.replace('<svg ', `<svg id="f-${k}" xmlns="http://www.w3.org/2000/svg" `).replace(/(<svg[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"([^>]*?xmlns="http:\/\/www\.w3\.org\/2000\/svg")/, '$1$2'));
 await fs.writeFile(path.join(DIR, 'index.json'), JSON.stringify(Object.keys(out).sort()));
 // For the flag tweaker: how each flag is drawn now, and the calls it was drawn with.
 const how = (k) => { const j = jobs.find((x) => x.key === k); return j.from.startsWith('arms') ? 'arms' : SHAPED[k] ? 'shaped' : OUTLINE.has(k) ? 'outline' : /<pattern/.test(out[k]) ? 'hatch' : TWO_COLOURS.has(k) ? 'two' : 'plain'; };

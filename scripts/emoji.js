@@ -152,6 +152,8 @@
         // Synchronous entry point for scripts that insert text and want it
         // drawn before the next layout (the observer above runs a tick later).
         window.pbEmoji = { convert };
+        // Flags baked into the page at build: flags.js sets their two colours to the theme's.
+        if (document.querySelector('.emoji-flag[data-baked]')) needFlags();
         document.documentElement.classList.add('emoji-svg');
         document.documentElement.classList.remove('emoji-pending');
     }

@@ -2066,6 +2066,40 @@ try {
             `Flag tweaker editor: layers top first, hidden and moved, outline thinner and recoloured, kept and downloaded (${JSON.stringify({ rows, before, thinner, stroke, hid, top, mine, saved, unmarked: unmarked.slice(0, 5), errs })})`);
     }
 
+    // Flags baked at build (build/emoji.mjs): each points at its own file and draws from it, with no script, the
+    // emoji kept for copying. And the flag font: a flag emoji typed in it is one flag (Regional Indicators, or
+    // the black flag and tag letters), the width of a 4:3 flag, not two boxes.
+    {
+        const { JSDOM } = await import('jsdom');
+        const { emojifyDocument } = await import(new URL('../build/emoji.mjs', import.meta.url));
+        const map = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/emoji/map.json'), 'utf8'));
+        const tag = (k) => '\u{1F3F4}' + [...k.replace('-', '')].map((c) => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join('') + '\u{E007F}';
+        const dom = new JSDOM('<!doctype html><p>🇺🇸 ' + tag('cz-prague') + ' 🇿🇿</p>');
+        emojifyDocument(dom.window.document, map);
+        const baked = [...dom.window.document.querySelectorAll('.emoji-flag[data-baked]')].map((e) => e.dataset.baked);
+        const kept = dom.window.document.querySelector('p').textContent;
+        const c = await browser.newContext({ viewport: { width: 900, height: 300 } });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
+        await p.evaluate((html) => { document.body.innerHTML = `<p id="baked" style="font-size:96px;margin:0;color:#000;background:#fff">${html}</p>`; }, dom.window.document.querySelector('p').innerHTML);
+        await p.waitForTimeout(800);
+        const box = await p.$eval('#baked .emoji-flag[data-baked="us"] > svg', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+        const { default: sharp } = await import('sharp');
+        const { data, info } = await sharp(await p.screenshot({ clip: box })).raw().toBuffer({ resolveWithObject: true });
+        let darkPx = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] < 100) darkPx++;
+        const darkShare = +(darkPx / (info.width * info.height)).toFixed(2);
+        const widths = await p.evaluate(async (seqs) => {
+            const f = new FontFace('PBFlags', 'url(/styles/fonts/PelmeniboilerFlags.woff2)'); await f.load(); document.fonts.add(f);
+            return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
+        }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
+        await c.close();
+        // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
+        const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
+        const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
+        ok(!viewerBaked && baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
+            `Flags baked into pages draw from their files with no script, and the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths, viewerBaked })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {

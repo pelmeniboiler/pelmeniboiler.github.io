@@ -36,6 +36,8 @@
         root.style.setProperty('--flag-light', textDarker ? 'var(--win-bg-color, var(--bg-color))' : 'var(--text-color)');
     }
     let queued = false;
+    // Flags baked into the page at build (build/emoji.mjs) need only the colours.
+    if (document.querySelector('.emoji-flag[data-baked]')) { map = map || {}; ink(); }
     const again = () => { if (queued || !map) return; queued = true; requestAnimationFrame(() => { queued = false; ink(); }); };
     new MutationObserver(again).observe(root, { attributes: true, attributeFilter: ['class'] });
     // A palette set inline (Funky, Zikit) or a theme's stylesheet arriving changes the colours too.

@@ -16,7 +16,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
-  cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
+  cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). Flags are baked into built pages
+  (build/emoji.mjs: <use> of the flag's file) and are also a font anyone can install, Pelmeniboiler Flags
+  (build/flagfont.mjs after build/flags.mjs → styles/fonts/PelmeniboilerFlags.*; offered in the emoji viewer). Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
   fetched one by one by scripts/flags.js; from flag-icons, hata, Commons and build/flags-extra, licences in
   styles/flags/LICENSE.txt). Every flag is 4:3 by a content-aware squeeze (plain stripes and fields give, cantons
   and emblems keep their shape); square flags stay square. Wendy's calls: TW's field and canton may share a colour;

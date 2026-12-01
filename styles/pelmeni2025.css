@@ -198,6 +198,9 @@
 }
 /* --- THEME DEFINITIONS --- */
 :root {
+  /* A flag's two colours until scripts/flags.js matches them to the theme (and for readers without it). */
+  --flag-dark: var(--text-color);
+  --flag-light: var(--win-bg-color, var(--bg-color));
   --font-body: 'FrankRuhl', Garamond, serif, FairfaxHD;
   /* Every face in this stack is limited (unicode-range) to the symbol and emoji blocks:
      a space or a letter inside .symbol must never trigger a multi-megabyte
