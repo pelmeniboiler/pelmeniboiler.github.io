@@ -1,9 +1,6 @@
 {
  "note": "Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys \"how\"; Claude reads wantArms and note.",
  "flags": {
-  "azw": {
-   "wantArms": true
-  },
   "ba": {
    "how": "two"
   },
@@ -12,9 +9,6 @@
   },
   "bf": {
    "how": "outline"
-  },
-  "bfr": {
-   "how": "two"
   },
   "bj": {
    "note": "As a rule, the stuff in the top left should be \"in front\" of the stuff in the bottom right. This looks wrong because the bottom right rect puts its outline over the left rect."
@@ -65,7 +59,10 @@
   "iq": {
    "how": "two"
   },
-  "irp": {
+  "iq-kr": {
+   "how": "two"
+  },
+  "ir-pahlavi": {
    "how": "two"
   },
   "is": {
@@ -76,9 +73,6 @@
   },
   "kr": {
    "note": "the red on the Taegeuk has way too thick of an outline and looks insane because the blue part doesn't match"
-  },
-  "krd": {
-   "how": "two"
   },
   "ls": {
    "how": "two"
@@ -92,9 +86,16 @@
   "md-ga": {
    "how": "two"
   },
+  "md-sn": {
+   "wantArms": true,
+   "how": "two"
+  },
   "mg": {
    "wantArms": true,
    "how": "two"
+  },
+  "ml-azw": {
+   "wantArms": true
   },
   "mm": {
    "wantArms": true
@@ -115,6 +116,9 @@
   "ne": {
    "how": "two"
   },
+  "ng-bfr": {
+   "how": "two"
+  },
   "no": {
    "how": "two"
   },
@@ -123,10 +127,6 @@
   },
   "ph": {
    "note": "outline on stars too thick, and unneeded bc they're on a white part. otherwise fine.",
-   "how": "two"
-  },
-  "pmr": {
-   "wantArms": true,
    "how": "two"
   },
   "py": {
@@ -145,7 +145,7 @@
   "sk": {
    "wantArms": true
   },
-  "sml": {
+  "so-sml": {
    "how": "two"
   },
   "sy": {

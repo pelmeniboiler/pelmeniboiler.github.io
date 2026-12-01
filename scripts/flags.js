@@ -9,7 +9,8 @@
 //   pbFlags.load()            → Promise of the keys there are flags for (styles/flags/index.json)
 //   pbFlags.has('fr')         → is that flag here (after its load)
 //   pbFlags.element('fr', t)  → <span class="emoji emoji-flag"> with the flag, and t (the emoji) for copying
-// Keys: a country's two letters, a subdivision's code (gb-eng, us-ca), or three letters (irp, tib, abk…).
+// Keys: a country's two letters (its flag emoji), or two letters, a dash and more (gb-eng, us-ca, ir-pahlavi: the
+// black flag and the code in tag letters), so every flag copies as an emoji.
 // Used by scripts/emoji.js (flag emoji anywhere) and tools/emojiviewer.html.
 (() => {
     if (window.pbFlags) return;
