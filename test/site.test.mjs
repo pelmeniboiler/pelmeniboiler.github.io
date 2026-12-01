@@ -2080,7 +2080,7 @@ try {
         const kept = dom.window.document.querySelector('p').textContent;
         const c = await browser.newContext({ viewport: { width: 900, height: 300 } });
         const p = await c.newPage();
-        await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
+        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
         await p.evaluate((html) => { document.body.innerHTML = `<p id="baked" style="font-size:96px;margin:0;color:#000;background:#fff">${html}</p>`; }, dom.window.document.querySelector('p').innerHTML);
         await p.waitForTimeout(800);
         const box = await p.$eval('#baked .emoji-flag[data-baked="us"] > svg', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
@@ -2093,8 +2093,11 @@ try {
             return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
         }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
         await c.close();
-        ok(baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
-            `Flags baked into pages draw from their files with no script, and the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths })})`);
+        // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
+        const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
+        const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
+        ok(!viewerBaked && baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
+            `Flags baked into pages draw from their files with no script, and the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths, viewerBaked })})`);
     }
 
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's

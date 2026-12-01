@@ -106,7 +106,9 @@
         #copy-notification:not(.show) { display: none; }
     </style>
 </head>
-<body>
+<!-- no-emoji: this page shows how this machine draws each character, so the build bakes nothing here and
+     scripts/emoji.js converts nothing (its flags alone are drawn by scripts/flags.js, as the site's). -->
+<body class="no-emoji">
 
     <div class="container">
         <h1>Unicode Symbol &amp; Emoji Viewer</h1>
