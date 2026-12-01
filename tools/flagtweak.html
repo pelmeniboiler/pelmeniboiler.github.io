@@ -187,7 +187,8 @@
     // outlines (data-o) and its edge (data-edge); she reorders and hides layers and sets the widths and the
     // outline's colour, and Keep makes them her calls, sent with the rest.
     const TOK = { dark: 'var(--flag-dark)', light: 'var(--flag-light)', text: 'var(--text-color)' };
-    const OW0 = 20, EW0 = (k) => (modes[k] === 'shaped' ? 8 : 12);
+    let widths = {};   // the build's own outline widths where not 20 (styles/flags/tweaks.json)
+    const OW = (k) => widths[k] ?? 20, EW0 = (k) => (modes[k] === 'shaped' ? 8 : 12);
     let ed = null;   // { k, svg, layers: {i: el}, order (bottom to top), hidden: Set, solo, ow, oc, ew, base: {oc} }
     const num = (v, d) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.min(n, 200) : d; };
     const describe = (el) => {
@@ -227,7 +228,7 @@
         for (const id of ['ed-ow', 'ed-oc']) document.getElementById(id).disabled = !outlines;
         for (const x of document.querySelectorAll('[data-step="ow"]')) x.disabled = !outlines;
         $('ed-say').textContent = (outlines ? '' : 'This flag has no outlines: choose Outline for it to have some, then rebuild. ')
-            + (ed.base.oc && !ed.oc ? 'Auto shows after the next build. ' : '') + `Widths in the frame’s units (it’s 480 high); outline ${OW0} and edge ${EW0(ed.k)} unless you say.`;
+            + (ed.base.oc && !ed.oc ? 'Auto shows after the next build. ' : '') + `Widths in the frame’s units (it’s 480 high); outline ${OW(ed.k)} and edge ${EW0(ed.k)} unless you say.`;
     }
     async function edit(k) {
         const text = await fetch(`/styles/flags/${k}.svg`).then((r) => (r.ok ? r.text() : '')).catch(() => '');
@@ -241,7 +242,7 @@
         const built = [...svg.querySelectorAll('[data-l]')].map((el) => +el.dataset.l).filter((v, i, a) => a.indexOf(v) === i);
         const order = (L.order || []).filter((i) => built.includes(i)); for (const i of built) if (!order.includes(i)) order.push(i);
         const hidden = new Set(L.hidden || built.filter((i) => layers[i].getAttribute('display') === 'none'));
-        ed = { k, svg, layers, order, hidden, solo: null, ow: c.outlineWidth ?? OW0, ew: c.edgeWidth ?? EW0(k), oc: c.outlineColour || '', base: { oc: s.outlineColour || '' } };
+        ed = { k, svg, layers, order, hidden, solo: null, ow: c.outlineWidth ?? OW(k), ew: c.edgeWidth ?? EW0(k), oc: c.outlineColour || '', base: { oc: s.outlineColour || '' } };
         $('ed-title').textContent = `Editing ${k} · ${nameOf(k)} · ${order.length} layer${order.length === 1 ? '' : 's'}`; $('ed-flag').replaceChildren(svg); $('editor').hidden = false; paint();
         $('editor').scrollIntoView({ block: 'nearest' }); $('ed-keep').focus();
     }
@@ -249,12 +250,12 @@
     $('ed-ow').addEventListener('change', () => { if (ed) { ed.ow = num($('ed-ow').value, ed.ow); paint(); } });
     $('ed-ew').addEventListener('change', () => { if (ed) { ed.ew = num($('ed-ew').value, ed.ew); paint(); } });
     $('ed-oc').addEventListener('change', () => { if (ed) { ed.oc = $('ed-oc').value; paint(); } });
-    $('ed-reset').addEventListener('click', () => { if (!ed) return; ed.order.sort((a, b) => a - b); ed.hidden.clear(); ed.solo = null; ed.ow = OW0; ed.ew = EW0(ed.k); ed.oc = ''; paint(); $('status').textContent = `${ed.k}: back to how the build draws it (Keep to make that your call).`; });
+    $('ed-reset').addEventListener('click', () => { if (!ed) return; ed.order.sort((a, b) => a - b); ed.hidden.clear(); ed.solo = null; ed.ow = OW(ed.k); ed.ew = EW0(ed.k); ed.oc = ''; paint(); $('status').textContent = `${ed.k}: back to how the build draws it (Keep to make that your call).`; });
     $('ed-close').addEventListener('click', () => { ed = null; $('editor').hidden = true; $('ed-flag').replaceChildren(); });
     $('ed-keep').addEventListener('click', () => {
         if (!ed) return; const { k, order, hidden } = ed;
         const plain = order.every((v, i) => i === 0 || v > order[i - 1]) && !hidden.size;
-        change(k, { layers: plain ? null : { order: [...order], hidden: [...hidden].sort((a, b) => a - b) }, outlineWidth: ed.ow === OW0 ? null : ed.ow,
+        change(k, { layers: plain ? null : { order: [...order], hidden: [...hidden].sort((a, b) => a - b) }, outlineWidth: ed.ow === OW(k) ? null : ed.ow,
             outlineColour: ed.oc || null, edgeWidth: ed.ew === EW0(k) ? null : ed.ew });
         show(); $('status').textContent = `${k}: kept. Send when you’re done; the next build draws it so.`;
     });
@@ -298,7 +299,7 @@
     });
     const get = (u, d) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : d)).catch(() => d);
     Promise.all([get('/styles/flags/index.json', []), get('/styles/flags/modes.json', {}), get('/styles/flags/tweaks.json', { flags: {} })]).then(([k, m, t]) => {
-        keys = k; modes = m; sent = t.flags || {}; show();
+        keys = k; modes = m; sent = t.flags || {}; widths = t.outlineWidth || {}; show();
         if (!keys.length) $('status').textContent = 'Couldn’t load the flags.';
     });
 })();
