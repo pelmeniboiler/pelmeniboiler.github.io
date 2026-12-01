@@ -2033,7 +2033,7 @@ try {
         const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
         const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags;
         await c.close();
-        ok(tiles === index.length && shaped.join() === 'np,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
+        ok(tiles === index.length && shaped.join() === 'byzantine,np,spqr,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
     }
 
@@ -2043,7 +2043,7 @@ try {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/flagtweak.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#grid .tile').length > 300);
-        await p.fill('#find', 'cz'); await p.click('.tile[data-k="cz"] .edit'); await p.waitForSelector('#ed-flag svg');
+        await p.fill('#find', 'dj'); await p.click('.tile[data-k="dj"] .edit'); await p.waitForSelector('#ed-flag svg');
         const rows = await p.$$eval('#ed-layers li', (l) => l.map((e) => e.dataset.l));
         const sw = () => p.$eval('#ed-flag [data-o]', (e) => +e.getAttribute('stroke-width'));
         const before = await sw(); await p.click('[data-step="ow"][data-by="-2"]'); const thinner = await sw();
@@ -2053,15 +2053,15 @@ try {
         const hid = await p.$eval(`#ed-flag [data-l="${rows[0]}"]`, (e) => e.getAttribute('display'));
         await p.click('#ed-layers li:first-child button[aria-label^="Lower"]');
         const top = await p.$eval('#ed-layers li:first-child', (e) => e.dataset.l);
-        await p.click('#ed-keep'); const mine = await p.textContent('.tile[data-k="cz"] .mine');
+        await p.click('#ed-keep'); const mine = await p.textContent('.tile[data-k="dj"] .mine');
         const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
-        const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags.cz;
+        const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags.dj;
         await c.close();
         const files = (await fs.readdir(path.join(ROOT, 'styles/flags'))).filter((f) => f.endsWith('.svg'));
         const unmarked = [];
-        for (const f of files) { const t = await fs.readFile(path.join(ROOT, 'styles/flags', f), 'utf8'); if (!/data-l="0"/.test(t) || !/data-edge="[\d.]+"/.test(t)) unmarked.push(f); }
-        ok(rows.length === 3 && rows[0] === '2' && thinner < before && Math.abs(thinner / before - 18 / 20) < 0.01 && stroke === 'var(--text-color)' && hid === 'none' && top === '1'
-            && saved.outlineWidth === 18 && saved.outlineColour === 'text' && saved.layers.order.join() === '0,2,1' && saved.layers.hidden.join() === '2' && /layers/.test(mine)
+        for (const f of files) { const t = await fs.readFile(path.join(ROOT, 'styles/flags', f), 'utf8'); if (!/data-l="0"/.test(t) || (!/data-edge="[\d.]+"/.test(t) && f !== 'spqr.svg')) unmarked.push(f); }   // Rome's vexilloid has no edge
+        ok(rows.length === 4 && rows[0] === '3' && thinner < before && Math.abs(thinner / before - 18 / 20) < 0.01 && stroke === 'var(--text-color)' && hid === 'none' && top === '2'
+            && saved.outlineWidth === 18 && saved.outlineColour === 'text' && saved.layers.order.join() === '0,1,3,2' && saved.layers.hidden.join() === '3' && /layers/.test(mine)
             && !unmarked.length && !errs.length,
             `Flag tweaker editor: layers top first, hidden and moved, outline thinner and recoloured, kept and downloaded (${JSON.stringify({ rows, before, thinner, stroke, hid, top, mine, saved, unmarked: unmarked.slice(0, 5), errs })})`);
     }
@@ -2207,8 +2207,8 @@ try {
         const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => !mine(x) && F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !mine(x) && !F[x].includes('<pattern'));
         // And these outlined instead of hatched: no pattern, a band of light round the dark.
-        for (const k of 'cz dj us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
-        const outlined = 'cz dj us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));
+        for (const k of 'kw dj us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
+        const outlined = 'kw dj us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));
         // Square flags stay square; a canton keeps its shape (the stripes beside it give instead).
         const head = async (k) => (await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')).slice(0, 120);
         const shape = { ch: (await head('ch')).includes('viewBox="0 0 480 480"'), 'us-ri': (await head('us-ri')).includes('viewBox="0 0 480 480"'), us: (await head('us')).includes('viewBox="0 0 640 480"'),

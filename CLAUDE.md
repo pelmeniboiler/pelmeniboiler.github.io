@@ -21,7 +21,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   and emblems keep their shape); square flags stay square. Wendy's calls: TW's field and canton may share a colour;
   a thin border never merges with the field beside it; a small detail is never hatched, nor surrounded by hatching;
   PNG's bird is black on white; VT's field is black; Wales is unhatched; KP, LC, TZ, TL, AW, CU and PA are two colours (AW's star white); tricolours that
-  would come out the same are their arms on white (build/flags-extra/arms), and so are PL, AZ, MC, SD, DPR, LPR, RU-DA, BA-SRP and OSE; BL is its own flag, not France's, and so are France's
+  would come out the same are their arms on white (build/flags-extra/arms), and so are PL, AZ, MC, SD, DPR, LPR, RU-DA, BA-SRP and OSE, and the ones she marked for arms (BO, CZ, DZ, GF, GH, GM, GW, IC, IS, LV, LY, MG,
+  MM, MU, MW, PMR, RS, SI, SK, VE; BV and SJ Norway's); BL is its own flag, not France's, and so are France's
   other places with flags of their own; MD and CX white, no black band or hatching around their emblems; KR's and PT's
   light parts white, outlined; DZ's crescent and JO's, KM's and SS's triangles outlined; NO's field hatched (not IS);
   BD's disc outlined (not PW); where hatching muddles a flag, what would be hatched is dark, outlined in light
@@ -29,7 +30,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   that aren't rectangles (NP's pennants, OH's swallowtail) are never squeezed: drawn whole at their own proportions
   in the 4:3 frame, outlined along their own edge (SHAPED); JM stays hatched (outlined it's Scotland); LPR's whole star
   dark. Where outlined shapes meet, the one nearer the top left is in front (its band falls on the other); KR's
-  outline is thinner; VE's red stripe is white; letters are never squeezed apart. Her calls in /tools/flagtweak.html (build/flag-tweaks.json) win over the sets in build/flags.mjs,
+  outline is thinner; VE's red stripe is white; letters are never squeezed apart; MQ is the snake flag; the Rif is two colours.
+  Her historical flags (EXTRA in build/flags.mjs, the emoji viewer's Historical flags) are Commons' drawings she chose. Her calls in /tools/flagtweak.html (build/flag-tweaks.json) win over the sets in build/flags.mjs,
   her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
   outlines data-o and the edge data-edge for its editor).
 
@@ -37,7 +39,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
 
 - G-d is never written out, in any language (English G-d, Hebrew אלקים or יי, Spanish D-os, Latin D-o…), in content,
   data or code; code that must find the Name spells it only at run time (from G-d, or from escapes). Every mention
-  is hyphenated, for respect, flags included (EDITS in build/flags.mjs): the shahadas', Iraq's and Iran's Arabic is
+  is hyphenated, for respect, flags included (EDITS in build/flags.mjs): the shahadas' (the Islamic State's flag's, its seal's too), Iraq's and Iran's Arabic is
   cut between its two lams with a dash in the gap (Iran's emblem, the Name drawn, has its sword parted); the states'
   mottos read G-D; El Salvador's and the Dominican Republic's DIOS reads D-OS; Monaco's DEO reads D-O.
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
