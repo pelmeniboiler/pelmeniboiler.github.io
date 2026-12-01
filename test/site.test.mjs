@@ -2093,11 +2093,14 @@ try {
             return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
         }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
         await c.close();
+        // Every flag together, as served (gzipped), stays under a megabyte (Wendy's budget).
+        const { gzipSync } = await import('node:zlib');
+        let flagBytes = 0; for (const f of (await fs.readdir(path.join(ROOT, 'styles/flags'))).filter((f) => f.endsWith('.svg'))) flagBytes += gzipSync(await fs.readFile(path.join(ROOT, 'styles/flags', f)), { level: 9 }).length;
         // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
         const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
         const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
-        ok(!viewerBaked && baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
-            `Flags baked into pages draw from their files with no script, and the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths, viewerBaked })})`);
+        ok(flagBytes < 1e6 && !viewerBaked && baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
+            `Flags baked into pages draw from their files with no script; all flags under 1 MB gzipped; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
     }
 
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
@@ -2248,7 +2251,7 @@ try {
         // Square flags stay square; a canton keeps its shape (the stripes beside it give instead).
         const head = async (k) => (await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')).slice(0, 120);
         const shape = { ch: (await head('ch')).includes('viewBox="0 0 480 480"'), 'us-ri': (await head('us-ri')).includes('viewBox="0 0 480 480"'), us: (await head('us')).includes('viewBox="0 0 640 480"'),
-            gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-ga.svg'), 'utf8')).match(/<svg x=/g) || []).length };
+            gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-tx.svg'), 'utf8')).match(/<svg x=/g) || []).length };
         res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape, badKeys };
         const L = res.light, D = res.dark;
         ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,

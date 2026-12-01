@@ -18,6 +18,8 @@ import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { optimize } from 'svgo';
+import zlib from 'node:zlib';
+import { trace, pathData } from './trace.mjs';
 
 const [FI, HATA] = process.argv.slice(2);
 if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
@@ -693,6 +695,27 @@ for (const job of jobs) {
     }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT_RIGHT.has(cc) ? 'right' : CUT_ALL.has(cc) ? 'all' : CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
+// Light: a flag whose drawing is far heavier than anything a screen shows of it (a seal's engraving, arms in fine
+// line) is traced instead, as it's drawn: its ground in the light, its ink in the dark, whole frame units (a 480th of
+// its height), its edge as before (a shaped flag's, along its own outline, in its window). Only where that's much
+// smaller (no hatched field comes out smaller as lines). The tweaker sees two layers, ground and ink.
+const gz = (t) => zlib.gzipSync(t, { level: 9 }).length;
+const traced = [];
+for (const [k, v] of Object.entries(out)) {
+    if (gz(v) < 2500) continue;
+    const vb = v.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
+    const svg = v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const noEdge = svg.replace(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/, '');
+    const ink = await trace(page, noEdge, { H: vb[1], tol: 0.5, mask: 'dark', edge: false });
+    const ground = await trace(page, noEdge, { H: vb[1], tol: 0.5, mask: 'painted', edge: false });
+    const whole = ground.loops.length === 1 && ground.loops[0].length === 8;
+    const edge = (v.match(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/) || v.match(/<rect\b[^>]*\bdata-edge=[^>]*\/>/) || [''])[0];
+    const lite = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}" fill="var(--flag-dark)">`
+        + `<path fill="var(--flag-light)" d="${whole ? `M0 0h${vb[0]}v${vb[1]}H0z` : pathData(ground.loops)}" data-l="0"/>`
+        + `<path d="${pathData(ink.loops)}" data-l="1"/>${edge}</svg>`;
+    if (gz(lite) < gz(v) * 0.7) { out[k] = lite; traced.push(k); }
+}
+console.log(`traced, lighter: ${traced.length} (${traced.join(' ')})`);
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.
 const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
