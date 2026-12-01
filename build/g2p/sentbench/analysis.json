@@ -1,0 +1,174 @@
+{
+ "score": {
+  "dictionary": {
+   "opus": [
+    314,
+    316
+   ],
+   "sonnet": [
+    315,
+    316
+   ],
+   "tohru2": [
+    314,
+    316
+   ],
+   "rules": [
+    314,
+    316
+   ],
+   "kanna": [
+    314,
+    316
+   ],
+   "haiku": [
+    314,
+    316
+   ]
+  },
+  "new": {
+   "opus": [
+    106,
+    151
+   ],
+   "sonnet": [
+    97,
+    151
+   ],
+   "tohru2": [
+    86,
+    151
+   ],
+   "rules": [
+    80,
+    151
+   ],
+   "kanna": [
+    74,
+    151
+   ],
+   "haiku": [
+    72,
+    151
+   ]
+  },
+  "hebrew": {
+   "opus": [
+    33,
+    74
+   ],
+   "sonnet": [
+    15,
+    74
+   ],
+   "tohru2": [
+    0,
+    74
+   ],
+   "rules": [
+    0,
+    74
+   ],
+   "kanna": [
+    0,
+    74
+   ],
+   "haiku": [
+    7,
+    74
+   ]
+  },
+  "respelled": {
+   "opus": [
+    1,
+    21
+   ],
+   "sonnet": [
+    1,
+    21
+   ],
+   "tohru2": [
+    0,
+    21
+   ],
+   "rules": [
+    0,
+    21
+   ],
+   "kanna": [
+    0,
+    21
+   ],
+   "haiku": [
+    0,
+    21
+   ]
+  }
+ },
+ "misses": {
+  "opus": {
+   "ʊɹ or əɹ for a plain syllabic ɹ": 15,
+   "a name left in Latin letters": 4,
+   "another vowel": 17,
+   "a full vowel for ɪ or ə": 18,
+   "other consonants": 6,
+   "ŋɡ for ŋ": 4,
+   "a vowel more or less": 3,
+   "voicing (d for t, z for s)": 3
+  },
+  "sonnet": {
+   "ʊɹ or əɹ for a plain syllabic ɹ": 15,
+   "a name left in Latin letters": 4,
+   "another vowel": 17,
+   "a different word": 2,
+   "other consonants": 17,
+   "ŋɡ for ŋ": 3,
+   "a full vowel for ɪ or ə": 14,
+   "a vowel more or less": 2,
+   "voicing (d for t, z for s)": 2,
+   "tʃ or dʒ for t or d": 1
+  },
+  "tohru2": {
+   "ʊɹ or əɹ for a plain syllabic ɹ": 16,
+   "another vowel": 26,
+   "a full vowel for ɪ or ə": 27,
+   "other consonants": 15,
+   "ŋɡ for ŋ": 4,
+   "a different word": 7,
+   "a vowel more or less": 3,
+   "voicing (d for t, z for s)": 1
+  },
+  "rules": {
+   "a name left in Latin letters": 22,
+   "ʊɹ or əɹ for a plain syllabic ɹ": 17,
+   "another vowel": 26,
+   "a full vowel for ɪ or ə": 19,
+   "other consonants": 11,
+   "ŋɡ for ŋ": 4,
+   "voicing (d for t, z for s)": 1,
+   "a vowel more or less": 2
+  },
+  "kanna": {
+   "another vowel": 36,
+   "ʊɹ or əɹ for a plain syllabic ɹ": 16,
+   "a full vowel for ɪ or ə": 32,
+   "other consonants": 16,
+   "ŋɡ for ŋ": 4,
+   "a vowel more or less": 4,
+   "voicing (d for t, z for s)": 2,
+   "a different word": 6
+  },
+  "haiku": {
+   "a full vowel for ɪ or ə": 20,
+   "ʊɹ or əɹ for a plain syllabic ɹ": 15,
+   "a name left in Latin letters": 5,
+   "another vowel": 34,
+   "other consonants": 22,
+   "ŋɡ for ŋ": 2,
+   "a vowel more or less": 10,
+   "a different word": 5,
+   "voicing (d for t, z for s)": 5,
+   "tʃ or dʒ for t or d": 3
+  }
+ }
+}

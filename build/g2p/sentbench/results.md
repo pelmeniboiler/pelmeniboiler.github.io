@@ -4,12 +4,12 @@
 
 | contestant | words right | lines exact | eyre | derech | eco | calvino | nabokov | mishima | trava |
 |---|---|---|---|---|---|---|---|---|---|
-| opus | 529/689 (76.8%) | 0/44 | 97/120 | 153/219 | 129/168 | 27/30 | 45/52 | 63/77 | 15/23 |
-| sonnet | 504/689 (73.1%) | 0/44 | 97/120 | 136/219 | 124/168 | 27/30 | 45/52 | 62/77 | 13/23 |
-| tohru2 | 473/689 (68.7%) | 0/44 | 100/120 | 116/219 | 114/168 | 28/30 | 45/52 | 61/77 | 9/23 |
-| rules | 470/689 (68.2%) | 0/44 | 100/120 | 117/219 | 115/168 | 28/30 | 42/52 | 59/77 | 9/23 |
-| kanna | 461/689 (66.9%) | 0/44 | 97/120 | 115/219 | 110/168 | 25/30 | 44/52 | 61/77 | 9/23 |
-| haiku | 450/689 (65.3%) | 0/44 | 91/120 | 102/219 | 115/168 | 26/30 | 46/52 | 59/77 | 11/23 |
+| opus | 558/692 (80.6%) | 2/44 | 98/121 | 162/219 | 139/170 | 28/30 | 47/52 | 69/77 | 15/23 |
+| sonnet | 530/692 (76.6%) | 1/44 | 98/121 | 143/219 | 134/170 | 28/30 | 46/52 | 68/77 | 13/23 |
+| tohru2 | 499/692 (72.1%) | 2/44 | 101/121 | 123/219 | 124/170 | 29/30 | 47/52 | 66/77 | 9/23 |
+| rules | 496/692 (71.7%) | 2/44 | 101/121 | 124/219 | 125/170 | 29/30 | 44/52 | 64/77 | 9/23 |
+| haiku | 490/692 (70.8%) | 2/44 | 92/121 | 127/219 | 121/170 | 27/30 | 48/52 | 64/77 | 11/23 |
+| kanna | 485/692 (70.1%) | 1/44 | 98/121 | 121/219 | 120/170 | 26/30 | 45/52 | 66/77 | 9/23 |
 
 ## Every line
 
@@ -45,7 +45,7 @@
 
 **derech:2** יי אֱלֹקֵינוּ וֵאלֹקֵי אֲבוֹתֵינוּ — Hashem, our G-d and the G-d of our fathers,
 
-- Wendy: hášem elōkēnü velōkē ávōtēnü, hášem, ár G-D änd dhx G-D xv ár fōrfádhrz,
+- Wendy: hášem elōkēnü velōkē ávōtēnü, hášem, ár G-D änd dhx G-D xv ár fádhrz,
 - haiku: ädōnai elōkeinu vēlōkhei avōteinu—häšem, owr g-d änd dhx g-d xv owr fádhrz,
 - kanna: יי אֱלֹקֵינוּ וֵאלֹקֵי אֲבוֹתֵינוּ — hæšim, owr ‹G›-‹d› änd dhx ‹G›-‹d› xv owr fædhrz,
 - opus: hášem elōkēnü velōkē ávōtēnü — hášem, owr g-d änd dhx g-d xv owr fádhrz,
@@ -85,7 +85,7 @@
 
 **derech:6** וְתִסְמְכֵנוּ לְשָׁלוֹם — and hold us up in peace,
 
-- Wendy: vetīsēmēkhēnü lēšálōm, änd bringg xs xp in pīs,
+- Wendy: vetīsēmēkhēnü lēšálōm, änd hõld xs xp in pīs,
 - haiku: vetismekhenu leshälōm—änd hōld xs xp in pīs,
 - kanna: וְתִסְמְכֵנוּ לְשָׁלוֹם — änd hōld xs xp in pīs,
 - opus: vetīsmekhenü lešálōm — änd hōld xs xp in pīs,
@@ -95,7 +95,7 @@
 
 **derech:7** וְתַגִּיעֵנוּ לִמְחוֹז חֶפְצֵנוּ — and bring us to where we long to be,
 
-- Wendy: vetágīēnü lemēkhōz kháftzēnü, änd brīngg xs tü w4 wī wánt tü bī,
+- Wendy: vetágīēnü lemēkhōz kháftzēnü, änd brīngg xs tü w4 wī lángg tü bī,
 - haiku: vetägiēnu limkhōz khefetsenu—änd brīngg xs tü w4 wī láng tü bī,
 - kanna: וְתַגִּיעֵנוּ לִמְחוֹז חֶפְצֵנוּ — änd brīngg xs tü w4 wī láng tü bī,
 - opus: vetágīenü līmkhōz kheftsenü — änd brīngg xs tü w4 wī láng tü bī,
@@ -105,7 +105,7 @@
 
 **derech:8** לְחַיִּים וּלְשִׂמְחָה וּלְשָׁלוֹם — for life, and for joy, and for peace.
 
-- Wendy: lekhaiīm ülsīmkha ülšálōm, fōr laif, änd fōr jōī, änd fōr pīs.
+- Wendy: lekhaiīm ülsīmkhá ülšálōm, fōr laif, änd fōr jōī, änd fōr pīs.
 - haiku: lekhäyim ulsimkhä ulshälōm—fōr laif, änd fōr jõī, änd fōr pīs.
 - kanna: לְחַיִּים וּלְשִׂמְחָה וּלְשָׁלוֹם — fōr laif, änd fōr jõī, änd fōr pīs.
 - opus: lekháyīm ülsīmkhá ülšálōm — fōr laif, änd fōr jõī, änd fōr pīs.
@@ -125,7 +125,7 @@
 
 **derech:10** וְלִסְטִים וְחַיּוֹת רָעוֹת בַּדֶּרֶךְ — robbers and wild beasts on the way,
 
-- Wendy: velīstīm vekhaiyōt rhaōt bádärhekh, rábrz änd waild bīsts án dhx wē,
+- Wendy: velīstīm vekhaiyōt rháōt bádärhekh, rábrz änd waild bīsts án dhx wē,
 - haiku: vēlistim vekhayōt räōt bädērekh—rábrz änd waild bīsts án dhx wē,
 - kanna: וְלִסְטִים וְחַיּוֹת רָעוֹת בַּדֶּרֶךְ — rábrz änd waild bīsts án dhx wē,
 - opus: velīstīm vekháyōt rháōt báderhekh — rábrz änd waild bīsts án dhx wē,
@@ -215,7 +215,7 @@
 
 **derech:19** וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — And Yaakov said when he saw them,
 
-- Wendy: váyōmerh yáxkōv káxšerh rhxám, änd yákōv sed wen hī sá dhxm,
+- Wendy: váyōmerh yáxkōv káxšerh rhxám, änd yákōv sed wen hī sá dhem,
 - haiku: vayōmer yäakōv käasher räam—änd yäakōv sed wen hī sá dhem,
 - kanna: וַיֹּאמֶר יַעֲקֹב כַּאֲשֶׁר רָאָם — änd yákáv sed wen hī sá dhem,
 - opus: váyōmerh yáákōv káášerh rháám — änd yáákōv sed wen hī sá dhem,
@@ -245,7 +245,7 @@
 
 **eco:1** “But the lights of the Sefirot must be gathered in vessels that can contain their splendor without shattering.
 
-- Wendy: "bxt dhx laits xv dhx sfīrhōt mxst bī gædhrd in veslz dhæt kän kxntēn dh4 splendr widhowt šæturīngg.
+- Wendy: "bxt dhx laits xv dhx sfīrhōt mxst bī gædhrd in vesxlz dhæt kän kxntēn dh4 splendr widhowt šæturīngg.
 - haiku: bxt dhx laits xv dhx sefirōt mxst bī gædhrd in vesls dhæt kän kxntēn dh4 splendr withowt šætrīngg.
 - kanna: “bxt dhx laits xv dhx sefrát mxst bī gædhrd in vesxlz dhæt kän kántēn dh4 splendr withowt šætrīngg.
 - opus: “bxt dhx laits xv dhx sfīrhōt mxst bī gædhrd in vesxlz dhæt kän kxntēn dh4 splendr withowt šætrīngg.
@@ -255,7 +255,7 @@
 
 **eco:2** The vessels destined to receive Keter, Hokhmah, and Binah withstood their magnificence, but for the lower Sefirot, from Hesed to Yesod, light was exhaled too strongly in a single burst, and the vessels broke.
 
-- Wendy: dhx veslz destind tü resīv ketärh, khōkhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōwr sfīrhōt, frxm khesed tü yesōd, lait wxz ehaled tü scrángglī in x sīngl burst, änd dhx veslz brōk.
+- Wendy: dhx vesxlz destind tü resīv ketärh, khōkhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōwr sfīrhōt, frxm khesed tü yesōd, lait wxz ekshäld tü scrángglī in x sīngxl burst, änd dhx vesxlz brōk.
 - haiku: dhx vesls destind tü risēv kēter, hōkhmä, änd binä withstud dh4 magnifisns, bxt fōr dhx lōr sefirōt, frxm hesed tü yesod, lait wxz igzhēld tü strángg in x sīngxl brxst, änd dhx vesls brōk.
 - kanna: dhx vesxlz distaind tü risīv kītr, hōkmx, änd bainx withstud dh4 mægnifaisxns, bxt fōr dhx lōr sefrát, frxm hīzd tü yesád, lait wxz igzhēld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
 - opus: dhx vesxlz destind tü risīv keterh, khōkhmá, änd bīná withstud dh4 mægnifisins, bxt fōr dhx lōr sfīrhōt, frxm khesed tü yesōd, lait wxz ekshēld tü scránglī in x sīngxl brst, änd dhx vesxlz brōk.
@@ -305,7 +305,7 @@
 
 **eco:7** Then we will rebuild everything in the balanced structure of the parzufim, the faces—or, rather, forms—that will take the place of the Sefirot.
 
-- Wendy: dhen wī wil rībild evrīthingg in dhx bælinsed scrxcur xv dhx párhtzüfīm, dhx fēsiz—ōr, rædhur, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrhōt.
+- Wendy: dhen wī wil rībild evrīthīngg in dhx bælinsd scrxcur xv dhx párhtzüfīm, dhx fēsiz—ōr, rædhur, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrhōt.
 - haiku: dhen wī wil rībild evrīthīngg in dhx bælxnst scrxkcr xv dhx parzufim, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sefirōt.
 - kanna: dhen wī wil ribild evrīthīngg in dhx bēlxnst scrxkcr xv dhx párzüfīm, dhx fēss—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sefrát.
 - opus: dhen wī wil rībild evrīthīngg in dhx bælinst scrxkcr xv dhx párhtsüfīm, dhx fēsiz—ōr, rædhr, fōrmz—dhæt wil tēk dhx plēs xv dhx sfīrhōt.
@@ -325,7 +325,7 @@
 
 **eco:9** And so the world constantly strives, by combining the letters of the Torah, to regain its natural form, to emerge from its horrible confusion.”
 
-- Wendy: änd sō dhx wurld kánstintlī straivz, bai kxmbainīngg dhx leturz xv dhx tōrhá, tü rīgēn its næcrul fōrm, tü īmurj frxm its háribl cxnfyüžin."
+- Wendy: änd sō dhx wurld kánstintlī scraivz, bai kxmbainīngg dhx leturz xv dhx tōrhá, tü rīgēn its næcrul fōrm, tü īmurj frxm its háribl kxnfyüžin."
 - haiku: änd sō dhx wrld kánstxntlī strīvz, bai kxmbainīngg dhx letrz xv dhx tōrä, tü rigēn its natcrxl fōrm, tü imrj frxm its hōrxbxl kxnfyüžin."
 - kanna: änd sō dhx wrld kánstintlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrx, tü regin its næcrxl fōrm, tü emrj frxm its hōribl kxnfyüžin.”
 - opus: änd sō dhx wrld kánstintlī scraivz, bai kxmbainīngg dhx letrz xv dhx tōrhá, tü rigēn its næcrxl fōrm, tü imrj frxm its hōribl kxnfyüžin.”
@@ -335,7 +335,7 @@
 
 **calvino:1** Cities, like dreams, are made of desires and fears, even if the thread of their discourse is secret, their rules are absurd, their perspectives deceitful, and everything conceals something else.
 
-- Wendy: sitīz, laik jrīmz, ár mēd xv dezaiurz änd fīrz, īvin if dhx thred xv dh4 diskōrs iz sīkrit, dh4 rülz ár xbsrd, dh4 prspektivz disītfxl, änd evrīthingg kxnsīlz sxmthīngg els.
+- Wendy: sitīz, laik jrīmz, ár mēd xv dezaiurz änd fīrz, īvin if dhx thred xv dh4 diskōrs iz sīkrit, dh4 rülz ár xbsrd, dh4 prspektivz disītfxl, änd evrīthīngg kxnsīlz sxmthīngg els.
 - haiku: sitīz, laik jrīmz, ár mēd xv dizairz änd fīrz, īvin if dhx thred xv dh4 diskōrs iz sīkrit, dh4 rülz ár absrd, dh4 pxrspektivz ár disītfxl, änd evrīthīngg kxnsīlz sxmthīngg els.
 - kanna: sitīz, laik jrīmz, ár mēd xv dizairz änd fīrz, īvin if dhx thred xv dh4 diskōrs iz sīkrit, dh4 rülz ár æbsrd, dh4 prspektivz disītfxl, änd evrīthīngg kánsīlz sxmthīngg elz.
 - opus: sitīz, laik jrīmz, ár mēd xv dizairz änd fīrz, īvin if dhx thred xv dh4 diskōrs iz sīkrit, dh4 rülz ár æbsrd, dh4 prspektivz disītfxl, änd evrīthīngg kxnsīlz sxmthīngg els.
@@ -355,7 +355,7 @@
 
 **nabokov:2** “The curvature of my spine has been calculated so well, so mysteriously.
 
-- Wendy: "dhx kurvxcr xv mai spain haz bin kælkyulētid sō wel, sō mistīrīxslī.
+- Wendy: "dhx kurvxcr xv mai spain häz bin kælkyulētid sō wel, sō mistīrīxslī.
 - haiku: "dhx krvxcr xv mai spain hæz bin kælkyülētid sō wel, sō mistīrīxslī.
 - kanna: “dhx krvxcr xv mai spain hæz bin kælkyxlētid sō wel, sō mistīrīislī.
 - opus: “dhx krvxcr xv mai spain hæz bin kælkyülētid sō wel, sō mistīrīxslī.
@@ -365,13 +365,13 @@
 
 **nabokov:3** I feel, tightly rolled up in my calves, so many miles that I could yet run in my lifetime.
 
-- Wendy: ai fīl, taitlī rōld xp in mai kavz, sō menī mailz dhæt ai kuld yet rxn in mai laiftaim.
-- haiku: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
+- Wendy: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
+- haiku: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim. ✓
 - kanna: ai fīl, taitlī rōld xp in mai kælvz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
-- opus: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
-- rules: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
+- opus: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim. ✓
+- rules: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim. ✓
 - sonnet: ai fīl, taitlī rōld xp in mai kävz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
-- tohru2: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim.
+- tohru2: ai fīl, taitlī rōld xp in mai kævz, sō menī mailz dhæt ai kud yet rxn in mai laiftaim. ✓
 
 **nabokov:4** My head is so comfortable …”
 
@@ -385,17 +385,17 @@
 
 **mishima:1** Could this have been love?
 
-- Wendy: kuld dhis hæv bin lxv?
-- haiku: kud dhis hæv bin lxv?
-- kanna: kud dhis hæv bin lxv?
-- opus: kud dhis hæv bin lxv?
-- rules: kud dhis hæv bin lxv?
-- sonnet: kud dhis hæv bin lxv?
-- tohru2: kud dhis hæv bin lxv?
+- Wendy: kud dhis hæv bin lxv?
+- haiku: kud dhis hæv bin lxv? ✓
+- kanna: kud dhis hæv bin lxv? ✓
+- opus: kud dhis hæv bin lxv? ✓
+- rules: kud dhis hæv bin lxv? ✓
+- sonnet: kud dhis hæv bin lxv? ✓
+- tohru2: kud dhis hæv bin lxv? ✓
 
 **mishima:2** Grant it to be one form of love, for even though at first glance it seemed to retain its pristine form forever, simply repeating that form over and over again, it too had its own unique sort of debasement and decay.
 
-- Wendy: gränt it tü bī wxn fürm xv lxv, fōr īvin thō æt furst gläns it sīmd tü rītēn its pristīn fōrm fōrevr, simply rīpītīngg dhæt fōrm ōvr änd ōvr xgen, it tü hæd its ōn yunīk sōrt xv dībēsmint änd dikē.
+- Wendy: gränt it tü bī wxn fōrm xv lxv, fōr īvin dhō æt furst gläns it sīmd tü rītēn its pristīn fōrm fōrevr, simply rīpītīngg dhæt fōrm ōvr änd ōvr xgen, it tü hæd its ōn yunīk sōrt xv dībēsmint änd dikē.
 - haiku: gränt it tü bī wxn fōrm xv lxv, fōr īvin dhō æt frst glæns it sīmd tü ritēn its prisdīn fōrm fōrevr, simplī ripītīngg dhæt fōrm ōvr änd ōvr xgen, it tü hæd its ōn yünīk sōrt xv dibēsmint änd dikē.
 - kanna: gränt it tü bī wxn fōrm xv lxv, fōr īvin dhō æt frst gläns it sīmd tü rītēn its pristain fōrm fōrevr, simplī ripītīngg dhæt fōrm ōvr änd ōvr xgen, it tü hæd its ōn yünīk sōrt xv dībēsmint änd dīkē.
 - opus: gränt it tü bī wxn fōrm xv lxv, fōr īvin dhō æt frst gläns it sīmd tü ritēn its pristīn fōrm fōrevr, simplī ripītīngg dhæt fōrm ōvr änd ōvr xgen, it tü hæd its ōn yünīk sōrt xv dibēsmint änd dikē.
@@ -405,7 +405,7 @@
 
 **mishima:3** And it was a debasement more evil than that of any normal kind of love.
 
-- Wendy: änd it wxz a dibēsmint mōr īvil dhen dhæt xv enī nōrmxl kaind xv lxv.
+- Wendy: änd it wxz x dibēsmint mōr īvil dhen dhæt xv enī nōrmxl kaind xv lxv.
 - haiku: änd it wxz x dibēsmint mōr īvxl dhän dhæt xv enī nōrmxl kaind xv lxv.
 - kanna: änd it wxz x dībēsmint mōr īvil dhän dhæt xv enī nōrmxl kaind xv lxv.
 - opus: änd it wxz x dibēsmint mōr īvxl dhän dhæt xv enī nōrmxl kaind xv lxv.
@@ -415,7 +415,7 @@
 
 **mishima:4** Indeed, of all the kinds of decay in this world, decadent purity is the most malignant.
 
-- Wendy: indīd, xv ál dhx kaindz ov dikē in dhis wurld, decadent pyuritī iz dhx mōst mxlignint.
+- Wendy: indīd, xv ál dhx kaindz xv dikē in dhis wurld, dekxdint pyuritī iz dhx mōst mxlignint.
 - haiku: indīd, xv ál dhx kaindz xv dikē in dhis wrld, dekxdxnt pyürxtī iz dhx mōst mxlignxnt.
 - kanna: indīd, xv ál dhx kaindz xv dīkē in dhis wrld, dikēdxnt pyüritī iz dhx mōst mælignint.
 - opus: indīd, xv ál dhx kaindz xv dikē in dhis wrld, dekxdint pyüritī iz dhx mōst mxlignint.
