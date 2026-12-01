@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+    <link id="dynamic-favicon" rel="icon" href="/logo/favicon.svg">
+    <script src="/scripts/theme-loader.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Flag tweaker</title>
+    <link rel="stylesheet" href="/styles/pelmeni2025.css">
+    <style>
+        /* The flag tweaker: every flag as the site draws it (styles/flags/, by build/flags.mjs), and how it's drawn
+           (modes.json). Wendy picks flags, many at once, and says how each should be drawn; her calls stay in this
+           browser until she sends them to build/flag-tweaks.json, which the build reads and obeys. */
+        body { overflow: auto; padding: 12px 12px 56px; box-sizing: border-box; }
+        .desk { max-width: 1100px; margin: 0 auto; }
+        .sheet { position: relative; border: 2px solid var(--border-color); background-color: var(--win-bg-color); color: var(--text-color); }
+        .sheet > .title-bar { cursor: var(--cur-default); }
+        .sheet > .content { padding: 12px; max-height: none; overflow: visible; }
+        .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+        .grow { flex: 1; }
+        button, input, select { font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); padding: 4px 10px; box-sizing: border-box; }
+        button { cursor: var(--cur-pointer); }
+        button:disabled { cursor: var(--cur-default); }
+        #find { flex: 1 1 12em; }
+        .actions { position: sticky; top: 0; z-index: 2; background: var(--win-bg-color); padding: 8px 0; border-bottom: 2px solid var(--border-color); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+        .tile { display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; align-items: start; padding: 6px; border: 2px solid var(--border-color); cursor: var(--cur-pointer); font-size: 0.85em; }
+        .tile.on { outline: 3px solid var(--text-color); outline-offset: -5px; }
+        .tile .flag { grid-column: 1 / -1; height: 84px; display: flex; align-items: center; justify-content: center; }
+        .tile .flag .emoji-flag { font-size: 72px; line-height: 1; }
+        .tile .flag .emoji-t { display: none; }
+        .tile .name { font-weight: bold; overflow-wrap: anywhere; }
+        .tile .how { grid-column: 1 / -1; }
+        .tile .mine { grid-column: 1 / -1; font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
+        details.gh { margin-top: 12px; }
+        details.gh .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        details.gh input { flex: 1 1 14em; }
+    </style>
+</head>
+<body>
+<div class="desk">
+    <section class="sheet" aria-labelledby="ft-title">
+        <div class="title-bar"><span class="title" id="ft-title">⚑ flag.tweaker</span></div>
+        <div class="content">
+            <p>Every flag as the site draws it. Tick the ones to change, many at once, and say how they should be drawn. Your calls stay in this browser until you send them; then the next build draws them that way, and Claude looks for the arms you ask for and reads your notes.</p>
+            <div class="bar">
+                <input id="find" placeholder="Find (fr, us-oh, Nepal…)" aria-label="Find a flag" autocomplete="off" spellcheck="false">
+                <select id="show" aria-label="Show">
+                    <option value="">All flags</option>
+                    <option value="hatch">Hatched</option>
+                    <option value="plain">Two colours</option>
+                    <option value="two">Two colours (your call)</option>
+                    <option value="outline">Outlined</option>
+                    <option value="arms">Arms on white</option>
+                    <option value="shaped">Shaped</option>
+                    <option value="mine">Your changes</option>
+                    <option value="wantArms">Want new arms</option>
+                </select>
+                <span id="count" aria-live="polite"></span>
+            </div>
+            <div class="bar actions" role="group" aria-label="For the ticked flags">
+                <span id="picked" class="grow">None ticked</span>
+                <button data-how="two">Two colours</button>
+                <button data-how="outline">Outline</button>
+                <button data-how="hatch">Hatched</button>
+                <button data-how="flag">The flag, not arms</button>
+                <button data-want="1">Want arms</button>
+                <button id="note">Note…</button>
+                <button data-how="auto">Undo my calls</button>
+                <button id="all">Tick all shown</button>
+                <button id="none">Untick all</button>
+            </div>
+            <div class="grid" id="grid"></div>
+            <div class="bar" style="margin-top: 14px">
+                <span id="status" class="grow" aria-live="polite"></span>
+                <button id="download">Download</button>
+                <button id="send">Send my calls</button>
+            </div>
+            <details class="gh">
+                <summary>GitHub (shared with sofrut.ii)</summary>
+                <div class="row">
+                    <input id="gh-token" type="password" placeholder="GitHub token" autocomplete="off" aria-label="GitHub token">
+                    <input id="gh-repo" placeholder="owner/repository" aria-label="Repository">
+                </div>
+            </details>
+        </div>
+    </section>
+</div>
+<script src="/scripts/flags.js"></script>
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const KEY = 'pelmeniboiler-flagtweak', GH = 'pelmeniboiler-sofrut2-github', FILE = 'build/flag-tweaks.json';
+    const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } };
+    const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* full or blocked */ } };
+    const HOW = { hatch: 'hatched', plain: 'two colours', two: 'two colours (your call)', outline: 'outlined', arms: 'arms on white', shaped: 'shaped' };
+    const CALL = { two: 'two colours', outline: 'outline', hatch: 'hatched', flag: 'the flag, not arms' };
+    let keys = [], modes = {}, sent = {}, shown = [];
+    const picked = new Set();
+    // Her calls: the ones already sent (styles/flags/tweaks.json, as the build read them), then this browser's.
+    const pending = () => readJSON(KEY, {});
+    const calls = () => {
+        const all = JSON.parse(JSON.stringify(sent));
+        for (const [k, t] of Object.entries(pending())) { all[k] = { ...(all[k] || {}), ...t }; for (const f of Object.keys(all[k])) if (all[k][f] === null) delete all[k][f]; if (!Object.keys(all[k]).length) delete all[k]; }
+        return all;
+    };
+    const change = (k, t) => { const p = pending(); p[k] = { ...(p[k] || {}), ...t }; writeJSON(KEY, p); };
+    let regions = null; try { regions = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (_) { /* no names */ }
+    const nameOf = (k) => { if (/^[a-z]{2}$/.test(k)) { try { const n = regions && regions.of(k.toUpperCase()); if (n && n !== k.toUpperCase()) return n; } catch (_) { /* not a region */ } } return k.toUpperCase(); };
+    // Flags are fetched one at a time, as they scroll near (each is a file of its own).
+    const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); const k = e.target.dataset.k; pbFlags.load(k).then((svg) => { if (svg) e.target.replaceChildren(pbFlags.element(k, '')); }); } }, { rootMargin: '400px' });
+    function tile(k) {
+        const c = calls()[k] || {};
+        const t = document.createElement('label'); t.className = 'tile' + (picked.has(k) ? ' on' : ''); t.dataset.k = k;
+        const box = document.createElement('input'); box.type = 'checkbox'; box.checked = picked.has(k);
+        box.addEventListener('change', () => { if (box.checked) picked.add(k); else picked.delete(k); t.classList.toggle('on', box.checked); count(); });
+        const name = document.createElement('span'); name.className = 'name'; name.textContent = `${k} · ${nameOf(k)}`;
+        const flag = document.createElement('span'); flag.className = 'flag'; flag.dataset.k = k; seen.observe(flag);
+        const how = document.createElement('span'); how.className = 'how'; how.textContent = HOW[modes[k]] || '';
+        t.append(box, name, flag, how);
+        const mine = [c.how && CALL[c.how], c.wantArms && 'want arms', c.note && `“${c.note}”`].filter(Boolean);
+        if (mine.length) { const m = document.createElement('span'); m.className = 'mine'; m.textContent = mine.join(' · '); t.append(m); }
+        return t;
+    }
+    function count() { $('picked').textContent = picked.size ? `${picked.size} ticked` : 'None ticked'; for (const b of document.querySelectorAll('.actions button:not(#all):not(#none)')) b.disabled = !picked.size; }
+    function show() {
+        const q = $('find').value.trim().toLowerCase(), f = $('show').value, c = calls();
+        shown = keys.filter((k) => (!q || k.includes(q) || nameOf(k).toLowerCase().includes(q))
+            && (!f || (f === 'mine' ? !!c[k] : f === 'wantArms' ? !!(c[k] && c[k].wantArms) : modes[k] === f)));
+        $('grid').replaceChildren(...shown.map(tile));
+        $('count').textContent = `${shown.length} of ${keys.length}`;
+        count();
+    }
+    $('find').addEventListener('input', show); $('show').addEventListener('change', show);
+    $('all').addEventListener('click', () => { shown.forEach((k) => picked.add(k)); show(); });
+    $('none').addEventListener('click', () => { picked.clear(); show(); });
+    for (const b of document.querySelectorAll('.actions [data-how]')) b.addEventListener('click', () => {
+        const h = b.dataset.how; for (const k of picked) change(k, h === 'auto' ? { how: null, wantArms: null, note: null } : { how: h }); show();
+        $('status').textContent = `${picked.size} flag(s): ${h === 'auto' ? 'back to how the build draws them' : CALL[h]}. Send when you’re done.`;
+    });
+    document.querySelector('.actions [data-want]').addEventListener('click', () => { for (const k of picked) change(k, { wantArms: true }); show(); $('status').textContent = `${picked.size} flag(s) marked for new arms.`; });
+    $('note').addEventListener('click', async () => {
+        const first = calls()[[...picked][0]] || {};
+        const n = await pelmeniDialog.prompt(`A note for ${picked.size} flag(s), for Claude:`, first.note || '');
+        if (n === null) return; for (const k of picked) change(k, { note: n.trim() || null }); show();
+    });
+    // Sending: the whole file, her calls sent before and these, so nothing already sent is lost.
+    const payload = () => JSON.stringify({ note: 'Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys "how"; Claude reads wantArms and note.', flags: Object.fromEntries(Object.entries(calls()).sort()) }, null, 1) + '\n';
+    const ghCfg = () => readJSON(GH, {});
+    (() => { const c = ghCfg(); $('gh-token').value = c.token || ''; $('gh-repo').value = c.repo || 'pelmeniboiler/pelmeniboiler.github.io'; })();
+    const saveGh = () => { const c = ghCfg(); writeJSON(GH, { ...c, token: $('gh-token').value.trim(), repo: $('gh-repo').value.trim(), base: c.base || 'main', mode: c.mode || 'pr' }); };
+    $('gh-token').addEventListener('change', saveGh); $('gh-repo').addEventListener('change', saveGh);
+    $('download').addEventListener('click', () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' })); a.download = 'flag-tweaks.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000); $('status').textContent = `Saved flag-tweaks.json: put it in ${FILE.replace(/[^/]+$/, '')}.`;
+    });
+    let sending = false;
+    $('send').addEventListener('click', async () => {
+        if (sending) return; saveGh();
+        const c = ghCfg(), n = Object.keys(pending()).length;
+        if (!n) { $('status').textContent = 'No new calls to send.'; return; }
+        if (!c.token) { $('status').textContent = 'Add a GitHub token first (under GitHub).'; document.querySelector('details.gh').open = true; $('gh-token').focus(); return; }
+        sending = true; $('status').textContent = 'sending…';
+        const gh = async (p, opts = {}) => {
+            const r = await fetch(`https://api.github.com${p}`, { ...opts, headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+            const j = r.status === 204 ? null : await r.json().catch(() => null);
+            if (!r.ok) { const e = new Error((j && j.message) || `HTTP ${r.status}`); e.status = r.status; throw e; }
+            return j;
+        };
+        try {
+            const [o, nm] = c.repo.split('/'), R = `/repos/${o}/${nm}`, base = c.base || 'main';
+            const parent = (await gh(`${R}/git/ref/heads/${base}`)).object.sha;
+            const tree = await gh(`${R}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: (await gh(`${R}/git/commits/${parent}`)).tree.sha, tree: [{ path: FILE, mode: '100644', type: 'blob', content: payload() }] }) });
+            const commit = await gh(`${R}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Flags: Wendy's calls on ${n} flag(s), from the tweaker`, tree: tree.sha, parents: [parent] }) });
+            await gh(`${R}/git/refs/heads/${base}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) });
+            sent = calls(); writeJSON(KEY, {}); show();
+            $('status').textContent = `Sent calls on ${n} flag(s). Tell Claude, and the flags get rebuilt.`;
+        } catch (e) {
+            $('status').textContent = e.status === 401 ? '✗ GitHub refused the token'
+                : e.status === 404 ? '✗ GitHub found no such repository, or the token can’t see it'
+                : e.status === 403 ? '✗ the token isn’t allowed to do that (it needs Contents: read and write)'
+                : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ ${e.message}`;
+        } finally { sending = false; }
+    });
+    const get = (u, d) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : d)).catch(() => d);
+    Promise.all([get('/styles/flags/index.json', []), get('/styles/flags/modes.json', {}), get('/styles/flags/tweaks.json', { flags: {} })]).then(([k, m, t]) => {
+        keys = k; modes = m; sent = t.flags || {}; show();
+        if (!keys.length) $('status').textContent = 'Couldn’t load the flags.';
+    });
+})();
+</script>
+<div id="settings-module-placeholder"></div>
+<script src="/scripts/module-loader.js" defer></script>
+</body>
+</html>

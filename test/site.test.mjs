@@ -2005,6 +2005,38 @@ try {
             `Sentence test: a line at a time in its passage, Hebrew right to left, kept and downloadable, G-d never written out (${JSON.stringify({ title, first: first.slice(0, 20), here: (here || '').slice(0, 20), count, saved: saved.answers, hebrew, written, name, errs })})`);
     }
 
+    // The sentence test names letters Graflect doesn't have as she types (a plain a or o), word by word, and lets
+    // the censored Name and Latin in ‹› pass.
+    {
+        const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/tools/sentbench.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.getElementById('word').textContent);
+        await p.fill('#slug', 'haz ov G-D ‹Adèle› hæz'); const stray = await p.textContent('#stray');
+        await p.fill('#slug', 'hæz xv G-D’s ‹Adèle›'); const clean = await p.textContent('#stray');
+        await c.close();
+        ok(/a in “haz”/.test(stray) && /o in “ov”/.test(stray) && !/G-D|Adèle|hæz/.test(stray) && clean === '' && !errs.length,
+            `Sentence test: letters Graflect doesn't have are named as she types (${JSON.stringify({ stray, clean, errs })})`);
+    }
+
+    // The flag tweaker: every flag, with how it's drawn; filters; a call on many flags at once, kept in this browser
+    // and downloaded as the file the build reads (build/flag-tweaks.json).
+    {
+        const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/tools/flagtweak.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#grid .tile').length > 300);
+        const index = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/index.json'), 'utf8'));
+        const tiles = await p.$$eval('#grid .tile', (t) => t.length);
+        const show = (v) => p.evaluate((v) => { const s = document.getElementById('show'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+        await show('shaped'); const shaped = await p.$$eval('#grid .tile', (t) => t.map((e) => e.dataset.k).sort());
+        await show(''); await p.fill('#find', 'us-c'); await p.click('.tile[data-k="us-ca"] input'); await p.click('.tile[data-k="us-co"] input');
+        await p.click('.actions [data-how="two"]'); const mine = await p.textContent('.tile[data-k="us-ca"] .mine');
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
+        const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags;
+        await c.close();
+        ok(tiles === index.length && shaped.join() === 'np,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
+            `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {
@@ -2143,8 +2175,8 @@ try {
         const two = 'us za gb br lr my pn es cd cc nen'.split(' ').filter((x) => F[x].includes('<pattern'));
         const hatched = 'bb ba by bf do ax'.split(' ').filter((x) => !F[x].includes('<pattern'));
         // And these outlined instead of hatched: no pattern, a band of light round the dark.
-        for (const k of 'cz jm us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
-        const outlined = 'cz jm us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));
+        for (const k of 'cz dj us-co'.split(' ')) F[k] = await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8');
+        const outlined = 'cz dj us-co'.split(' ').filter((x) => F[x].includes('<pattern') || !/stroke="var\(--flag-light\)"[^>]*paint-order="stroke"/.test(F[x]));
         // Square flags stay square; a canton keeps its shape (the stripes beside it give instead).
         const head = async (k) => (await fs.readFile(path.join(ROOT, `styles/flags/${k}.svg`), 'utf8')).slice(0, 120);
         const shape = { ch: (await head('ch')).includes('viewBox="0 0 480 480"'), 'us-ri': (await head('us-ri')).includes('viewBox="0 0 480 480"'), us: (await head('us')).includes('viewBox="0 0 640 480"'),
