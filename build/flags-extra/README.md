@@ -16,10 +16,13 @@ thirteen white six-pointed stars, 3-2-3-2-3).
 arms/: national arms from Commons (public domain; CC BY 3.0 for Chad and Ireland; CC BY-SA 3.0 for the Netherlands,
 Senegal, Nigeria, Sierra Leone, Monaco, Guinea, Luxembourg, Côte d'Ivoire and Donetsk; see styles/flags/LICENSE.txt), made smaller by svgo.
 build/flags.mjs draws each country with a file here as its arms on white, in place of a flag that would come out
-the same as others in two colours. Luxembourg's, Côte d'Ivoire's, Luhansk's, Dagestan's, Republika Srpska's and South Ossetia's are traced
-from images Wendy supplied
+the same as others in two colours. Luxembourg's, Côte d'Ivoire's, Dagestan's, Republika Srpska's and South Ossetia's are traced
+from images Wendy supplied (Luhansk's is Commons' drawing, which she sent too)
 (potrace, a few flat colours each); Donetsk's (dpr), Luhansk's (lpr), Dagestan's (ru-da), Republika Srpska's (ba-srp), South
 Ossetia's (ose) and Sudan's (sd) arms stand in for their flags.
 
 kr.svg: South Korea, flag-icons' drawing (MIT) with its taegeuk redrawn as two halves, one path each, so an
 outline goes round each half; used in place of flag-icons' own.
+
+np.svg and us-oh.svg: Nepal and Ohio, Commons' public-domain drawings, in place of flag-icons' and hata's. They
+aren't rectangles, so build/flags.mjs draws them whole at their own proportions (SHAPED), not squeezed.

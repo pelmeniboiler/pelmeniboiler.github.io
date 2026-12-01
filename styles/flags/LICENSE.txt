@@ -65,8 +65,10 @@ public-domain drawing of the Islamic Emirate's flag).
 
 4. Wikimedia Commons, public domain (each file page marks it so): the Gadsden flag ("Gadsden flag.svg"), the
 Green Mountain Boys' flag ("Flag of the Vermont Republic.svg", released into the public domain by its author,
-Lexicon), An Appeal to Heaven ("An Appeal to Heaven Flag.svg") and the Ink Flag ("Flag of Israel (1948).svg").
-Kept in build/flags-extra (gad, gmb, aph, ink), made smaller by svgo. The Sons of Liberty's rebellious stripes
+Lexicon), An Appeal to Heaven ("An Appeal to Heaven Flag.svg"), the Ink Flag ("Flag of Israel (1948).svg"), and Nepal
+("Flag of Nepal.svg", drawn to its constitution's construction) and Ohio ("Flag of Ohio.svg"), in place of
+flag-icons' and hata's.
+Kept in build/flags-extra (gad, gmb, aph, ink, np, us-oh), made smaller by svgo. The Sons of Liberty's rebellious stripes
 (sol) and Washington's Headquarters flag (gwh) are drawn there for this site.
 
 5. Arms on white, for tricolours that would otherwise come out the same in two colours: national arms and
@@ -98,7 +100,7 @@ place of its flag), "Coat of Arms of the Donetsk People's Republic.svg", SVG ada
 arms uploaded by Юрас (also marked public domain as a state symbol).
 Under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), adapted the same way: Dagestan (in place of
 its flag), traced from a picture of "Coat of arms of Dagestan.svg" by Vichycombo.
-Public domain as state symbols, in place of their flags: Luhansk, traced from a picture of "Coat of arms of Lugansk
-People's Republic.svg" by Leonid 2; South Ossetia, traced from a picture of "Emblem of South Ossetia.svg" by
+Public domain as state symbols, in place of their flags: Luhansk, "Coat of arms of Lugansk People's
+Republic.svg" by Leonid 2; South Ossetia, traced from a picture of "Emblem of South Ossetia.svg" by
 Oc-pecypc; Republika Srpska, traced from a picture of "Seal of the Republika Srpska.svg" (also CC BY-SA 3.0; its
 uploaders are listed in the file's history); Sudan, "Emblem of Sudan.svg" by Thommy (CC0).

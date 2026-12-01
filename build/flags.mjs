@@ -44,8 +44,8 @@ const FROM_HATA = {
 const EXTRA = ['art', 'abk', 'ncy', 'krd', 'nen', 'pmr', 'ich', 'sea', 'azw', 'bfr', 'sml', 'ru-ce', 'md-ga',
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'gmb', 'sol', 'gad', 'aph', 'gwh', 'ink',
-    // In place of flag-icons' own: South Korea, its taegeuk in two clean halves.
-    'kr'];
+    // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings.
+    'kr', 'np', 'us-oh'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa']);
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
@@ -56,7 +56,8 @@ const COLOURS = {
     aw: [[[204, 0, 0], 'light']],                                // Aruba: the star white
     // [colour, 'dark' | 'light' | 'hatch' | null, 'outline'?]: an outlined colour gets a band of the other colour around it.
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
-    'us-oh': [[[200, 16, 46], 'dark']],                          // Ohio: the red stripes dark, so they show
+    'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
+    np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
     cx: [[[28, 138, 66], 'light'], [[255, 198, 57], 'dark']],   // Christmas Island: the bird dark on white, not in hatching
     dz: [[[210, 16, 52], null, 'outline']],                      // Algeria: the crescent across both halves
     pt: [[[255, 255, 0], 'light', 'outline']],                   // Portugal: the sphere white, outlined
@@ -70,7 +71,8 @@ const COLOURS = {
     'us-az': [[[206, 92, 23], 'light']],                         // Arizona: the copper star light
     lu: [[[234, 46, 49], 'light']],                              // Luxembourg's arms: the red lion light, so it shows on the blue
     ci: [[[50, 164, 62], 'dark']],                               // Côte d'Ivoire's arms: the green shield dark, its elephant white
-    dpr: [[[228, 30, 38], 'dark']],                              // Donetsk's arms: the red shield dark, the archangel white
+    dpr: [[[228, 30, 38], 'dark']],
+    lpr: [[[229, 42, 31], 'dark'], [[255, 30, 20], 'dark'], [[181, 25, 23], 'dark'], [[170, 11, 12], 'dark'], [[65, 15, 14], 'dark'], [[60, 16, 16], 'dark'], [[117, 153, 53], 'dark'], [[72, 114, 59], 'dark'], [[96, 134, 56], 'dark']],   // Luhansk's arms: the whole star dark, the oak too                              // Donetsk's arms: the red shield dark, the archangel white
     tib: [[[91, 165, 106], 'dark']],                             // Tibet: the snow lions' green manes (a gradient) dark, as before
 };
 // Square flags stay square (Wendy: "those are cute"): flag-icons' 1:1 drawings of these, and any flag
@@ -79,10 +81,17 @@ const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
-const EVEN = new Set(['us-oh']);
+const EVEN = new Set([]);
+// Flags that aren't rectangles (Wendy: "flags with unusual tails"): never squeezed; drawn whole at their own
+// proportions in the middle of the 4:3 frame, nothing around them, and outlined along their own edge (this
+// path, in the drawing's units) in the text colour, as other flags are along the frame, so they never vanish into the page.
+const SHAPED = {
+    np: 'M-15 37.5736h60L-15 0v80h60L-15 20z',   // Nepal's two pennants (Commons, the constitution's construction)
+    'us-oh': 'M0 16V0l26 3-6 5 6 5z',             // Ohio's swallowtail (Commons)
+};
 // Flags drawn in two colours with outlines instead of hatching (Wendy's idea): what would be hatched is dark,
 // outlined in light, so it's still told apart from the dark beside it.
-const OUTLINE = new Set(['ae', 'art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jm', 'jo', 'ki', 'kw', 'la', 'lk',
+const OUTLINE = new Set(['ae', 'art', 'bd', 'bj', 'cm', 'cz', 'dj', 'eh', 'er', 'gq', 'jo', 'ki', 'kw', 'la', 'lk',
     'mg', 'mm', 'mr', 'ph', 'ps', 're', 'ru-ce', 'sb', 'sea', 'sr', 'st', 'sx', 'tg', 'ug', 'uz', 'vu',
     'us-co', 'us-ia', 'us-mo', 'us-ms', 'us-nc', 'us-tx', 'us-ut', 'us-wy']);
 
@@ -119,6 +128,18 @@ for (const key of EXTRA) {
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
 const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl' };
+// Wendy's calls from the flag tweaker (tools/flagtweak.html, which commits build/flag-tweaks.json): they win
+// over the sets above. how: "two" (two colours), "outline", "hatch" (neither), "flag" (the flag, not its arms);
+// wantArms and note are for Claude (arms to find, things to look at) and change nothing here.
+let TWEAKS = {};
+try { TWEAKS = JSON.parse(await fs.readFile(path.join(ROOT, 'build', 'flag-tweaks.json'), 'utf8')).flags || {}; } catch { /* none yet */ }
+const NO_ARMS = new Set();
+for (const [k, t] of Object.entries(TWEAKS)) {
+    if (t.how === 'two') { TWO_COLOURS.add(k); OUTLINE.delete(k); }
+    else if (t.how === 'outline') { OUTLINE.add(k); TWO_COLOURS.delete(k); }
+    else if (t.how === 'hatch') { TWO_COLOURS.delete(k); OUTLINE.delete(k); }
+    else if (t.how === 'flag') NO_ARMS.add(k);
+}
 const onWhite = (arms) => {
     const open = arms.match(/<svg\b[^>]*>/)[0];
     const num = (a) => { const m = open.match(new RegExp(`\\s${a}="([\\d.]+)(px)?"`)); return m ? +m[1] : null; };
@@ -134,7 +155,7 @@ const onWhite = (arms) => {
 };
 let armsKeys = [];
 try { armsKeys = (await fs.readdir(ARMS_DIR)).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)); } catch { /* none yet */ }
-for (const key of [...armsKeys, ...Object.keys(FOLLOW).filter((k) => armsKeys.includes(FOLLOW[k]))]) {
+for (const key of [...armsKeys, ...Object.keys(FOLLOW).filter((k) => armsKeys.includes(FOLLOW[k]))].filter((k) => !NO_ARMS.has(k))) {
     const svg = onWhite((await fs.readFile(path.join(ARMS_DIR, `${FOLLOW[key] || key}.svg`), 'utf8')).replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, ''));
     const at = jobs.findIndex((j) => j.key === key), job = { key, svg, from: `arms on white (${FOLLOW[key] || key})` };
     if (at >= 0) jobs[at] = job; else jobs.push(job);
@@ -192,7 +213,7 @@ for (const job of jobs) {
     // Smaller first (svgo): to a thousandth of the drawing's height, no finer; ids are made unique below.
     const h = +((job.svg.match(/viewBox="[^"]*?([\d.]+)"/) || [])[1] || 480);
     const svg = optimize(job.svg, { multipass: true, floatPrecision: Math.max(1, Math.ceil(Math.log10(1000 / h))) }).data;
-    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline }) => {
+    out[cc] = await page.evaluate(async ({ cc, svg, two, force: calls, cuts, even, outline, shape }) => {
         const norm = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#010203'; x.fillStyle = c; const v = x.fillStyle; if (v === '#010203' && !/^#010203$/i.test(c)) return null; const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((h) => parseInt(h, 16)) : v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); };
         const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
         const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -208,11 +229,11 @@ for (const job of jobs) {
         const src = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
         const cut = window.cut = window.cut || [];
         const vb = (src.getAttribute('viewBox') || `0 0 ${parseFloat(src.getAttribute('width')) || 640} ${parseFloat(src.getAttribute('height')) || 480}`).trim().split(/[\s,]+/).map(Number);
-        const r = vb[2] / vb[3], square = r <= 1.15;
+        const r = vb[2] / vb[3], square = !shape && r <= 1.15;
         const FW = square ? 480 : 640, FH = 480, T = FW / FH;
         const { across, segs } = await (async () => {
             const across = r > T;   // along x (wider than the frame) or along y (taller)
-            if (even || Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
+            if (even || shape || Math.abs(r / T - 1) < 0.005) return { across, segs: [{ a: 0, b: 1, s: 1 }] };
             const H0 = 240, W0 = Math.round(H0 * r);
             const s1 = src.cloneNode(true); s1.setAttribute('width', W0); s1.setAttribute('height', H0); s1.setAttribute('preserveAspectRatio', 'none');
             const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s1)); await im.decode();
@@ -471,6 +492,8 @@ for (const job of jobs) {
         // at emoji size); the windows kept to shape go on top of them, edge to edge. So no seam shows the page
         // through, and nothing drawn at one scale lies over a detail drawn at another.
         const L = segs.reduce((t, g) => t + (g.b - g.a) * g.s, 0), LONG = across ? FW : FH, EPS = 40;
+        // A shaped flag's place: its own proportions, as large as the frame allows, in the middle.
+        const fw = r > T ? FW : FH * r, fh = r > T ? FW / r : FH, fit = [(FW - fw) / 2, (FH - fh) / 2, fw, fh];
         const wins = [];
         let pos = 0;
         const f5 = (v) => +v.toFixed(5);
@@ -480,12 +503,13 @@ for (const job of jobs) {
             const lo = n && under ? EPS : 0, hi = n < segs.length - 1 && under ? EPS : 0;
             const s0 = (across ? vb[2] : vb[3]) * (g.b - g.a), sc = out / s0;            // drawing units → frame units, along the long side
             const o0 = (across ? vb[0] : vb[1]) + (across ? vb[2] : vb[3]) * g.a;
-            const box = across ? [o0 - lo / sc, vb[1], s0 + (lo + hi) / sc, vb[3]] : [vb[0], o0 - lo / sc, vb[2], s0 + (lo + hi) / sc];
+            let box = across ? [o0 - lo / sc, vb[1], s0 + (lo + hi) / sc, vb[3]] : [vb[0], o0 - lo / sc, vb[2], s0 + (lo + hi) / sc];
             const win = doc.createElementNS(NS, 'svg');
-            const at = across ? [pos - lo, 0, out + lo + hi, FH] : [0, pos - lo, FW, out + lo + hi];
+            let at = across ? [pos - lo, 0, out + lo + hi, FH] : [0, pos - lo, FW, out + lo + hi];
+            if (shape) { box = [...vb]; at = fit; }
             [['x', at[0]], ['y', at[1]], ['width', at[2]], ['height', at[3]]].forEach(([a, v]) => win.setAttribute(a, f5(v)));
             win.setAttribute('viewBox', box.map(f5).join(' ')); win.setAttribute('preserveAspectRatio', 'none');
-            const sx = across ? sc : FW / vb[2], sy = across ? FH / vb[3] : sc;
+            const sx = shape ? fit[2] / vb[2] : across ? sc : FW / vb[2], sy = shape ? fit[3] / vb[3] : across ? FH / vb[3] : sc;
             // The frame's origin, in this window's drawing units: where every pattern starts.
             const ox = box[0] - at[0] / sx, oy = box[1] - at[1] / sy;
             const vars = [];
@@ -507,16 +531,25 @@ for (const job of jobs) {
         wins.sort((a, b) => a[0] - b[0]).forEach(([, w]) => root.append(w));
         root.prepend(defs);
         // An edge in the text colour, so a flag never vanishes into the page: light on light, or dark on dark.
-        const edge = doc.createElementNS(NS, 'rect');
-        [['width', FW], ['height', FH], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 24]].forEach(([a, v]) => edge.setAttribute(a, v));
-        root.append(edge);
+        if (shape) {
+            // Along the flag's own edge instead: the outline in the drawing's units, in a window placed as the flag is.
+            const w = doc.createElementNS(NS, 'svg');
+            [['x', fit[0]], ['y', fit[1]], ['width', fit[2]], ['height', fit[3]], ['viewBox', vb.join(' ')], ['overflow', 'visible']].forEach(([a, v]) => w.setAttribute(a, typeof v === 'number' ? f5(v) : v));
+            const o = doc.createElementNS(NS, 'path');
+            [['d', shape], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', f5(16 * vb[2] / fit[2])], ['stroke-linejoin', 'round']].forEach(([a, v]) => o.setAttribute(a, v));
+            w.append(o); root.append(w);
+        } else {
+            const edge = doc.createElementNS(NS, 'rect');
+            [['width', FW], ['height', FH], ['fill', 'none'], ['stroke', 'var(--text-color)'], ['stroke-width', 24]].forEach(([a, v]) => edge.setAttribute(a, v));
+            root.append(edge);
+        }
         // Decimals the drawing can show at this size (a thousandth of its height), and no more: Commons'
         // seals carry many more.
         // Only in path coordinates (d, points): a transform's small scale factors need every decimal.
         const dec = Math.max(1, Math.ceil(Math.log10(1000 / vb[3])));
         const trim = new RegExp(`(\\.\\d{${dec}})\\d+`, 'g');
         return new XMLSerializer().serializeToString(root).replace(/>\s+</g, '><').replace(/ (d|points)="([^"]*)"/g, (m, a, v) => ` ${a}="${v.replace(trim, '$1')}"`);
-    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL });
+    }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
 await browser.close();
@@ -539,6 +572,12 @@ await fs.mkdir(DIR, { recursive: true });
 for (const f of await fs.readdir(DIR)) if (/\.svg$|^flags(-us)?\.json$|^index\.json$/.test(f)) await fs.rm(path.join(DIR, f));
 for (const [k, v] of Object.entries(out)) await fs.writeFile(path.join(DIR, `${k}.svg`), v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(<svg[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"([^>]*?xmlns="http:\/\/www\.w3\.org\/2000\/svg")/, '$1$2'));
 await fs.writeFile(path.join(DIR, 'index.json'), JSON.stringify(Object.keys(out).sort()));
+// For the flag tweaker: how each flag is drawn now, and the calls it was drawn with.
+const how = (k) => { const j = jobs.find((x) => x.key === k); return j.from.startsWith('arms') ? 'arms' : SHAPED[k] ? 'shaped' : OUTLINE.has(k) ? 'outline' : /<pattern/.test(out[k]) ? 'hatch' : TWO_COLOURS.has(k) ? 'two' : 'plain'; };
+let modes = {}; if (ONLY) try { modes = JSON.parse(await fs.readFile(path.join(DIR, 'modes.json'), 'utf8')); } catch { /* a first trial */ }
+for (const k of Object.keys(out)) modes[k] = how(k);
+await fs.writeFile(path.join(DIR, 'modes.json'), JSON.stringify(Object.fromEntries(Object.entries(modes).sort())));
+await fs.writeFile(path.join(DIR, 'tweaks.json'), JSON.stringify({ flags: TWEAKS }));
 const sizes = Object.values(out).map((v) => v.length).sort((a, b) => a - b);
 console.log(`${sizes.length} flags → styles/flags/<key>.svg: median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, largest ${(sizes.at(-1) / 1024).toFixed(0)} KB, all ${(sizes.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB`);
 const by = {}; for (const j of jobs) by[j.from.split(' ')[0]] = (by[j.from.split(' ')[0]] || 0) + 1; console.log(by);
