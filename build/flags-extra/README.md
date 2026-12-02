@@ -43,3 +43,6 @@ Name, drawn as marks, not letters).
 
 ir-cyrus.svg and tz-zanzibar.svg: Commons' public-domain drawings (Sodacan; SuperManu), Cyrus the Great's standard and
 Zanzibar's flag of December 1963 to January 1964.
+
+it-venice.svg: La Serenissima, the Most Serene Republic of Venice, Commons' public-domain drawing (F l a n k e r), made
+smaller by svgo; its six tails kept (SHAPED).

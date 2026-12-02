@@ -2144,7 +2144,7 @@ try {
         const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
         const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags;
         await c.close();
-        ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
+        ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,it-venice,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
     }
 
