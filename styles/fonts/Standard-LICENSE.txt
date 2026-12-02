@@ -4,9 +4,9 @@ Version 1.0 (2026), https://pelmeniboiler.github.io
 
 Copyright 2026 Wendy (pelmeniboiler.github.io). Made by Claude, with Wendy.
 
-LICENCE
+LICENSE
 
-This font is licensed under the Creative Commons Attribution-ShareAlike 4.0 International Licence (CC BY-SA 4.0).
+This font is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
 Legal code: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
 You are free to:
@@ -15,22 +15,21 @@ You are free to:
 
 Under the following terms:
   Attribution: you must give appropriate credit (this notice, with the credits below), provide a link to the
-    licence, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that
+    license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that
     suggests the licensor or the authors below endorse you or your use.
   ShareAlike: if you remix, transform or build upon the font, you must distribute your contributions under the
-    same licence as the original.
+    same license as the original.
   No additional restrictions: you may not apply legal terms or technological measures that legally restrict
-    others from doing anything the licence permits.
+    others from doing anything the license permits.
 
-You do not have to comply with the licence for elements of the font in the public domain or where your use is
-permitted by an applicable exception or limitation. No warranties are given. The licence may not give you all of
+You do not have to comply with the license for elements of the font in the public domain or where your use is
+permitted by an applicable exception or limitation. No warranties are given. The license may not give you all of
 the permissions necessary for your intended use; for example, other rights such as publicity, privacy or moral
 rights may limit how you use the material.
 
 CREDITS
 
-The glyphs are the flags of the drawings below, changed: redrawn in one colour, made 4:3, and the Name hyphenated
-wherever a flag writes it. Each drawing keeps its own licence; all of them allow this font and its licence.
+Adapted from:
 
 flag-icons, by Panayiotis Lipiridis (MIT; the notice is at the end): most national flags.
 
