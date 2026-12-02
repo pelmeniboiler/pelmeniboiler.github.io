@@ -75,6 +75,11 @@
         #doc table { border-collapse: collapse; margin: 12px 0; } #doc td, #doc th { border: 1px solid var(--text-color); padding: 4px 8px; min-width: 3em; }
         #doc ul { list-style: disc; padding-left: 2em; } #doc ol { list-style: decimal; padding-left: 2em; }
         #doc hr { border: none; height: 1px; background: var(--text-color); }
+        /* Details: always open here; the summary is written, not clicked. */
+        #doc details { border: 2px solid var(--text-color); margin: 12px 0; padding: 0 10px; }
+        #doc summary { display: block; list-style: none; font-weight: bold; padding: 6px 0; border-bottom: 1px dashed var(--text-color); margin-bottom: 8px; cursor: var(--cur-text, text); }
+        #doc summary::-webkit-details-marker { display: none; }
+        #doc summary::before { content: '▾ '; }
         /* A note for Claude: kept in the file as an HTML comment, never shown or translated. */
         #doc p[data-note] { border: 2px dashed var(--text-color); padding: 4px 8px; font-family: monospace; font-size: 14px; }
         #doc p[data-note]::before { content: '🤖 '; }
@@ -123,6 +128,8 @@
         .posts button { display: flex; justify-content: space-between; gap: 16px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--text-color); background: none; color: inherit; font: inherit; padding: 6px 4px; cursor: var(--cur-pointer, pointer); }
         .posts button:hover, .posts button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
         .posts time { white-space: nowrap; }
+        .posts-h { margin: 10px 0 4px; } .posts-h:first-child { margin-top: 0; }
+        .posts .hint { padding: 6px 4px; }
         /* The sketch pad */
         .sk-tools { display: flex; flex-wrap: wrap; gap: 3px; }
         .sk-tools .sep { align-self: stretch; }
@@ -247,10 +254,10 @@
     </div>
 </div>
 
-<!-- A published post, to edit -->
+<!-- A post to edit: one in progress (an open pull request from Sofrut II), or a published one -->
 <div class="dlg" id="dlg-open" hidden role="dialog" aria-modal="true" aria-labelledby="open-title">
     <div class="title-bar"><span class="title" id="open-title">📂 open</span><button class="close-btn" type="button" data-close>&times;</button></div>
-    <div class="body"><div class="posts" id="open-list"></div></div>
+    <div class="body"><h4 class="posts-h">in progress</h4><div class="posts" id="open-drafts"></div><h4 class="posts-h">published</h4><div class="posts" id="open-list"></div></div>
 </div>
 
 <!-- The sketch pad: draw a figure as you want it; a note for Claude says what to make of it -->
@@ -436,15 +443,15 @@
 
     // ---------- the editor ----------
     // Allowed markup. Everything else is unwrapped; attributes other than these are dropped.
-    const BLOCKS = new Set(['P', 'H2', 'H3', 'H4', 'ASIDE', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'HR', 'TABLE', 'FIGURE', 'IMG', 'IFRAME']);
+    const BLOCKS = new Set(['P', 'H2', 'H3', 'H4', 'ASIDE', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'HR', 'TABLE', 'FIGURE', 'IMG', 'IFRAME', 'DETAILS']);
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
-    const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN']);
+    const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: KEYED, UL: KEYED, OL: KEYED, TABLE: KEYED, FIGCAPTION: KEYED, H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: KEYED, UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: KEYED, H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
-            if (p.querySelector('ul, ol, table, figure, hr, pre, aside, blockquote, h2, h3, h4, iframe')) p.replaceWith(...p.childNodes);
+            if (p.querySelector('ul, ol, table, figure, hr, pre, aside, blockquote, h2, h3, h4, iframe, details')) p.replaceWith(...p.childNodes);
         }
     }
     const unwrap = (el) => el.replaceWith(...el.childNodes);
@@ -499,21 +506,39 @@
         lift(root);
         // A block inside a text block or inside formatting (pasted or typed source) is unwrapped,
         // with a line break where it ended. Lists inside list items are fine.
-        const NEST = 'p,h2,h3,h4,pre,aside,blockquote,ul,ol,table,figure,hr,iframe';
+        const NEST = 'p,h2,h3,h4,pre,aside,blockquote,ul,ol,table,figure,hr,iframe,details';
         for (const el of [...root.querySelectorAll(NEST)].reverse()) {
             if (!root.contains(el) || el.parentNode === root || inRaw(el, root)) continue;
             const up = el.parentElement;
+            if (up.tagName === 'DETAILS' && up.parentNode === root && /^(P|UL|OL|BLOCKQUOTE|PRE|TABLE)$/.test(el.tagName)) continue; // what opens under a summary
             if ((el.tagName === 'UL' || el.tagName === 'OL') && up.closest('li')) continue;
             if (up.closest('td, th') && !/^(TABLE|FIGURE|IFRAME)$/.test(el.tagName)) { if (el.tagName === 'P') { if (el.nextSibling) el.after(document.createElement('br')); unwrap(el); } continue; }
             if (el.tagName === 'HR' || el.tagName === 'IFRAME' || el.tagName === 'TABLE' || el.tagName === 'FIGURE') { if (up.closest('p,h2,h3,h4,aside,blockquote,li,td,th,b,i,s,u,em,strong,code,kbd,sub,sup,ins,del,abbr,time,a,span')) el.remove(); continue; }
             if (el.nextSibling) el.after(document.createElement('br'));
             unwrap(el);
         }
+        root.querySelectorAll('summary').forEach((sm) => { if (!inRaw(sm, root) && !(sm.parentNode.tagName === 'DETAILS' && sm.parentNode.parentNode === root)) unwrap(sm); });
+        for (const d of [...root.children].filter((c) => c.tagName === 'DETAILS')) folded(d, final);
         for (const n of [...root.childNodes]) {
             if (n.nodeType === 3 && n.data.replace(ZW, '').trim()) { const p = document.createElement('p'); n.replaceWith(p); p.append(n); }
             else if (n.nodeType === 1 && !BLOCKS.has(n.tagName) && !isRaw(n)) { const p = document.createElement('p'); n.replaceWith(p); p.append(n); }
         }
         return root;
+    }
+    // Details: a summary first, then the blocks that open under it. In the editor it stays open (its summary is typed in, not clicked).
+    function folded(d, final) {
+        const sums = [...d.children].filter((c) => c.tagName === 'SUMMARY');
+        let sum = sums.shift();
+        sums.forEach((x) => { const p = document.createElement('p'); p.append(...x.childNodes); x.replaceWith(p); });
+        if (!sum) { sum = document.createElement('summary'); sum.innerHTML = '<br>'; }
+        d.prepend(sum);
+        let run = null;   // loose text and inline tags go in a paragraph
+        for (const n of [...d.childNodes].slice(1)) {
+            const loose = n.nodeType === 3 ? !!n.data.replace(new RegExp(ZW, 'g'), '').trim() || !!run : n.nodeType === 1 && !/^(P|UL|OL|BLOCKQUOTE|PRE|TABLE)$/.test(n.tagName);
+            if (loose && !(n.nodeType === 1 && n.tagName === 'BR' && !run)) { if (!run) { run = document.createElement('p'); n.before(run); } run.append(n); } else { if (n.nodeType === 3 || (n.nodeType === 1 && n.tagName === 'BR')) n.remove(); run = null; }
+        }
+        if (final) { [...d.children].slice(1).forEach((c) => { if (c.tagName === 'P' && !c.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !c.querySelector('img')) c.remove(); }); d.removeAttribute('open'); }
+        else { if (d.children.length === 1) d.insertAdjacentHTML('beforeend', '<p><br></p>'); d.setAttribute('open', ''); }
     }
     // The caret's last place in the document, so dialogs can take focus without losing it.
     let lastRange = null;
@@ -532,7 +557,7 @@
         restore();
         let blocks = selectedBlocks();
         if (!blocks.length) { const b = document.createElement('p'); b.innerHTML = '<br>'; doc.append(b); blocks = [b]; }
-        blocks = blocks.filter((b) => !['UL', 'OL', 'TABLE', 'FIGURE', 'HR', 'IMG', 'IFRAME'].includes(b.tagName) && !isRaw(b));
+        blocks = blocks.filter((b) => !['UL', 'OL', 'TABLE', 'FIGURE', 'HR', 'IMG', 'IFRAME', 'DETAILS'].includes(b.tagName) && !isRaw(b));
         if (!blocks.length) return;
         // The same block again turns it back into a paragraph (all of them, if all already are).
         const same = blocks.every((b) => (note ? b.hasAttribute('data-note') : b.tagName === tag.toUpperCase() && !b.hasAttribute('data-note')));
@@ -615,12 +640,33 @@
         return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : /^https:\/\//.test(url) ? url : '';
     }
 
+    // Details: the blocks selected fold under a summary (typed first). Again, inside one: back to paragraphs.
+    function details() {
+        restore();
+        const b = topBlock();
+        if (b && b.tagName === 'DETAILS') {
+            const sum = b.firstElementChild, p = document.createElement('p');
+            p.append(...sum.childNodes); if (!p.textContent.trim()) p.innerHTML = '<br>';
+            sum.remove(); b.replaceWith(p, ...b.childNodes); placeCaret(p); return;
+        }
+        const d = document.createElement('details'), sum = document.createElement('summary');
+        d.setAttribute('open', ''); sum.innerHTML = '<br>'; d.append(sum);
+        const blocks = selectedBlocks().filter((x) => !isRaw(x) && /^(P|H2|H3|H4|ASIDE|BLOCKQUOTE|PRE|UL|OL|TABLE)$/.test(x.tagName) && !x.hasAttribute('data-note'));
+        if (!blocks.length) { if (b) b.after(d); else doc.append(d); d.insertAdjacentHTML('beforeend', '<p><br></p>'); }
+        else {
+            blocks[0].before(d);
+            for (const x of blocks) { if (/^(H[234]|ASIDE)$/.test(x.tagName)) { const p = document.createElement('p'); p.append(...x.childNodes); x.replaceWith(p); d.append(p); } else d.append(x); }
+        }
+        if (!d.nextElementSibling) d.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
+        placeCaret(sum);
+    }
     // The tag bar. Each button names its tag in a tooltip.
     const TAGS = [
         ['📃', 'Paragraph', () => setBlock('p'), 'mod+alt+0'], ['🔠', 'Heading', () => setBlock('h2'), 'mod+alt+2'], ['🔤', 'Subheading', () => setBlock('h3'), 'mod+alt+3'], ['🔡', 'Minor heading', () => setBlock('h4'), 'mod+alt+4'],
         ['💭', 'Aside', () => setBlock('aside'), 'mod+alt+A'], ['💬', 'Quote', () => setBlock('blockquote'), 'mod+alt+Q'], ['🖥️', 'Code block', () => setBlock('pre'), 'mod+alt+C'],
         ['📋', 'Bulleted list', () => listCmd('insertUnorderedList'), 'mod+shift+8'], ['🔢', 'Numbered list', () => listCmd('insertOrderedList'), 'mod+shift+7'],
         ['〰️', 'Divider', () => insertBlock('<hr><p><br></p>'), 'mod+alt+H'], ['📊', 'Table', () => insertBlock('<table><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')],
+        ['🔽', 'Details (folded under a summary)', details, 'mod+alt+O'],
         null,
         ['🅱️', 'Bold', () => toggleInline('b'), 'mod+B'], ['🪶', 'Italic', () => toggleInline('i'), 'mod+I'], ['❌', 'Strikethrough', () => toggleInline('s'), 'mod+shift+X'],
         ['➕', 'Inserted (edit)', () => toggleInline('ins')], ['🗑️', 'Deleted (edit)', () => toggleInline('del')],
@@ -636,7 +682,7 @@
     // A shortcut's key, matched on the key's code so Alt/Option combinations work on a Mac too.
     const codeOf = (k) => ({ ',': 'Comma', '.': 'Period', '/': 'Slash', '\\': 'Backslash' })[k] || (/^\d$/.test(k) ? `Digit${k}` : `Key${k.toUpperCase()}`);
     const matchKeys = (e, keys) => { const parts = keys.split('+'), k = parts.pop(); return (MAC ? e.metaKey : e.ctrlKey) && !(MAC ? e.ctrlKey : e.metaKey) && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt') && e.code === codeOf(k); };
-    const TAG_OF = { Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
+    const TAG_OF = { Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
     $('tb').innerHTML = TAGS.map((t, i) => (t ? `<button type="button" data-i="${i}" data-name="${esc(t[1].replace(/ \(.*$/, ''))}" title="${esc(t[1])}${t[3] ? ` · ${esc(keyLabel(t[3]))}` : ''}" aria-label="${esc(t[1])}"${t[3] ? ` aria-keyshortcuts="${esc(t[3].replace('mod', MAC ? 'Meta' : 'Control').replace('alt', 'Alt').replace('shift', 'Shift'))}"` : ''}${TAG_OF[t[1]] ? ` data-tag="${TAG_OF[t[1]]}"` : ''}>${t[0]}</button>` : '<span class="sep"></span>')).join('');
     $('tb').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the selection
     async function runTag(i) { snap(); await TAGS[i][2](); clean(doc); changed(); markTags(); }
@@ -880,6 +926,15 @@
     doc.addEventListener('keydown', (e) => {
         const i = TAGS.findIndex((t) => t && t[3] && matchKeys(e, t[3]));
         if (i >= 0) { e.preventDefault(); runTag(i); return; }
+        if (e.key === 'Enter' && !e.shiftKey) {
+            const a = getSelection().anchorNode, el = a && (a.nodeType === 1 ? a : a.parentElement);
+            const sum = el && el.closest('summary'), d = el && el.closest('details');
+            if (sum && doc.contains(sum)) { e.preventDefault(); snap(); let first = sum.nextElementSibling; if (!first) { first = document.createElement('p'); first.innerHTML = '<br>'; sum.after(first); } placeCaret(first); first.scrollIntoView({ block: 'nearest' }); return; }
+            const p = el && el.closest('p');
+            if (d && doc.contains(d) && p && p.parentNode === d && p === d.lastElementChild && d.children.length > 2 && !p.textContent.replace(new RegExp(ZW, 'g'), '').trim()) {
+                e.preventDefault(); snap(); d.after(p); placeCaret(p); changed(); return;
+            }
+        }
         if (e.key !== 'Tab') return;
         const a = getSelection().anchorNode, cell = a && (a.nodeType === 1 ? a : a.parentElement).closest('td, th');
         if (!cell || !doc.contains(cell)) return;
@@ -890,6 +945,8 @@
         if (next) placeCaret(next);
     });
     doc.addEventListener('paste', () => { snap(); setTimeout(() => { clean(doc); changed(); }); });
+    doc.addEventListener('toggle', (e) => { if (e.target.tagName === 'DETAILS' && !e.target.open) e.target.open = true; }, true);
+    doc.addEventListener('click', (e) => { if (e.target.closest('summary')) e.preventDefault(); });
     // Anywhere on the page: undo/redo (ours, see below), save, source.
     document.addEventListener('keydown', (e) => {
         if (e.target.closest && e.target.closest('.dlg input, .dlg textarea')) return;
@@ -1104,7 +1161,7 @@
             const tag = el.tagName, key = el.getAttribute('data-key') || '', tg = tag.toLowerCase();
             if (tag === 'H1' && el.id === 'title' && !h1) { h1 = was; continue; }
             if (key === `${prefix}_desc` && tag === 'P' && empty(el) && !hadDesc) { hadDesc = true; owned.add(key); orig[`p|${key}`] = was; continue; }
-            if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE)$/.test(tag) && only(el, ['data-key'])) {
+            if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE|DETAILS)$/.test(tag) && only(el, ['data-key'])) {
                 owned.add(key); orig[`${tg}|${key}`] = was; out.push(`<${tg} data-key="${esc(key)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
             if (key in en && key && !owned.has(key) && empty(el) && /^H[234]$/.test(tag) && only(el, ['data-key', 'id']) && el.id) {
@@ -1141,10 +1198,11 @@
         showName(); changed();
     }
     // A file from the repository, as committed (the token, if there is one, for a private repository).
-    async function repoFile(path, optional) {
-        const c = ghCfg(), repo = /^[\w.-]+\/[\w.-]+$/.test(c.repo || '') ? c.repo : 'pelmeniboiler/pelmeniboiler.github.io';
-        const r = await fetch(`https://api.github.com/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(c.base || 'main')}`,
-            { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28', ...(c.token ? { Authorization: `Bearer ${c.token}` } : {}) } });
+    const repoName = () => { const c = ghCfg(); return /^[\w.-]+\/[\w.-]+$/.test(c.repo || '') ? c.repo : 'pelmeniboiler/pelmeniboiler.github.io'; };
+    const ghRead = (url, accept = 'application/vnd.github+json') => { const c = ghCfg(); return fetch(url, { cache: 'no-store', headers: { Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...(c.token ? { Authorization: `Bearer ${c.token}` } : {}) } }); };
+    async function repoFile(path, optional, ref) {
+        const c = ghCfg();
+        const r = await ghRead(`https://api.github.com/repos/${repoName()}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref || c.base || 'main')}`, 'application/vnd.github.raw+json');
         if (r.status === 404 && optional) return null;
         if (!r.ok) { const e = new Error(`${path}: HTTP ${r.status}`); e.status = r.status; throw e; }
         return r.text();
@@ -1159,17 +1217,51 @@
             loadPost(file.replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'));
             st.textContent = '';
             doc.focus(); placeCaret(doc.firstElementChild || doc);
-        } catch (e) {
-            st.textContent = e.status === 403 || e.status === 429 ? '✗ GitHub is limiting requests: add a token (File → GitHub settings)'
-                : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ couldn’t open it: ${e.message}`;
-        }
+        } catch (e) { st.textContent = openError(e); }
+    }
+    const openError = (e) => (e.status === 403 || e.status === 429 ? '✗ GitHub is limiting requests: add a token (File → GitHub settings)'
+        : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ couldn’t open it: ${e.message}`);
+    // A post in progress: published from here to a branch of its own (sofrut/<slug>), its pull request still open.
+    // It opens from that branch, and publishing again adds to the same branch and pull request.
+    let drafts = [];
+    async function loadDrafts() {
+        const box = $('open-drafts'); box.innerHTML = '<div class="hint">looking…</div>';
+        try {
+            const r = await ghRead(`https://api.github.com/repos/${repoName()}/pulls?state=open&per_page=100`);
+            if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
+            drafts = (await r.json()).filter((pr) => pr.head && /^sofrut\//.test(pr.head.ref) && pr.head.repo && pr.head.repo.full_name === repoName());
+            box.innerHTML = drafts.map((pr, i) => `<button type="button" data-i="${i}"><span>${esc(pr.title.replace(/^(Post|Edit): /, ''))} <small>#${pr.number}</small></span><time>${esc(fmtDate(isoDay(new Date(pr.updated_at))))}</time></button>`).join('')
+                || '<div class="hint">none</div>';
+        } catch (e) { box.innerHTML = `<div class="hint">${esc(openError(e))}</div>`; }
+    }
+    async function openDraft(pr) {
+        const name = pr.title.replace(/^(Post|Edit): /, '');
+        if (hasContent() && !await pelmeniDialog.confirm(`Open “${name}”? This draft will be replaced.`)) return;
+        closeDlg($('dlg-open'));
+        const st = $('pub-status'); st.textContent = 'opening…';
+        try {
+            const r = await ghRead(`https://api.github.com/repos/${repoName()}/pulls/${pr.number}/files?per_page=100`);
+            if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
+            const f = (await r.json()).find((x) => /^blog\/[^/]+\.html$/.test(x.filename) && x.status !== 'removed');
+            if (!f) throw new Error('its pull request changes no post');
+            const ref = pr.head.ref, html = await repoFile(f.filename, false, ref);
+            const prefix = (new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="translation-source"]') || {}).content;
+            if (!prefix) throw new Error('the page names no translation-source');
+            const [json, notes] = await Promise.all([repoFile(`localization/${prefix}.json`, false, ref), repoFile(`localization/notes/${prefix}.json`, true, ref)]);
+            loadPost(f.filename.slice(5).replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'));
+            Object.assign(opened, { branch: ref, draft: !posts.some((p) => p.slug === opened.slug), pr: pr.number }); save();
+            st.textContent = `in progress: #${pr.number}`;
+            doc.focus(); placeCaret(doc.firstElementChild || doc);
+        } catch (e) { st.textContent = openError(e); }
     }
     function openList() {
         $('open-list').innerHTML = posts.filter((p) => p.translationSource && p.slug)
             .map((p, i) => `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)}</span><time>${p.date ? esc(fmtDate(isoDay(new Date(p.date)))) : ''}</time></button>`).join('');
         openDlg('dlg-open');
+        loadDrafts();
     }
     $('open-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(posts.filter((p) => p.translationSource && p.slug)[+b.dataset.i]); });
+    $('open-drafts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openDraft(drafts[+b.dataset.i]); });
 
     // ---------- the two files ----------
     function generate() {
@@ -1187,7 +1279,7 @@
             return blockHtml(el);
         };
         const mkId = (s) => { const b = slugify(s) || 'sec'; let id = b, i = 2; while (used.has(id)) id = `${b}-${i++}`; used.add(id); return id; };
-        const n = { p: 0, aside: 0, quote: 0, list: 0, table: 0, cap: 0, alt: 0 };
+        const n = { p: 0, aside: 0, quote: 0, list: 0, table: 0, details: 0, cap: 0, alt: 0 };
         const taken = new Set([...doc.querySelectorAll('[data-key], [data-alt-key]')].flatMap((e) => [e.getAttribute('data-key'), e.getAttribute('data-alt-key')]).filter(Boolean));
         // A new block never takes a key the post has had: its translations would come with it.
         if (opened) Object.values(opened.json).forEach((t) => Object.keys(t || {}).forEach((k) => taken.add(k)));
@@ -1235,6 +1327,7 @@
                 case 'BLOCKQUOTE': if (text) keyed('blockquote', () => `${prefix}_quote${++n.quote}`); break;
                 case 'UL': case 'OL': if (text) keyed(el.tagName.toLowerCase(), () => `${prefix}_list${++n.list}`); break;
                 case 'TABLE': if (text) keyed('table', () => `${prefix}_table${++n.table}`); break;
+                case 'DETAILS': if (text) keyed('details', () => `${prefix}_details${++n.details}`); break;
                 case 'PRE': body.push(`${I}<pre><code>${esc(el.textContent)}</code></pre>`); break; // code is not translated
                 case 'HR': body.push(`${I}<hr>`); break;
                 case 'IMG': { const [sg, m] = imgOut(el); body.push(line(`img|${sg}`, m)); break; }
@@ -1371,7 +1464,7 @@ ${articleBody}
         };
         try {
             const f = generate(), [o, n] = (c.repo || '').split('/'), R = `/repos/${o}/${n}`, base = c.base || 'main';
-            const branch = c.mode === 'direct' ? base : `sofrut/${f.slug}`;
+            const branch = c.mode === 'direct' ? base : (opened && opened.branch) || `sofrut/${f.slug}`;
             let parent = (await gh(`${R}/git/ref/heads/${base}`)).object.sha;
             if (branch !== base) {
                 try { parent = (await gh(`${R}/git/ref/heads/${branch}`)).object.sha; }
@@ -1388,7 +1481,7 @@ ${articleBody}
                 { path: `localization/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.json },
                 ...(f.notesJson ? [{ path: `localization/notes/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.notesJson }]
                     : f.hadNotes ? [{ path: `localization/notes/${f.prefix}.json`, mode: '100644', type: 'blob', sha: null }] : [])] }) });
-            const verb = opened ? 'Edit' : 'Post';
+            const verb = opened && !opened.draft ? 'Edit' : 'Post';
             const commit = await gh(`${R}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `${verb}: ${f.title}`, tree: tree.sha, parents: [parent] }) });
             await gh(`${R}/git/refs/heads/${branch}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha }) });
             let url = commit.html_url || `https://github.com/${o}/${n}/commit/${commit.sha}`;

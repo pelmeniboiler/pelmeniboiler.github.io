@@ -26,6 +26,35 @@
     /* Add padding back to the aside's content */
 }
 
+/* Details (Sofrut II's 🔽): a summary that opens. The theme's own marker, not the browser's. */
+#gallery-window .content details {
+    border: 2px solid var(--border-color);
+    margin: 1em 0;
+    padding: 0 0.75em;
+}
+#gallery-window .content details > summary {
+    display: block;
+    list-style: none;
+    font-weight: bold;
+    padding: 0.4em 0;
+    cursor: var(--cur-pointer, pointer);
+}
+#gallery-window .content details > summary::-webkit-details-marker { display: none; }
+#gallery-window .content details > summary::before { content: '▸ '; }
+#gallery-window .content details[open] > summary::before { content: '▾ '; }
+#gallery-window .content details[open] > summary { border-bottom: 1px solid var(--border-color); margin-bottom: 0.5em; }
+#gallery-window .content details > summary:hover,
+#gallery-window .content details > summary:focus-visible {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+    outline: none;
+}
+:root.funky-mode #gallery-window .content details > summary:hover,
+:root.funky-mode #gallery-window .content details > summary:focus-visible {
+    background-color: var(--theme-accent-color);
+    color: var(--theme-bg-color);
+}
+
 .article-image {
     /* width: auto, not the width="" the build stamps on every photo: that
        attribute is there to reserve space, and as a fixed width it stretched
