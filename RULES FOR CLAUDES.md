@@ -32,7 +32,7 @@ what gets deployed. A push to `main` builds, checks links and deploys.
 
 ## House rules
 
-- Colour: only the theme's text and background colours. No greys (except disabled), no shadows, no opacity. The gimmick themes are the exception.
+- Colour: only the theme's text and background colours. No greys, no shadows, no opacity. The gimmick themes are the exception.
 - E-ink mode: no motion, no colour, ever.
 - No explanatory copy. If a design needs a caption, fix the design.
 - Graflect text must stay valid: `npm run lint:gt`.
