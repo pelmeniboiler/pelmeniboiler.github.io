@@ -55,6 +55,44 @@
     color: var(--theme-bg-color);
 }
 
+/* A font stack, first tried at the top: floated into the top left of its paragraph, full width on a phone. */
+#gallery-window .content .font-stack {
+    float: left;
+    width: 15em;
+    margin: 0.3em 1.5em 0.8em 0;
+}
+#gallery-window .content .font-stack ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+#gallery-window .content .font-stack li {
+    border: 2px solid var(--border-color);
+    margin-top: -2px;
+    padding: 0.2em 0.6em;
+}
+#gallery-window .content .font-stack li.group {
+    border: 0;
+    margin-top: 0;
+    padding: 0.6em 0 0.3em;
+    font-weight: bold;
+}
+#gallery-window .content .font-stack li.group:first-child { padding-top: 0; }
+#gallery-window .content .font-stack li.os { border-style: dashed; }
+#gallery-window .content .flag-row {
+    text-indent: 0;
+    text-align: center;
+    font-size: 1.6em;
+    line-height: 1.5;
+}
+@media (max-width: 768px) {
+    #gallery-window .content .font-stack {
+        float: none;
+        width: auto;
+        margin: 1em 0;
+    }
+}
+
 .article-image {
     /* width: auto, not the width="" the build stamps on every photo: that
        attribute is there to reserve space, and as a fixed width it stretched
