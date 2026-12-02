@@ -47,7 +47,8 @@ const rows = fonts.map(([name, list]) => {
     });
     return `${I}        <tr><th><i>${name}</i></th>${cells.join('')}</tr>`;
 });
-// Your device on top (Wendy's call): every character passes it on its way down.
-rows.unshift(`${I}        <tr class="device"><th data-key="${P}_stack_os"></th>${CHARS.map(() => '<td class="fall"></td>').join('')}</tr>`);
+// Then the reader's: their browser's fonts, then their device's (the OS's). Only what none of ours has falls to them.
+const theirs = (key) => `${I}        <tr class="device"><th data-key="${P}_${key}"></th>${CHARS.map((_, i) => (won[i] ? '<td></td>' : '<td class="fall"></td>')).join('')}</tr>`;
+rows.push(theirs('stack_browser'), theirs('stack_os'));
 rows.push(`${I}        <tr class="page"><th data-key="${P}_stack_page"></th>${CHARS.map((ch) => `<td>${ch}</td>`).join('')}</tr>`);
 console.log(`${I}<figure class="font-sandwich">\n${I}    <table>\n${rows.join('\n')}\n${I}    </table>\n${I}</figure>`);
