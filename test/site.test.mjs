@@ -2074,7 +2074,7 @@ try {
         const { emojifyDocument } = await import(new URL('../build/emoji.mjs', import.meta.url));
         const map = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/emoji/map.json'), 'utf8'));
         const tag = (k) => '\u{1F3F4}' + [...k.replace('-', '')].map((c) => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join('') + '\u{E007F}';
-        const dom = new JSDOM('<!doctype html><p>🇺🇸 ' + tag('cz-prague') + ' 🇿🇿</p>');
+        const dom = new JSDOM('<!doctype html><p>🇺🇸 ' + tag('cz-prague') + ' 🇿🇿 ' + tag('us-id') + '</p>');
         emojifyDocument(dom.window.document, map);
         const baked = [...dom.window.document.querySelectorAll('.emoji-flag[data-baked]')].map((e) => e.dataset.baked);
         const kept = dom.window.document.querySelector('p').textContent;
@@ -2083,24 +2083,31 @@ try {
         await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
         await p.evaluate((html) => { document.body.innerHTML = `<p id="baked" style="font-size:96px;margin:0;color:#000;background:#fff">${html}</p>`; }, dom.window.document.querySelector('p').innerHTML);
         await p.waitForTimeout(800);
+        // Idaho's seal, baked as its lightest copy, swaps to its full drawing when drawn 300 pixels high.
+        const idahoBaked = dom.window.document.querySelector('[data-baked="us-id"] use').getAttribute('href');
+        await p.addScriptTag({ url: '/scripts/flags.js' });
+        const idahoFit = await p.evaluate(async () => { document.getElementById('baked').style.fontSize = '300px'; await window.pbFlags.fit(document.querySelector('#baked [data-baked="us-id"]')); const h = document.querySelector('#baked [data-baked="us-id"] use').getAttribute('href'); document.getElementById('baked').style.fontSize = '96px'; return h; });
         const box = await p.$eval('#baked .emoji-flag[data-baked="us"] > svg', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
         const { default: sharp } = await import('sharp');
         const { data, info } = await sharp(await p.screenshot({ clip: box })).raw().toBuffer({ resolveWithObject: true });
         let darkPx = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] < 100) darkPx++;
         const darkShare = +(darkPx / (info.width * info.height)).toFixed(2);
         const widths = await p.evaluate(async (seqs) => {
-            const f = new FontFace('PBFlags', 'url(/styles/fonts/PelmeniboilerFlags.woff2)'); await f.load(); document.fonts.add(f);
+            const f = new FontFace('PBFlags', 'url(/styles/fonts/Standard.woff2)'); await f.load(); document.fonts.add(f);
             return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
         }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
         await c.close();
-        // Every flag together, as served (gzipped), stays under a megabyte (Wendy's budget).
+        // The lightest copy of every flag together, as served (gzipped), stays under a megabyte (Wendy's budget); the
+        // full drawings are there for screens that show them.
         const { gzipSync } = await import('node:zlib');
-        let flagBytes = 0; for (const f of (await fs.readdir(path.join(ROOT, 'styles/flags'))).filter((f) => f.endsWith('.svg'))) flagBytes += gzipSync(await fs.readFile(path.join(ROOT, 'styles/flags', f)), { level: 9 }).length;
+        const tiers = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/tiers.json'), 'utf8'));
+        let flagBytes = 0; for (const k of JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/index.json'), 'utf8')))
+            flagBytes += gzipSync(await fs.readFile(path.join(ROOT, 'styles/flags', tiers[k] ? `${tiers[k][0]}/${k}.svg` : `${k}.svg`)), { level: 9 }).length;
         // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
         const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
         const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
-        ok(flagBytes < 1e6 && !viewerBaked && baked.join() === 'us,cz-prague' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
-            `Flags baked into pages draw from their files with no script; all flags under 1 MB gzipped; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, darkShare, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
+        ok(flagBytes < 1e6 && idahoBaked.includes(`/${tiers['us-id'][0]}/us-id.svg`) && idahoFit.startsWith('/styles/flags/us-id.svg') && !viewerBaked && baked.join() === 'us,cz-prague,us-id' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
+            `Flags baked into pages draw from their lightest copies with no script; those copies under 1 MB gzipped all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, idahoBaked, idahoFit, darkShare, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
     }
 
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's

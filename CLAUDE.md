@@ -17,10 +17,14 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Dates come from the site's own calendar, never the browser's.
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
   cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). Flags are baked into built pages
-  (build/emoji.mjs: <use> of the flag's file) and are also a font anyone can install, Pelmeniboiler Flags
-  (build/flagfont.mjs after build/flags.mjs → styles/fonts/PelmeniboilerFlags.*; offered in the emoji viewer). A flag far
-  heavier than what shows of it (seals, fine arms) is traced, its ground light and its ink dark, in whole frame units
-  (build/trace.mjs): all of them together under 1 MB gzipped. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
+  (build/emoji.mjs: <use> of the flag's file) and are also a font anyone can install, Standard (Standard Typeface
+  Alternative Non-color Display Approach for Regional Designators: build/flagfont.mjs after build/flags.mjs →
+  styles/fonts/Standard.*; its licence styles/fonts/Standard-LICENSE.txt, kept by hand; credited in the settings
+  window's Information tab). Each flag's full drawing (styles/flags/<key>.svg) is for screens that show it (and the
+  editor); a heavy one (seals, fine arms) also has lighter traced copies, 480, 240 and 120 pixels high
+  (styles/flags/<height>/, tiers.json, build/trace.mjs), and scripts/flags.js takes the smallest at least twice as high
+  as the flag is drawn on the screen. The lightest copy of every flag together is under 1 MB gzipped. The emoji viewer
+  shows every flag in one block, in order of its code. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,
   fetched one by one by scripts/flags.js; from flag-icons, hata, Commons and build/flags-extra, licences in
   styles/flags/LICENSE.txt). Every flag is 4:3 by a content-aware squeeze (plain stripes and fields give, cantons
   and emblems keep their shape); square flags stay square. Wendy's calls: TW's field and canton may share a colour;

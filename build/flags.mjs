@@ -69,6 +69,7 @@ const COLOURS = {
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
     'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
+    do: [[[206, 17, 38], 'dark'], [[0, 45, 98], 'dark']],      // Dominican Republic: red and blue both dark, so its white cross shows
     ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
     rh: [[[155, 119, 53], 'dark'], [[134, 102, 46], 'dark']],   // Rhodesia: the brown supporters dark, so they show on the white
     'tz-zanzibar': [[[254, 0, 0], 'dark'], [[0, 155, 0], 'light'], [[254, 254, 0], 'light']],   // Zanzibar 1963: the green disc white, its cloves outlined
@@ -695,27 +696,35 @@ for (const job of jobs) {
     }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT_RIGHT.has(cc) ? 'right' : CUT_ALL.has(cc) ? 'all' : CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
-// Light: a flag whose drawing is far heavier than anything a screen shows of it (a seal's engraving, arms in fine
-// line) is traced instead, as it's drawn: its ground in the light, its ink in the dark, whole frame units (a 480th of
-// its height), its edge as before (a shaped flag's, along its own outline, in its window). Only where that's much
-// smaller (no hatched field comes out smaller as lines). The tweaker sees two layers, ground and ink.
+// Lighter copies, for small screens (Wendy: the full drawing where the screen can show it, lighter and lighter below).
+// A flag far heavier than what a small rendering shows (a seal's engraving, arms in fine line) is traced as it's
+// drawn, at 480, 240 and 120 pixels high: its ground light, its ink dark, its edge as before (a shaped flag's, in its
+// window), in whole pixels of that height. Each copy is kept only if it's clearly lighter than the next one up
+// (hatched fields, drawn as lines, rarely are). styles/flags/<height>/<key>.svg; tiers.json says which exist, and
+// scripts/flags.js takes the smallest at least twice as high as the flag is drawn on the screen, else the full one.
 const gz = (t) => zlib.gzipSync(t, { level: 9 }).length;
-const traced = [];
+const TIERS = [480, 240, 120], tiers = {}, lite = {};
 for (const [k, v] of Object.entries(out)) {
-    if (gz(v) < 2500) continue;
+    if (gz(v) < 1500) continue;
     const vb = v.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
     const svg = v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
     const noEdge = svg.replace(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/, '');
-    const ink = await trace(page, noEdge, { H: vb[1], tol: 0.5, mask: 'dark', edge: false });
-    const ground = await trace(page, noEdge, { H: vb[1], tol: 0.5, mask: 'painted', edge: false });
-    const whole = ground.loops.length === 1 && ground.loops[0].length === 8;
     const edge = (v.match(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/) || v.match(/<rect\b[^>]*\bdata-edge=[^>]*\/>/) || [''])[0];
-    const lite = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}" fill="var(--flag-dark)">`
-        + `<path fill="var(--flag-light)" d="${whole ? `M0 0h${vb[0]}v${vb[1]}H0z` : pathData(ground.loops)}" data-l="0"/>`
-        + `<path d="${pathData(ink.loops)}" data-l="1"/>${edge}</svg>`;
-    if (gz(lite) < gz(v) * 0.7) { out[k] = lite; traced.push(k); }
+    let above = gz(v);
+    for (const H of TIERS) {
+        const unit = H / vb[1];   // pixels of this height to a frame unit
+        const ink = await trace(page, noEdge, { H, tol: 0.5, mask: 'dark', edge: false });
+        const ground = await trace(page, noEdge, { H, tol: 0.5, mask: 'painted', edge: false });
+        const whole = ground.loops.length === 1 && ground.loops[0].length === 8;
+        const sc = unit === 1 ? '' : ` transform="scale(${+(1 / unit).toFixed(5)})"`;
+        const t = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}" fill="var(--flag-dark)">`
+            + (whole ? `<path fill="var(--flag-light)" d="M0 0h${vb[0]}v${vb[1]}H0z" data-l="0"/>` : `<path fill="var(--flag-light)" d="${pathData(ground.loops)}"${sc} data-l="0"/>`)
+            + `<path d="${pathData(ink.loops)}"${sc} data-l="1"/>${edge}</svg>`;
+        if (gz(t) > above * 0.85) continue;
+        (lite[H] = lite[H] || {})[k] = t; (tiers[k] = tiers[k] || []).unshift(H); above = gz(t);
+    }
 }
-console.log(`traced, lighter: ${traced.length} (${traced.join(' ')})`);
+console.log(`lighter copies: ${Object.keys(tiers).length} flags (${TIERS.map((H) => `${H}: ${Object.keys(lite[H] || {}).length}`).join(', ')})`);
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.
 const stray = Object.entries(out).flatMap(([k, v]) => (v.match(/(?:fill|stroke|stop-color|color)\s*[:=]\s*"?\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|(?!none\b|null\b|transparent\b|inherit\b|currentcolor\b|var\b|url\b)[a-z]{3,}\b)/gi) || []).map((m) => `${k}: ${m}`));
@@ -737,6 +746,15 @@ for (const f of await fs.readdir(DIR)) if (/\.svg$|^flags(-us)?\.json$|^index\.j
 // Each with an id (f-<key>), so a baked page can point at it (<use href="/styles/flags/fr.svg#f-fr">).
 for (const [k, v] of Object.entries(out)) await fs.writeFile(path.join(DIR, `${k}.svg`), v.replace('<svg ', `<svg id="f-${k}" xmlns="http://www.w3.org/2000/svg" `).replace(/(<svg[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"([^>]*?xmlns="http:\/\/www\.w3\.org\/2000\/svg")/, '$1$2'));
 await fs.writeFile(path.join(DIR, 'index.json'), JSON.stringify(Object.keys(out).sort()));
+for (const H of TIERS) {
+    const d = path.join(DIR, String(H));
+    if (!ONLY) await fs.rm(d, { recursive: true, force: true });
+    await fs.mkdir(d, { recursive: true });
+    for (const [k, v] of Object.entries(lite[H] || {})) await fs.writeFile(path.join(d, `${k}.svg`), v.replace('<svg ', `<svg id="f-${k}" xmlns="http://www.w3.org/2000/svg" `));
+}
+let allTiers = {}; if (ONLY) try { allTiers = JSON.parse(await fs.readFile(path.join(DIR, 'tiers.json'), 'utf8')); } catch { /* a first trial */ }
+for (const k of Object.keys(out)) { if (tiers[k]) allTiers[k] = tiers[k]; else delete allTiers[k]; }
+await fs.writeFile(path.join(DIR, 'tiers.json'), JSON.stringify(Object.fromEntries(Object.entries(allTiers).sort())));
 // For the flag tweaker: how each flag is drawn now, and the calls it was drawn with.
 const how = (k) => { const j = jobs.find((x) => x.key === k); return j.from.startsWith('arms') ? 'arms' : SHAPED[k] ? 'shaped' : OUTLINE.has(k) ? 'outline' : /<pattern/.test(out[k]) ? 'hatch' : TWO_COLOURS.has(k) ? 'two' : 'plain'; };
 let modes = {}; if (ONLY) try { modes = JSON.parse(await fs.readFile(path.join(DIR, 'modes.json'), 'utf8')); } catch { /* a first trial */ }

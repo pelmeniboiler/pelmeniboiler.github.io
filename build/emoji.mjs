@@ -36,11 +36,12 @@ import { readFileSync } from 'node:fs';
 // cached, in the theme's two colours (--flag-dark and --flag-light: the stylesheet's defaults, then
 // scripts/flags.js's, which follow the theme). The emoji stays beside it, for copying.
 const FLAG_RE = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
-let FLAGS = null;
+let FLAGS = null, TIERS = {};
 function flagOf(seq) {
     if (!FLAGS) {
         FLAGS = new Map();
         const dir = new URL('../styles/flags/', import.meta.url);
+        try { TIERS = JSON.parse(readFileSync(new URL('tiers.json', dir), 'utf8')); } catch { /* no lighter copies */ }
         try {
             for (const k of JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))) {
                 const head = readFileSync(new URL(`${k}.svg`, dir), 'utf8').slice(0, 300);
@@ -54,9 +55,10 @@ function flagOf(seq) {
         ? ((t) => `${t.slice(0, 2)}-${t.slice(2)}`)(cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''))
         : cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
     const vb = FLAGS.get(key);
-    return vb ? { key, w: vb[0], h: vb[1] } : null;
+    return vb ? { key, w: vb[0], h: vb[1], tier: (TIERS[key] || [])[0] } : null;
 }
-const flagSvg = ({ key, w, h }) => `<svg aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${h}" style="width:${(w / h).toFixed(3)}em;height:1em;vertical-align:-0.125em"><use href="/styles/flags/${key}.svg#f-${key}" width="${w}" height="${h}"></use></svg>`;
+// The lightest copy, as a flag in text is drawn small; scripts/flags.js swaps in a fuller one where it's drawn larger.
+const flagSvg = ({ key, w, h, tier }) => `<svg aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${h}" style="width:${(w / h).toFixed(3)}em;height:1em;vertical-align:-0.125em"><use href="/styles/flags/${tier ? `${tier}/` : ''}${key}.svg#f-${key}" width="${w}" height="${h}"></use></svg>`;
 
 // CSS family name of each STACK entry (styles/pelmeni2025.css, --font-emoji).
 export const FAMILIES = [

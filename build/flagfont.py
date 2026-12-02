@@ -1,4 +1,5 @@
-# build/flagfont.py — compiles Pelmeniboiler Flags from the outlines build/flagfont.mjs traced (run that, not this).
+# build/flagfont.py — compiles Standard (Standard Typeface Alternative Non-color Display Approach for Regional
+# Designators) from the outlines build/flagfont.mjs traced (run that, not this).
 #
 # Each flag is a glyph, 0.8 em high (4:3 flags 1.07 em wide, square ones 0.8), sitting on the baseline's drop like an
 # emoji. The ligatures, in 'ccmp' (every shaper applies it): two Regional Indicators → a country's flag (🇫🇷 → fr);
@@ -76,28 +77,24 @@ fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature ccmp {\n' +
 fb = FontBuilder(UPM, isTTF=False)
 fb.setupGlyphOrder(order)
 fb.setupCharacterMap(cmap)
-fb.setupCFF('PelmeniboilerFlags-Regular', {'FullName': 'Pelmeniboiler Flags'}, charstrings, {})
+fb.setupCFF('Standard-Regular', {'FullName': 'Standard'}, charstrings, {})
 fb.setupHorizontalMetrics(metrics)
 fb.setupHorizontalHeader(ascent=900, descent=-250)
 fb.setupNameTable({
-    'familyName': 'Pelmeniboiler Flags', 'styleName': 'Regular', 'uniqueFontIdentifier': 'PelmeniboilerFlags-Regular-1.0',
-    'fullName': 'Pelmeniboiler Flags', 'psName': 'PelmeniboilerFlags-Regular', 'version': 'Version 1.000',
-    'description': 'Every flag on pelmeniboiler.github.io, in one colour: type a flag emoji and get its flag.',
-    'licenseDescription': 'Each flag keeps the licence of the drawing it comes from (see PelmeniboilerFlags-LICENSE.txt); '
-                          'taken together, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).',
+    'familyName': 'Standard', 'styleName': 'Regular', 'uniqueFontIdentifier': 'Standard-Regular-1.0',
+    'fullName': 'Standard', 'psName': 'Standard-Regular', 'version': 'Version 1.000',
+    'copyright': 'Copyright 2026 Wendy (pelmeniboiler.github.io). Made by Claude, with Wendy.',
+    'description': 'Standard Typeface Alternative Non-color Display Approach for Regional Designators: every flag on '
+                   'pelmeniboiler.github.io in one colour. Type a flag emoji and get its flag.',
+    'licenseDescription': 'CC BY-SA 4.0. Credits for every flag drawing in Standard-LICENSE.txt.',
     'licenseInfoURL': 'https://creativecommons.org/licenses/by-sa/4.0/',
 })
 fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=900, usWinDescent=250, achVendID='PLMN', fsType=0)
 fb.setupPost()
 addOpenTypeFeaturesFromString(fb.font, fea)
 OUT.mkdir(parents=True, exist_ok=True)
-otf = OUT / 'PelmeniboilerFlags.otf'
+otf = OUT / 'Standard.otf'
 fb.font.save(otf)
-w = TTFont(otf); w.flavor = 'woff2'; w.save(OUT / 'PelmeniboilerFlags.woff2')
-lic = (ROOT / 'styles' / 'flags' / 'LICENSE.txt').read_text()
-(OUT / 'PelmeniboilerFlags-LICENSE.txt').write_text(
-    'Pelmeniboiler Flags: the flags of pelmeniboiler.github.io, made by build/flagfont.mjs and build/flagfont.py.\n'
-    'Each glyph is a flag traced from the site\'s drawing of it, and keeps the licence of the drawing it comes from,\n'
-    'listed below. Taken together, the font is shared under CC BY-SA 4.0\n'
-    '(https://creativecommons.org/licenses/by-sa/4.0/), the licence the share-alike drawings ask for.\n\n' + lic)
-print(f"{len(traced)} flags → {otf.name} ({otf.stat().st_size // 1024} KB), PelmeniboilerFlags.woff2 ({(OUT / 'PelmeniboilerFlags.woff2').stat().st_size // 1024} KB)")
+w = TTFont(otf); w.flavor = 'woff2'; w.save(OUT / 'Standard.woff2')
+# Its licence, with every flag's credit, is styles/fonts/Standard-LICENSE.txt (kept by hand, beside it).
+print(f"{len(traced)} flags → {otf.name} ({otf.stat().st_size // 1024} KB), Standard.woff2 ({(OUT / 'Standard.woff2').stat().st_size // 1024} KB)")
