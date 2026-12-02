@@ -341,7 +341,7 @@
             const d = $('dlg-ask'), form = $('ask-form');
             const done = (v) => { form.onsubmit = null; observer.disconnect(); if (!d.hidden) closeDlg(d); resolve(v); };
             const observer = new MutationObserver(() => { if (d.hidden) done(null); });
-            form.onsubmit = (e) => { e.preventDefault(); done(Object.fromEntries(fields.map((f) => [f.id, $(`askf-${f.id}`).value.trim()]))); };
+            form.onsubmit = (e) => { e.preventDefault(); done(Object.fromEntries(fields.map((f) => [f.id, f.type === 'file' ? ($(`askf-${f.id}`).files[0] || null) : $(`askf-${f.id}`).value.trim()]))); };
             openDlg('dlg-ask'); observer.observe(d, { attributes: true, attributeFilter: ['hidden'] });
         });
     }
@@ -694,13 +694,34 @@
             clean(doc); changed(); resolve();
         }, !!cur));
     }
+    // ---------- pictures from this device ----------
+    // Kept here (this browser, until sent) as data, shown in the post from /photos/_upload/<name>; sending puts each in
+    // the repository at photos/<slug>/<name>, beside the post, and the post points there.
+    const UPLOADS = 'pelmeniboiler-sofrut2-uploads', UP = '/photos/_upload/';
+    let uploads = {}; try { uploads = JSON.parse(localStorage.getItem(UPLOADS)) || {}; } catch (_) { /* none */ }
+    const keepUploads = () => { try { localStorage.setItem(UPLOADS, JSON.stringify(uploads)); return true; } catch (_) { return false; } };
+    async function upload(file) {
+        const dot = file.name.lastIndexOf('.'), ext = (dot > 0 ? file.name.slice(dot + 1) : 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const base = slugify(dot > 0 ? file.name.slice(0, dot) : file.name) || 'picture';
+        let name = `${base}.${ext}`, i = 2; while (uploads[name]) name = `${base}-${i++}.${ext}`;
+        uploads[name] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+        if (!keepUploads()) $('pub-status').textContent = 'That picture is too big to keep in this browser if the page reloads; send the post before closing it.';
+        return UP + name;
+    }
+    // Shown from the data kept here: a picture's src stays its place in the post; srcset shows it.
+    function showUploads() { doc.querySelectorAll(`img[src^="${UP}"]`).forEach((im) => { const d = uploads[im.getAttribute('src').slice(UP.length)]; if (d && im.getAttribute('srcset') !== d) im.setAttribute('srcset', d); }); }
+    new MutationObserver(showUploads).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
+    const pictureFields = [{ id: 'file', label: 'from this device', type: 'file' }, { id: 'src', label: 'or its address', value: '/photos/' }];
+    const pictureSrc = async (v) => (v.file ? upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '');
     async function image() {
-        const v = await ask('🏞️ image', [{ id: 'src', label: 'address', value: '/photos/' }, { id: 'alt', label: 'description' }]);
-        if (v && v.src) insertBlock(`<img src="${esc(v.src)}" alt="${esc(v.alt)}"><p><br></p>`);
+        const v = await ask('🏞️ image', [...pictureFields, { id: 'alt', label: 'description' }]);
+        const src = v && await pictureSrc(v);
+        if (src) insertBlock(`<img src="${esc(src)}" alt="${esc(v.alt)}"><p><br></p>`);
     }
     async function figure() {
-        const v = await ask('🖼️ figure', [{ id: 'src', label: 'address', value: '/photos/' }, { id: 'alt', label: 'description' }, { id: 'cap', label: 'caption' }]);
-        if (v && v.src) insertBlock(`<figure><img src="${esc(v.src)}" alt="${esc(v.alt)}"><figcaption>${esc(v.cap) || '<br>'}</figcaption></figure><p><br></p>`);
+        const v = await ask('🖼️ figure', [...pictureFields, { id: 'alt', label: 'description' }, { id: 'cap', label: 'caption' }]);
+        const src = v && await pictureSrc(v);
+        if (src) insertBlock(`<figure><img src="${esc(src)}" alt="${esc(v.alt)}"><figcaption>${esc(v.cap) || '<br>'}</figcaption></figure><p><br></p>`);
     }
     async function video() {
         const v = await ask('🎬 video', [{ id: 'url', label: 'YouTube or https address', type: 'url' }, { id: 'title', label: 'title' }]);
@@ -928,7 +949,8 @@
         changed();
     }
     src.addEventListener('input', () => save());
-    const currentHtml = () => document.querySelector('.pane-doc').classList.contains('source') ? src.value : doc.innerHTML;
+    // (A picture from this device is kept once, in its own store: not again in the draft.)
+    const currentHtml = () => (document.querySelector('.pane-doc').classList.contains('source') ? src.value : doc.innerHTML).replace(/ srcset="data:[^"]*"/g, '');
 
     // ---------- draft ----------
     function save() {
@@ -1173,7 +1195,10 @@
         const kept = new Map(opened ? opened.kept : []);
         const seen = new Set();
         const keyFor = (el, attr, make) => { let k = el.getAttribute(attr); if (!k || seen.has(k)) { do { k = make(); } while (taken.has(k) || seen.has(k)); } seen.add(k); return k; };
-        const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; return `<img src="${esc(el.getAttribute('src') || '')}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image" style="max-height: 300px;">`; };
+        // A picture from this device: its place beside the post, and its file sent with it.
+        const sent = [];
+        const placed = (u) => { if (!u.startsWith(UP)) return u; const name = u.slice(UP.length); if (uploads[name] && !sent.some((x) => x.name === name)) sent.push({ name, data: uploads[name] }); return `/photos/${slug}/${name}`; };
+        const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image" style="max-height: 300px;">`; };
         // An opened post keeps its own wording where nothing has changed.
         const keep = (k, v, unchanged) => { en[k] = unchanged && k in baseEn ? baseEn[k] : v; };
         const has = (k) => !opened || k in baseEn;
@@ -1307,7 +1332,7 @@ ${articleBody}
         $('out-html-name').textContent = `${slug}.html`; $('out-json-name').textContent = $('out-notes-name').textContent = `${prefix}.json`;
         $('notes-field').hidden = !notesJson;
         changed();
-        return { html, json, notesJson, slug, prefix, title, hadNotes: !!(opened && opened.notes) };
+        return { html, json, notesJson, slug, prefix, title, hadNotes: !!(opened && opened.notes), pictures: sent };
     }
     document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', () => { const el = $(btn.dataset.copy); el.select(); if (navigator.clipboard) navigator.clipboard.writeText(el.value).catch(() => {}); }));
     function download() {
@@ -1352,8 +1377,13 @@ ${articleBody}
                 try { parent = (await gh(`${R}/git/ref/heads/${branch}`)).object.sha; }
                 catch (e) { if (e.status !== 404) throw e; await gh(`${R}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: parent }) }); }
             }
-            // Both files in one commit.
-            const tree = await gh(`${R}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: (await gh(`${R}/git/commits/${parent}`)).tree.sha, tree: [
+            // The pictures from this device first (binary: blobs of their own), then everything in one commit.
+            const pics = [];
+            for (const p of f.pictures) {
+                const b = await gh(`${R}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: p.data.slice(p.data.indexOf(',') + 1), encoding: 'base64' }) });
+                pics.push({ path: `photos/${f.slug}/${p.name}`, mode: '100644', type: 'blob', sha: b.sha });
+            }
+            const tree = await gh(`${R}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: (await gh(`${R}/git/commits/${parent}`)).tree.sha, tree: [...pics,
                 { path: `blog/${f.slug}.html`, mode: '100644', type: 'blob', content: f.html },
                 { path: `localization/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.json },
                 ...(f.notesJson ? [{ path: `localization/notes/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.notesJson }]

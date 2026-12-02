@@ -1708,6 +1708,48 @@ try {
             `Daylight figure: walks through the year until focused; keys move the date (${JSON.stringify({ caption, w0, w1, held, before: before.date, later: later.date, errs })})`);
     }
 
+    // Sofrut II: a picture from this device shows in the post as it's written, and sending puts it beside the post
+    // (photos/<slug>/<name>, its own blob), the post pointing there.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        let tree = null, blob = null;
+        await c.route('https://api.github.com/**', async (route) => {
+            const req = route.request(), u = new URL(req.url());
+            const j = (o, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+            if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+            if (/ref\/heads\/main$/.test(u.pathname)) return j({ object: { sha: 'base1' } });
+            if (/ref\/heads\/sofrut\//.test(u.pathname)) return j({ message: 'Not Found' }, 404);
+            if (/git\/refs$/.test(u.pathname)) return j({}, 201);
+            if (/git\/blobs$/.test(u.pathname)) { blob = JSON.parse(req.postData()); return j({ sha: 'pic1' }, 201); }
+            if (/git\/commits\/base1$/.test(u.pathname)) return j({ tree: { sha: 'tree0' } });
+            if (/git\/trees$/.test(u.pathname)) { tree = JSON.parse(req.postData()); return j({ sha: 'tree1' }, 201); }
+            if (/git\/commits$/.test(u.pathname)) return j({ sha: 'c1', html_url: 'https://github.com/o/r/commit/c1' }, 201);
+            if (/git\/refs\/heads\//.test(u.pathname)) return j({});
+            if (/\/pulls$/.test(u.pathname)) return j({ html_url: 'https://github.com/o/r/pull/998' }, 201);
+            return j({ message: 'unexpected' }, 500);
+        });
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.evaluate(() => { try { localStorage.removeItem('pelmeniboiler-sofrut2-uploads'); } catch (_) { /* none */ } });
+        await p.fill('#title', 'Picture Test'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Before the picture.');
+        await p.click('#tb button[data-name="Image"]');
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+        await p.setInputFiles('#askf-file', { name: 'My Dog.PNG', mimeType: 'image/png', buffer: png });
+        await p.fill('#askf-alt', 'a dog'); await p.press('#askf-alt', 'Enter');
+        await p.waitForFunction(() => document.querySelector('#doc img[srcset^="data:image/png"]'), null, { timeout: 5000 }).catch(() => {});
+        const shown = await p.$eval('#doc img', (im) => ({ src: im.getAttribute('src'), data: (im.getAttribute('srcset') || '').slice(0, 15) })).catch(() => null);
+        await p.evaluate(() => { localStorage.setItem('pelmeniboiler-sofrut2-github', JSON.stringify({ token: 'github_pat_test', repo: 'pelmeniboiler/pelmeniboiler.github.io', base: 'main', mode: 'pr' })); });
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=publish]');
+        await p.waitForFunction(() => /published|✗/.test(document.querySelector('#pub-status').textContent) && !/publishing/.test(document.querySelector('#pub-status').textContent), null, { timeout: 10000 }).catch(() => {});
+        const paths = tree ? tree.tree.map((x) => x.path) : [], pic = tree && tree.tree.find((x) => x.path.startsWith('photos/'));
+        const post = tree && tree.tree.find((x) => x.path.startsWith('blog/'));
+        await c.close();
+        ok(shown && shown.src === '/photos/_upload/my-dog.png' && shown.data.startsWith('data:image/png') && blob && blob.encoding === 'base64' && pic && pic.path === 'photos/picture-test/my-dog.png' && pic.sha === 'pic1'
+            && post && post.content.includes('src="/photos/picture-test/my-dog.png"') && !post.content.includes('data:image') && !errs.length,
+            `Sofrut II: a picture from this device shows as written, and goes up beside the post (${JSON.stringify({ shown, paths, errs })})`);
+    }
+
     // Sofrut II: inline tags start and stop at the caret, notes for Claude stay out of the article,
     // one click publishes both files to GitHub (mocked), and pasted translation replies survive prose and fences.
     {
