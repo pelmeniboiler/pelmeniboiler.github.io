@@ -70,18 +70,22 @@
             queued = false;
             const waiting = [...document.querySelectorAll('.emoji-flag[data-flag]')];
             if (!window.pbFlags) return [waiting, null];
-            return Promise.all([...new Set(waiting.map((ph) => ccOf(ph.dataset.flag)))].map((k) => window.pbFlags.load(k))).then(() => [waiting, window.pbFlags]);
+            // Each the copy its size on the screen wants (the largest any of a flag's placeholders is drawn).
+            const size = {}; for (const ph of waiting) { const k = ccOf(ph.dataset.flag); size[k] = Math.max(size[k] || 0, window.pbFlags.px(ph)); }
+            return Promise.all(Object.keys(size).map((k) => window.pbFlags.load(k, size[k]))).then(() => [waiting, window.pbFlags]);
         }).then(([waiting, F]) => waiting.forEach((ph) => {
             if (!ph.isConnected) return;
             const seq = ph.dataset.flag, cc = ccOf(seq);
-            if (F && F.has(cc)) { ph.replaceWith(F.element(cc, seq)); return; }
+            if (F && F.has(cc)) { ph.replaceWith(F.element(cc, seq, F.px(ph))); return; }
             const g = glyphsFor(seq);
             ph.replaceWith(...(g ? g.map((p) => (typeof p === 'string' ? p : element(p.g, p.text))) : [seq]));
         }));
     }
     function flagOf(seq) {
         const cc = ccOf(seq);
-        if (window.pbFlags && window.pbFlags.has(cc)) return window.pbFlags.element(cc, seq);
+        if (window.pbFlags && window.pbFlags.has(cc)) {   // drawn from the copy already here, then a fuller one if it's drawn large
+            const el = window.pbFlags.element(cc, seq); setTimeout(() => window.pbFlags.fit(el)); return el;
+        }
         const ph = document.createElement('span');
         ph.className = 'emoji emoji-flag'; ph.dataset.flag = seq;
         ph.style.cssText = 'display:inline-block;width:1.333em;height:1em;vertical-align:-0.125em';

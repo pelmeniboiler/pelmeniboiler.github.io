@@ -1,0 +1,89 @@
+Standard
+Standard Typeface Alternative Non-color Display Approach for Regional Designators
+Version 1.0 (2026), https://pelmeniboiler.github.io
+
+Copyright 2026 Wendy (pelmeniboiler.github.io). Made by Claude, with Wendy.
+
+LICENCE
+
+This font is licensed under the Creative Commons Attribution-ShareAlike 4.0 International Licence (CC BY-SA 4.0).
+Legal code: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+You are free to:
+  Share: copy and redistribute the font in any medium or format, for any purpose, even commercially.
+  Adapt: remix, transform and build upon the font, for any purpose, even commercially.
+
+Under the following terms:
+  Attribution: you must give appropriate credit (this notice, with the credits below), provide a link to the
+    licence, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that
+    suggests the licensor or the authors below endorse you or your use.
+  ShareAlike: if you remix, transform or build upon the font, you must distribute your contributions under the
+    same licence as the original.
+  No additional restrictions: you may not apply legal terms or technological measures that legally restrict
+    others from doing anything the licence permits.
+
+You do not have to comply with the licence for elements of the font in the public domain or where your use is
+permitted by an applicable exception or limitation. No warranties are given. The licence may not give you all of
+the permissions necessary for your intended use; for example, other rights such as publicity, privacy or moral
+rights may limit how you use the material.
+
+CREDITS
+
+The glyphs are the flags of the drawings below, changed: redrawn in one colour, made 4:3, and the Name hyphenated
+wherever a flag writes it. Each drawing keeps its own licence; all of them allow this font and its licence.
+
+flag-icons, by Panayiotis Lipiridis (MIT; the notice is at the end): most national flags.
+
+hata, by John Morris (MIT; the notice is at the end), and the Wikimedia Commons drawings it collects (public domain
+or CC0): the US states and DC; Syria (2025); the Islamic Emirate of Afghanistan; Iran, the Lion and Sun; Tibet;
+French Guiana, Guadeloupe, Réunion, Saint-Pierre and Miquelon, Wallis and Futuna and Mayotte.
+Saint-Barthélemy: "Flag of Saint Barthélemy (local).svg", CC BY 2.5, its arms from "Blason St Barthélémy TOM
+entire.svg" by Manassas.
+
+Wikimedia Commons, public domain or CC0: the Gadsden flag; the Green Mountain Boys (Lexicon); An Appeal to Heaven;
+the Ink Flag; Nepal; Ohio; Martinique's snake flag (andrewduhan); the Mormon Kingdom flag; the Soviet Union
+(rotemliss); the Islamic State; the Sassanid Empire (Oneasy); Anjouan (Euku); the Republic of the Rif (Mysid); the
+Islands of Refreshment (XcepticZP); Rhodesia (Actarux); the Sultanate of Aceh and Sulu (Orange Tuesday); Zamboanga
+(Arben Saavedra); Tavolara (Mario Fabretto); the Army of Northern Virginia (Marcus365); Cyrus the Great's standard
+(Sodacan); Zanzibar (SuperManu); the Ayyubid flag (Alasrialyafei1); the arms of Armenia, Belgium, Estonia, France,
+Gabon, Germany, Hungary, Italy, Indonesia, Mali, Peru, Romania, Ukraine, Yemen, Lithuania, Bulgaria, Colombia,
+Russia (Yevgeny Ukhnalyov's design), Poland (Zygmunt Kamiński and Andrzej Heidrich), Azerbaijan (Zscout370), Austria
+(Peter Diem), Bolivia, Ghana (Sodacan), Madagascar (Ndriana), Norway (Sverre Morken, redrawn by Jonas Madsen
+Rogne), Slovakia (Tlusťa), Venezuela, Czechia (Jiří Louda), Algeria, Iceland (Rkt2312), Latvia and Slovenia
+(Zscout370), Myanmar (Pho Sai), Serbia, Transnistria, Luhansk (Leonid 2), South Ossetia (Oc-pecypc), Republika
+Srpska, Sudan (Thommy) and Fiume.
+
+Wikimedia Commons, CC BY 3.0: the arms of Chad (Milenioscuro) and Ireland (Setanta Saki); Rome's vexilloid
+(Ssolbergj).
+
+Wikimedia Commons, CC BY-SA: the arms of the Netherlands (Sodacan), Senegal (Xavi Garcia), Nigeria (Lumia1234),
+Sierra Leone (Yuma, from Bluebear2, Rinaldum, S@m, Zigeuner and Thommy9), Monaco (Denelson83 and Echando una mano),
+Guinea (Turn685, Avenhar), Luxembourg (Ssolbergj, Fry1989, Xavigivax), Côte d'Ivoire (Prez001), Donetsk
+(MrPenguin20, Юрас), Guinea-Bissau (DzWiki), the Canary Islands (Heralder), Libya (Пакко), Malawi (Sodacan),
+Mauritius (Escondites) and the Gambia (Nicholas Potin, Fenn-O-maniC), all CC BY-SA 3.0; Dagestan (Vichycombo) and
+French Guiana (Henriquebachelor), CC BY-SA 4.0; the Byzantine flag (Cplakidas), East Florida (ArnoldPlaton) and the
+Free Territory of Trieste (Kuemmjen, Arlon Stok), CC BY-SA 3.0; Llywelyn ap Gruffudd's banner (Oren neu dag),
+CC BY-SA 2.5; the Kingdom of Navarre (Miguillen) and the Royal Standard of the United Kingdom, CC BY-SA 4.0.
+
+Drawn for pelmeniboiler.github.io: Artsakh, Abkhazia, Northern Cyprus, Kurdistan, New England, Ichkeria, Sealand,
+Azawad, Biafra, Chechnya, Gagauzia, Somaliland, the Sons of Liberty, Washington's Headquarters, South Korea's
+taegeuk, the New Model Army, Come Ovt Yov Cvckold and the Jews of Prague (its two words set in Frank Ruhl Libre,
+SIL Open Font License 1.1).
+
+NOTICES
+
+flag-icons: Copyright (c) 2013 Panayiotis Lipiridis. hata: Copyright (c) 2026 John Morris. Both under the MIT
+License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

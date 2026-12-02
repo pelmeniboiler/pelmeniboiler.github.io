@@ -1,4 +1,5 @@
-// build/flagfont.mjs — the site's flags as a font anyone can install: Pelmeniboiler Flags.
+// build/flagfont.mjs — the site's flags as a font anyone can install: Standard (Standard Typeface Alternative
+// Non-color Display Approach for Regional Designators).
 //
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node build/flagfont.mjs     (after build/flags.mjs)
 //
@@ -7,7 +8,7 @@
 // The tracing is build/trace.mjs's (along the pixels' edges, then straightened to within half a pixel), so no
 // tracer needs installing. build/flagfont.py then makes the font: a flag emoji (two Regional Indicators, 🇫🇷, or the
 // black flag and its code in tag letters, 🏴 g b e n g) becomes its flag, by a ligature.
-// Writes styles/fonts/PelmeniboilerFlags.otf and .woff2, and styles/fonts/PelmeniboilerFlags-LICENSE.txt.
+// Writes styles/fonts/Standard.otf and .woff2 (its licence, styles/fonts/Standard-LICENSE.txt, is kept by hand).
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import { spawnSync } from 'node:child_process';
