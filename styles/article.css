@@ -26,6 +26,124 @@
     /* Add padding back to the aside's content */
 }
 
+/* Details (Sofrut II's 🔽): a summary that opens. The theme's own marker, not the browser's. */
+#gallery-window .content details {
+    border: 2px solid var(--border-color);
+    margin: 1em 0;
+    padding: 0 0.75em;
+}
+#gallery-window .content details > summary {
+    display: block;
+    list-style: none;
+    font-weight: bold;
+    padding: 0.4em 0;
+    cursor: var(--cur-pointer, pointer);
+}
+#gallery-window .content details > summary::-webkit-details-marker { display: none; }
+#gallery-window .content details > summary::before { content: '▸ '; }
+#gallery-window .content details[open] > summary::before { content: '▾ '; }
+#gallery-window .content details[open] > summary { border-bottom: 1px solid var(--border-color); margin-bottom: 0.5em; }
+#gallery-window .content details > summary:hover,
+#gallery-window .content details > summary:focus-visible {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+    outline: none;
+}
+:root.funky-mode #gallery-window .content details > summary:hover,
+:root.funky-mode #gallery-window .content details > summary:focus-visible {
+    background-color: var(--theme-accent-color);
+    color: var(--theme-bg-color);
+}
+
+/* The font stack as a sandwich (build/font-sandwich.mjs): a slice per font, a column per character. A character falls
+   through the fonts without it (the line), lands on the first with it (solid); the fonts under it are covered (outline). */
+#gallery-window .content .font-sandwich {
+    margin: 1em 0;
+    overflow-x: auto;
+}
+#gallery-window .content .font-sandwich table {
+    border-collapse: separate;
+    border-spacing: 0 4px;
+    margin: 0 auto;
+}
+#gallery-window .content .font-sandwich th,
+#gallery-window .content .font-sandwich td {
+    border-top: 2px solid var(--border-color);
+    border-bottom: 2px solid var(--border-color);
+    padding: 0.15em 0.35em;
+    text-align: center;
+    vertical-align: middle;
+    height: 1.6em;
+    min-width: 1.6em;
+}
+#gallery-window .content .font-sandwich th {
+    border-left: 2px solid var(--border-color);
+    text-align: right;
+    font-weight: normal;
+    white-space: nowrap;
+    padding-right: 0.8em;
+}
+#gallery-window .content .font-sandwich td:last-child { border-right: 2px solid var(--border-color); }
+#gallery-window .content .font-sandwich svg { display: block; margin: 0 auto; fill: currentColor; }
+/* Falling through: a dotted line down the middle of the column. */
+#gallery-window .content .font-sandwich td.fall {
+    background: repeating-linear-gradient(var(--text-color) 0 3px, transparent 3px 7px) center / 2px 100% no-repeat;
+}
+#gallery-window .content .font-sandwich tr.device th,
+#gallery-window .content .font-sandwich tr.device td { border-top-style: dashed; border-bottom-style: dashed; }
+#gallery-window .content .font-sandwich tr.device th { border-left-style: dashed; }
+#gallery-window .content .font-sandwich tr.device td:last-child { border-right-style: dashed; }
+#gallery-window .content .font-sandwich tr.page th,
+#gallery-window .content .font-sandwich tr.page td {
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    font-weight: bold;
+    font-size: 1.3em;
+}
+@media (max-width: 768px) {
+    #gallery-window .content .font-sandwich table { font-size: 0.8em; }
+    #gallery-window .content .font-sandwich th { padding-right: 0.5em; white-space: normal; line-height: 1.1; }
+    #gallery-window .content .font-sandwich td { padding: 0.15em 0.2em; }
+}
+/* A change log: no rules, a dashed edge, its caption (Claude's mark, then the words) breaking the edge at the bottom right. */
+#gallery-window .content .changelog {
+    position: relative;
+    border: 2px dashed var(--border-color);
+    margin: 1em 0 1.8em;
+    padding: 0.6em 1em 1.1em;
+    font-size: 14px;   /* the paragraphs' size */
+}
+#gallery-window .content .changelog table { border-collapse: collapse; font-size: inherit; }
+#gallery-window .content .changelog td,
+#gallery-window .content .changelog figcaption { font-size: inherit; }
+#gallery-window .content .changelog td {
+    border: 0;
+    padding: 0.25em 1em 0.25em 0;
+    vertical-align: top;
+}
+#gallery-window .content .changelog td:first-child { white-space: nowrap; }
+#gallery-window .content .changelog figcaption {
+    position: absolute;
+    right: 1.2em;
+    bottom: -0.75em;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0 0.4em;
+    line-height: 1.5em;
+    background: var(--win-bg-color, var(--bg-color));
+}
+#gallery-window .content .claude-mark { width: 1em; height: 1em; }
+#gallery-window .content figure > figcaption {
+    text-align: center;
+}
+#gallery-window .content .flag-row {
+    text-indent: 0;
+    text-align: center;
+    font-size: 1.6em;
+    line-height: 1.5;
+}
+
 .article-image {
     /* width: auto, not the width="" the build stamps on every photo: that
        attribute is there to reserve space, and as a fixed width it stretched

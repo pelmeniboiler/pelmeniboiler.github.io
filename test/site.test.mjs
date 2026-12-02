@@ -1813,6 +1813,75 @@ try {
             `Sofrut II: a translator note stays out of the English, goes to localization/notes/ and is published with it (${JSON.stringify({ notes, paths, kept, errs })})`);
     }
 
+    // Sofrut II: details (a summary that opens), a post in progress opened from its pull request and published
+    // back to the same branch, and the theme's scrollbar on the article pane.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        const files = {}; let tree = null, msg = '', patched = '';
+        await c.route('https://api.github.com/**', async (route) => {
+            const req = route.request(), u = new URL(req.url());
+            const j = (o, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+            const raw = (t) => route.fulfill({ status: t == null ? 404 : 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: t == null ? '{"message":"Not Found"}' : t });
+            if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+            if (/\/pulls$/.test(u.pathname) && req.method() === 'GET' && u.searchParams.get('state') === 'open' && !u.searchParams.get('head')) return j([
+                { number: 7, title: 'Post: Folding Test', updated_at: '2026-11-30T10:00:00Z', head: { ref: 'sofrut/folding-test', repo: { full_name: 'pelmeniboiler/pelmeniboiler.github.io' } } },
+                { number: 8, title: 'Someone else', updated_at: '2026-11-30T10:00:00Z', head: { ref: 'feature/x', repo: { full_name: 'pelmeniboiler/pelmeniboiler.github.io' } } }]);
+            if (/\/pulls\/7\/files$/.test(u.pathname)) return j([{ filename: 'photos/folding-test/a.png', status: 'added' }, { filename: 'blog/folding-test.html', status: 'added' }]);
+            if (/\/contents\//.test(u.pathname)) { const path = decodeURIComponent(u.pathname.replace(/^.*\/contents\//, '')); return raw(u.searchParams.get('ref') === 'sofrut/folding-test' ? files[path] : null); }
+            if (/ref\/heads\/sofrut\/folding-test$/.test(u.pathname)) return j({ object: { sha: 'd1' } });
+            if (/ref\/heads\/main$/.test(u.pathname)) return j({ object: { sha: 'base1' } });
+            if (/git\/commits\/d1$/.test(u.pathname)) return j({ tree: { sha: 'tree0' } });
+            if (/git\/trees$/.test(u.pathname)) { tree = JSON.parse(req.postData()); return j({ sha: 'tree1' }, 201); }
+            if (/git\/commits$/.test(u.pathname)) { msg = JSON.parse(req.postData()).message; return j({ sha: 'c2' }, 201); }
+            if (/git\/refs\/heads\//.test(u.pathname)) { patched = u.pathname; return j({}); }
+            if (/\/pulls$/.test(u.pathname) && req.method() === 'POST') return j({ message: 'A pull request already exists' }, 422);
+            if (/\/pulls$/.test(u.pathname)) return j([{ html_url: 'https://github.com/pelmeniboiler/pelmeniboiler.github.io/pull/7' }]);
+            return j({ message: 'unexpected' }, 500);
+        });
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.waitForSelector('#dlg-props:not([hidden])');
+        await p.fill('#title', 'Folding Test'); await p.fill('#prefix', 'foldt');
+        await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Before.'); await p.keyboard.press('Enter'); await p.keyboard.type('Inside, folded.');
+        await p.click('#tb button[data-name="Details"]'); await p.keyboard.type('Open me'); await p.keyboard.press('Enter'); await p.keyboard.type(' Still inside.');
+        const inEditor = await p.evaluate(() => { const d = document.querySelector('#doc details'); return d && { open: d.open, sum: d.firstElementChild.tagName + ':' + d.firstElementChild.textContent, body: [...d.children].slice(1).map((x) => x.textContent) }; });
+        // a click on the summary leaves it open (it is typed in, not toggled)
+        await p.click('#doc summary'); const stillOpen = await p.evaluate(() => document.querySelector('#doc details').open);
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        files['blog/folding-test.html'] = await p.inputValue('#out-html'); files['localization/foldt.json'] = await p.inputValue('#out-json');
+        await p.keyboard.press('Escape');
+        const en = JSON.parse(files['localization/foldt.json']).en;
+        ok(inEditor && inEditor.open && stillOpen && inEditor.sum === 'SUMMARY:Open me' && /<details data-key="foldt_details1"><\/details>/.test(files['blog/folding-test.html'])
+            && en.foldt_details1 === '<summary>Open me</summary><p>Inside, folded. Still inside.</p>' && en.foldt_p1 === 'Before.',
+            `Sofrut II: details fold the paragraph under a summary, written as one keyed block (${JSON.stringify({ inEditor, stillOpen, en })})`);
+        // The scrollbar is the theme's (16px, --sb-size), not the OS's.
+        await p.evaluate(() => { for (let i = 0; i < 80; i++) document.querySelector('#doc').insertAdjacentHTML('beforeend', '<p>filler line</p>'); });
+        // (Headless Chromium hides scrollbars, so: the pane scrolls, and the theme's rule is for every scroller, not a list of them.)
+        const sb = await p.evaluate(() => { const w = document.querySelector('#doc-wrap'), rules = [...document.styleSheets].filter((x) => /pelmeni2025\.css/.test(x.href || '')).flatMap((x) => [...x.cssRules]).map((r) => r.selectorText || '');
+            return [w.scrollHeight > w.clientHeight, rules.filter((r) => /^::-webkit-scrollbar(-thumb|-track, ::-webkit-scrollbar-corner)?$/.test(r))]; });
+        ok(sb[0] && sb[1].length === 3, `Sofrut II: the article pane scrolls with the theme's scrollbar, as does every scroller (${JSON.stringify(sb)})`);
+        // Open it again as a post in progress: from its branch, and published back to it.
+        await p.evaluate(() => { localStorage.setItem('pelmeniboiler-sofrut2-github', JSON.stringify({ token: 'github_pat_test', repo: 'pelmeniboiler/pelmeniboiler.github.io', base: 'main', mode: 'pr' })); });
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=new]');
+        await p.waitForTimeout(200); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=open]');
+        await p.waitForSelector('#open-drafts button');
+        const listed = await p.$$eval('#open-drafts button', (bs) => bs.map((b) => b.textContent));
+        await p.click('#open-drafts button');
+        await p.waitForFunction(() => document.querySelector('#doc details'), null, { timeout: 5000 });
+        const back = await p.evaluate(() => ({ sum: document.querySelector('#doc summary').textContent, open: document.querySelector('#doc details').open, title: document.querySelector('#title').value }));
+        await p.evaluate(() => { const s = document.querySelector('#doc summary'); s.textContent = 'Open me now'; });
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=publish]');
+        await p.waitForFunction(() => /published|✗/.test(document.querySelector('#pub-status').textContent), null, { timeout: 10000 });
+        const pub = await p.textContent('#pub-status');
+        const json2 = JSON.parse(tree.tree.find((x) => x.path === 'localization/foldt.json').content);
+        await c.close();
+        ok(listed.length === 1 && /Folding Test/.test(listed[0]) && back.sum === 'Open me' && back.open && back.title === 'Folding Test' && /refs\/heads\/sofrut\/folding-test$/.test(patched) && msg === 'Post: Folding Test' && /pull\/7/.test(pub)
+            && json2.en.foldt_details1 === '<summary>Open me now</summary><p>Inside, folded. Still inside.</p>' && errs.length === 0,
+            `Sofrut II: a post in progress opens from its pull request's branch and publishes back to it (${JSON.stringify({ listed, back, patched, msg, pub, errs })})`);
+    }
+
     // Sofrut II, round two: description, the site's calendar (never the browser's), shortcuts, undo,
     // source view that can't run code, themed cursors, and a sheet the window manager leaves alone.
     {
@@ -1967,7 +2036,7 @@ try {
         ok(on.shown && /^Bold/.test(on.text) && on.left >= bb.x + 8 + 14 && !on.raw && /^Bold/.test(on.read) && on.color !== on.bg && off.hidden && off.back,
             `Tooltip: the site's own, beside the cursor, and the title is back when the pointer leaves (${JSON.stringify({ on, off })})`);
         // From the keyboard: Tab onto a titled button shows its label under it; Escape puts it away; the mouse takes over when it moves.
-        await p.evaluate(() => document.querySelector('#tb button[data-name="Table"]').focus());
+        await p.evaluate(() => document.querySelector('#tb button[data-name="Details"]').focus());
         await p.keyboard.press('Tab');
         const key = await p.evaluate((s) => { const t = document.querySelector('.tip'), r = t.getBoundingClientRect(), b = document.querySelector(s).getBoundingClientRect();
             return { focused: document.activeElement === document.querySelector(s), shown: !t.hidden, text: t.textContent, under: r.top >= b.bottom && r.top - b.bottom < 10, left: Math.round(r.left - b.left) }; }, sel);
@@ -2075,7 +2144,7 @@ try {
         const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
         const saved = JSON.parse(await fs.readFile(await dl.path(), 'utf8')).flags;
         await c.close();
-        ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
+        ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,it-venice,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
     }
 

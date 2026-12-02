@@ -752,31 +752,21 @@ input:focus-visible {
 }
 
 /* --- SCROLLBAR STYLES --- */
-body::-webkit-scrollbar,
-.content::-webkit-scrollbar,
-.window-list::-webkit-scrollbar,
-.settings-content::-webkit-scrollbar,
-textarea::-webkit-scrollbar {
+/* Every scrolling box, not only the windows: no OS scrollbar anywhere. */
+::-webkit-scrollbar {
   width: var(--sb-size);
   height: var(--sb-size);
 }
-body::-webkit-scrollbar-track,
-.content::-webkit-scrollbar-track,
-.window-list::-webkit-scrollbar-track,
-.settings-content::-webkit-scrollbar-track,
-textarea::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: var(--win-bg-color);
 }
-body::-webkit-scrollbar-thumb,
-.content::-webkit-scrollbar-thumb,
-.window-list::-webkit-scrollbar-thumb,
-.settings-content::-webkit-scrollbar-thumb,
-textarea::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   background: var(--win-bg-color);
   border: 2px solid var(--border-color);
 }
 @supports not selector(::-webkit-scrollbar) {
-  body, .content, .window-list, .settings-content, textarea {
+  * {
     scrollbar-color: var(--border-color) var(--win-bg-color);
     scrollbar-width: thin;
   }
