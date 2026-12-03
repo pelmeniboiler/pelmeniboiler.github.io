@@ -71,6 +71,7 @@ const COLOURS = {
     md: [[[0, 70, 174], 'light'], [[204, 9, 47], 'light'], [[255, 210, 0], 'light']],   // Moldova: no black bands, just the eagle
     'us-oh': [[[191, 10, 48], 'dark']],                          // Ohio: the red stripes dark, so they show
     np: [[[220, 20, 60], 'dark'], [[0, 56, 147], 'dark']],      // Nepal: crimson and its blue border dark, sun and moon white
+    sk: [[[37, 74, 165], 'dark']],                               // Slovakia's arms: the shield dark, not hatched (Wendy: reads fine so)
     do: [[[206, 17, 38], 'dark'], [[0, 45, 98], 'dark']],      // Dominican Republic: red and blue both dark, so its white cross shows
     ve: [[[207, 20, 43], 'light']],                              // Venezuela: the red stripe white (Wendy)
     rh: [[[155, 119, 53], 'dark'], [[134, 102, 46], 'dark']],   // Rhodesia: the brown supporters dark, so they show on the white
