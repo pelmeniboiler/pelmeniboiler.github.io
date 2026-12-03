@@ -2252,6 +2252,25 @@ try {
         ok(files.length > 700 && !Object.keys(off).length, `Flags drawn as a baked page draws them are the theme's two colours, nothing else (${files.length} drawings; ${JSON.stringify(off)})`);
     }
 
+    // CLAUDE: the Claude sun wearing a face. 🌞 ZWJ a face (and ✻ ZWJ ☺, her own) is one glyph, the sun's width; the
+    // emoji viewer shows every face it has.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
+        await p.waitForFunction(() => !document.querySelector('[aria-busy]'), null, { timeout: 20000 }).catch(() => {});
+        const r = await p.evaluate(async () => {
+            const f = new FontFace('CLT', 'url(/styles/fonts/CLAUDE.woff2)'); await f.load(); document.fonts.add(f);
+            const w = (t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px CLT;white-space:pre'; s.textContent = t; document.body.append(s); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x); };
+            const faces = (await (await fetch('/styles/fonts/CLAUDE.json')).json()).faces;
+            const block = [...document.querySelectorAll('.unicode-block')].find((b) => b.querySelector('h2').textContent === 'CLAUDE');
+            return { sun: w('\u{1F31E}‍☀'), cry: w('\u{1F31E}‍\u{1F62D}'), think: w('\u{1F31E}‍\u{1F914}'), hers: w('✻‍☺'), apart: w('\u{1F31E}\u{1F62D}'), faces: faces.length, shown: block ? block.querySelectorAll('.symbol-item').length : 0 };
+        });
+        await c.close();
+        ok(r.faces >= 70 && r.cry === r.sun && r.think === r.sun && r.hers === r.sun && r.apart > r.sun * 1.5 && r.shown === r.faces + 2 && errs.length === 0,
+            `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each (${JSON.stringify({ ...r, errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {

@@ -86,7 +86,7 @@ const SKIP_DIRS = new Set(['_site', 'node_modules', '.git', '.github', 'img', 't
 // The site uses those as icons just as much, and any one of them left as text
 // makes the browser download the whole emoji font stack to find its glyph.
 // One emoji "cluster": flag pair | keycap | pictograph (+VS) (+skin tone) (ZWJ pictograph…)*
-export const EMOJI_RE = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F}|\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
+export const EMOJI_RE = /\u273B\uFE0F?\u200D(?:[\u2600\u263A]|\p{Extended_Pictographic})[\uFE0E\uFE0F]?|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F}|\p{RI}\p{RI}|[#*0-9]️?⃣|\p{Extended_Pictographic}[︎️]?\p{EMod}?(?:‍\p{Extended_Pictographic}[︎️]?\p{EMod}?)*|(?![\u0000-\u218F])[\p{So}\p{Sm}\u2768-\u2775][\uFE0E\uFE0F]?/gu;
 // Pictographic by Unicode's reckoning, but plain typography on this site.
 const NOT_EMOJI = new Set(['©', '®', '™']);
 export const keyOf = (seq) => seq.replace(/[︎️]/g, '');
@@ -163,6 +163,8 @@ function simplifyHeavy(d, upm) {
 
 export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDir } = {}) {
     const fonts = STACK.map((f) => fontkit.openSync(path.join(rootDir, 'styles/fonts', f)));
+    // The Claude sun wearing a face (🌞 or ✻, ZWJ, a face): CLAUDE draws it (build/claudefont.py), before the stack.
+    let claude = null; try { claude = fontkit.openSync(path.join(rootDir, 'styles/fonts', 'CLAUDE.otf')); } catch { /* not built */ }
 
     // 1. Collect sequences used anywhere in the site's sources.
     const keys = new Set();
@@ -185,7 +187,7 @@ export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDi
     const missing = [];
     for (const key of [...keys].sort()) {
         let done = false;
-        for (const font of fonts) {
+        for (const font of /^(?:\u273B|\u{1F31E})\uFE0F?\u200D/u.test(key) && claude ? [claude, ...fonts] : fonts) {
             let run;
             try { run = font.layout(key); } catch { continue; }
             if (run.glyphs.length !== 1 || run.glyphs[0].id === 0) continue;
