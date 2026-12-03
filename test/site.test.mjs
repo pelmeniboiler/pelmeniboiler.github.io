@@ -2221,6 +2221,37 @@ try {
             `Flags baked into pages draw from their lightest copies with no script; those copies under 1 MB gzipped all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, idahoBaked, idahoFit, darkShare, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
     }
 
+    // Drawn as a page draws a baked flag (<use> of its file), every flag a page can point at is the theme's two colours
+    // and nothing else: no black from a pattern the page can't find (Wendy: Slovakia's hatched shield came out black).
+    {
+        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+        const p = await c.newPage(); await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
+        const files = await p.evaluate(async () => {
+            const keys = await (await fetch('/styles/flags/index.json')).json(), tiers = await (await fetch('/styles/flags/tiers.json')).json();
+            const files = keys.flatMap((k) => [...((tiers._patterned || []).includes(k) ? [] : [[k, `/styles/flags/${k}.svg`]]), ...(tiers[k] || []).map((t) => [k, `/styles/flags/${t}/${k}.svg`])]);
+            document.body.innerHTML = '';
+            const box = document.createElement('div'); box.style.cssText = '--text-color:rgb(200,0,0);--flag-dark:rgb(200,0,0);--flag-light:rgb(255,255,200);display:flex;flex-wrap:wrap;width:1200px;position:absolute;top:0;left:0;z-index:99999;background:rgb(255,255,200)';
+            box.innerHTML = files.map(([k, f]) => `<svg viewBox="0 0 640 480" style="width:48px;height:36px;margin:2px;display:block"><use href="${f}#f-${k}"/></svg>`).join('');
+            document.body.append(box); await new Promise((r) => setTimeout(r, 2500)); return files;
+        });
+        await p.setViewportSize({ width: 1200, height: Math.ceil(await p.evaluate(() => document.body.firstElementChild.getBoundingClientRect().height)) });
+        await p.waitForTimeout(1000);
+        const shot = (await p.screenshot()).toString('base64');
+        const off = await p.evaluate(async ([b64, files]) => {
+            const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+            const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height).data;
+            const A = [200, 0, 0], AB = [55, 255, 200], L = AB.reduce((t, v) => t + v * v, 0), cols = Math.floor(1200 / 52), out = {};
+            for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+                const i = 4 * (y * cv.width + x), P = [d[i], d[i + 1], d[i + 2]];
+                const u = Math.max(0, Math.min(1, P.reduce((t, v, j) => t + (v - A[j]) * AB[j], 0) / L));
+                if (Math.hypot(...P.map((v, j) => v - (A[j] + u * AB[j]))) > 60) { const f = files[Math.floor(y / 40) * cols + Math.floor(x / 52)]; if (f) out[f[1]] = (out[f[1]] || 0) + 1; }
+            }
+            return out;
+        }, [shot, files]);
+        await c.close();
+        ok(files.length > 700 && !Object.keys(off).length, `Flags drawn as a baked page draws them are the theme's two colours, nothing else (${files.length} drawings; ${JSON.stringify(off)})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {

@@ -26,6 +26,8 @@
     const index = () => keys || (keys = Promise.all([json('/styles/flags/index.json', []), json('/styles/flags/tiers.json', {})]).then(([k, t]) => { tiers = t; return new Set(k); }));
     // Which copy: the smallest traced one at least twice as high as the flag is drawn, else the full drawing (0).
     const tierFor = (key, px) => (tiers[key] || []).find((h) => h >= 2 * (px || 0)) || 0;
+    // Drawn from its file by <use>: a hatched flag's patterns don't paint so, so never its full drawing, its fullest copy.
+    const useTier = (key, px) => tierFor(key, px) || ((tiers._patterned || []).includes(key) ? (tiers[key] || []).at(-1) || 0 : 0);
     const file = (key, h) => (h ? `/styles/flags/${h}/${key}.svg` : `/styles/flags/${key}.svg`);
     const px = (el) => { const r = el.getBoundingClientRect(); return r.height * (window.devicePixelRatio || 1); };
     const load = (key, size) => (!key ? index() : index().then((k) => {
@@ -89,7 +91,7 @@
         const key = span.dataset.baked || span.dataset.key; if (!key || !span.isConnected) return Promise.resolve();
         const size = px(span.querySelector('svg') || span);
         return index().then(() => {
-            const h = tierFor(key, size), use = span.querySelector('use');
+            const use = span.querySelector('use'), h = use ? useTier(key, size) : tierFor(key, size);
             if (use) { const href = `${file(key, h)}#f-${key}`; if (use.getAttribute('href') !== href) use.setAttribute('href', href); return; }
             const now = +span.dataset.tier || 0;   // 0: the full drawing, already the fullest
             if (now === 0 || (h !== 0 && h <= now)) return;

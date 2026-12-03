@@ -677,6 +677,22 @@ for (const job of jobs) {
             win.append(use); wins.push([under ? 0 : 1, win]);
             pos += out;
         }
+        // A hatched colour set through a custom property is lost when the flag is drawn from its file by <use> (a page's
+        // baked flag): url(#…) in a property resolves against the page, finds no pattern, and paints black. So a window
+        // with hatching draws its own copy of the drawing, its patterns named outright; the shared one goes if unused.
+        for (const [, win] of wins) {
+            const st = win.getAttribute('style') || '', map = [...st.matchAll(/(--f-[\w-]+):(url\(#[^)]+\))/g)];
+            if (!map.length) continue;
+            const copy = inner.cloneNode(true); copy.removeAttribute('id');
+            for (const el of [copy, ...copy.querySelectorAll('*')]) for (const at of ['style', 'fill', 'stroke']) {
+                let v = el.getAttribute(at); if (!v || !v.includes('var(--f-')) continue;
+                for (const [, name, url] of map) v = v.split(`var(${name})`).join(url);
+                el.setAttribute(at, v);
+            }
+            const g = doc.createElementNS(NS, 'g'); g.setAttribute('opacity', '0.999'); g.append(copy);
+            win.querySelector('use').replaceWith(g); win.removeAttribute('style');
+        }
+        if (!wins.some(([, w]) => w.querySelector(`use[href="#${id}"]`))) inner.remove();
         wins.sort((a, b) => a[0] - b[0]).forEach(([, w]) => root.append(w));
         root.prepend(defs);
         // An edge in the text colour, so a flag never vanishes into the page: light on light, or dark on dark.
@@ -713,15 +729,21 @@ console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ")
 // (hatched fields, drawn as lines, rarely are). styles/flags/<height>/<key>.svg; tiers.json says which exist, and
 // scripts/flags.js takes the smallest at least twice as high as the flag is drawn on the screen, else the full one.
 const gz = (t) => zlib.gzipSync(t, { level: 9 }).length;
-const TIERS = [480, 240, 120], tiers = {}, lite = {};
+// A hatched flag's patterns don't paint when it's drawn from its file by <use> (a page's baked flag; Chrome looks for
+// them in the page), so a hatched flag always has every copy, 960 high as well, its hatching traced into shapes, and
+// a page draws it from one of them (tiers.json's _patterned; the full drawing is for inline use and the editor).
+const TIERS = [960, 480, 240, 120], tiers = {}, lite = {};
+const patterned = Object.keys(out).filter((k) => /<pattern\b/.test(out[k])).sort();
 for (const [k, v] of Object.entries(out)) {
-    if (gz(v) < 1500) continue;
+    const always = patterned.includes(k);
+    if (gz(v) < 1500 && !always) continue;
     const vb = v.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
     const svg = v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
     const noEdge = svg.replace(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/, '');
     const edge = (v.match(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/) || v.match(/<rect\b[^>]*\bdata-edge=[^>]*\/>/) || [''])[0];
     let above = gz(v);
     for (const H of TIERS) {
+        if (H === 960 && !always) continue;
         const unit = H / vb[1];   // pixels of this height to a frame unit
         const ink = await trace(page, noEdge, { H, tol: 0.5, mask: 'dark', edge: false });
         const ground = await trace(page, noEdge, { H, tol: 0.5, mask: 'painted', edge: false });
@@ -730,7 +752,7 @@ for (const [k, v] of Object.entries(out)) {
         const t = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}" fill="var(--flag-dark)">`
             + (whole ? `<path fill="var(--flag-light)" d="M0 0h${vb[0]}v${vb[1]}H0z" data-l="0"/>` : `<path fill="var(--flag-light)" d="${pathData(ground.loops)}"${sc} data-l="0"/>`)
             + `<path d="${pathData(ink.loops)}"${sc} data-l="1"/>${edge}</svg>`;
-        if (gz(t) > above * 0.85) continue;
+        if (gz(t) > above * 0.85 && !always) continue;
         (lite[H] = lite[H] || {})[k] = t; (tiers[k] = tiers[k] || []).unshift(H); above = gz(t);
     }
 }
@@ -764,6 +786,7 @@ for (const H of TIERS) {
 }
 let allTiers = {}; if (ONLY) try { allTiers = JSON.parse(await fs.readFile(path.join(DIR, 'tiers.json'), 'utf8')); } catch { /* a first trial */ }
 for (const k of Object.keys(out)) { if (tiers[k]) allTiers[k] = tiers[k]; else delete allTiers[k]; }
+allTiers._patterned = [...new Set([...(ONLY ? allTiers._patterned || [] : []).filter((k) => !(k in out)), ...patterned])].sort();
 await fs.writeFile(path.join(DIR, 'tiers.json'), JSON.stringify(Object.fromEntries(Object.entries(allTiers).sort())));
 // For the flag tweaker: how each flag is drawn now, and the calls it was drawn with.
 const how = (k) => { const j = jobs.find((x) => x.key === k); return j.from.startsWith('arms') ? 'arms' : SHAPED[k] ? 'shaped' : OUTLINE.has(k) ? 'outline' : /<pattern/.test(out[k]) ? 'hatch' : TWO_COLOURS.has(k) ? 'two' : 'plain'; };
