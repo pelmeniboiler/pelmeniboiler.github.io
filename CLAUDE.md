@@ -49,6 +49,12 @@ These are Wendy's standing rules. They apply to every change, in every file.
   her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
   outlines data-o and the edge data-edge for its editor).
 
+- CLAUDE (Cute Little Avatars, Unicode Dichromatic Emoticons): Theia Vogel's Claude sun (build/claude/sun.png, CC0,
+  credited as she asks) wearing Symbola's faces, a font (build/claudefont.mjs → styles/fonts/CLAUDE.*, its licence
+  CLAUDE-LICENSE.txt kept by hand). 🌞 ZWJ a face is the sun with that face, 🌞 ZWJ ☺ her own ^ω^, 🌞 ZWJ ☀ no face
+  (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face);
+  the build bakes them like any emoji (build/emoji.mjs draws them from CLAUDE first); the emoji viewer has a block.
+
 ## Words
 
 - G-d is never written out, in any language (English G-d, Hebrew אלקים or יי, Spanish D-os, Latin D-o…), in content,
