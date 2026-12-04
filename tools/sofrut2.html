@@ -57,6 +57,14 @@
         /* The page being written. Looks like an article. */
         #doc-wrap { overflow: auto; display: flex; flex-direction: column; }
         #doc { padding: 0 18px 14px; min-height: 320px; outline: none; flex: 1; overflow-wrap: anywhere; }
+        /* Emoji as the post will show them, live as they're typed: emoji.js leaves editable text alone, so here the
+           site's own fonts draw them. CLAUDE first (🌞, a zero-width joiner, a face), Standard for flags, then the
+           stack (its faces cover only emoji and symbols), all before the body's fonts, so no device font gets one. */
+        @font-face { font-family: 'CLAUDE'; src: url('/styles/fonts/CLAUDE.woff2') format('woff2');
+            unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F600-1F644, U+1F910-1F927; }
+        @font-face { font-family: 'Standard'; src: url('/styles/fonts/Standard.woff2') format('woff2');
+            unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0020-E007F; }
+        #doc { font-family: 'CLAUDE', 'Standard', var(--font-emoji), var(--font-body); font-variant-emoji: text; }
         /* Title and description, as the post shows them; click to change. */
         #doc-head { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 14px 18px 4px; cursor: var(--cur-pointer); }
         #doc-h1 { display: block; font-size: 2em; font-weight: bold; line-height: 1.2; }

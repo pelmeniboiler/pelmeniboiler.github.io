@@ -1708,6 +1708,27 @@ try {
             `Daylight figure: walks through the year until focused; keys move the date (${JSON.stringify({ caption, w0, w1, held, before: before.date, later: later.date, errs })})`);
     }
 
+    // Sofrut II: emoji typed into the post are drawn live by the site's fonts (CLAUDE, Standard, the stack), never the device's.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.keyboard.press('Escape');
+        await p.click('#doc');
+        await p.keyboard.insertText('ab \u{1F31E}\u200D\u{1F920} \u{1F1EF}\u{1F1F5} \u26C4 \u{1F31E}');
+        const r = await p.evaluate(async () => {
+            await document.fonts.ready; await new Promise((res) => setTimeout(res, 300)); await document.fonts.ready;
+            const doc = document.getElementById('doc');
+            const loaded = (fam) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === fam && f.status === 'loaded');
+            const width = (s) => { const sp = document.createElement('span'); sp.textContent = s; doc.appendChild(sp); const w = sp.getBoundingClientRect().width; sp.remove(); return w; };
+            return { family: getComputedStyle(doc).fontFamily.split(',')[0].replace(/["']/g, ''), claude: loaded('CLAUDE'), standard: loaded('Standard'), symbola: loaded('SymbolaNoRI'),
+                joined: Math.abs(width('\u{1F31E}\u200D\u{1F920}') - width('\u{1F31E}')) < 1, swapped: doc.querySelectorAll('.emoji').length };
+        });
+        ok(r.family === 'CLAUDE' && r.claude && r.standard && r.symbola && r.joined && !r.swapped && !errs.length,
+            `Sofrut II: emoji are drawn live by the site's fonts as they're typed (${JSON.stringify({ ...r, errs })})`);
+        await c.close();
+    }
+
     // Sofrut II: a picture from this device shows in the post as it's written, and sending puts it beside the post
     // (photos/<slug>/<name>, its own blob), the post pointing there.
     {
