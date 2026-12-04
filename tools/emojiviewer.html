@@ -115,7 +115,11 @@
     <div class="container">
         <h1>Unicode Symbol &amp; Emoji Viewer</h1>
         <div id="symbol-container">
-            <!-- Unicode blocks will be generated here by JavaScript -->
+            <!-- Unicode blocks are generated here by JavaScript, each with an id from its name (#flags, #claude,
+                 #miscellaneous-symbols…) that a link can jump to. The ones the posts link to are here already, so the
+                 link check sees them; the script fills them in. -->
+            <div class="unicode-block" id="flags"></div>
+            <div class="unicode-block" id="claude"></div>
         </div>
     </div>
     
@@ -225,8 +229,10 @@
                 }
 
                 unicodeBlocks.forEach((block) => {
-                    const blockDiv = document.createElement('div');
+                    const id = block.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                    const blockDiv = document.getElementById(id) || document.createElement('div');
                     blockDiv.className = 'unicode-block';
+                    blockDiv.id = id;
                     const blockTitle = document.createElement('h2');
                     blockTitle.textContent = block.codes || block.type === 'claude'
                         ? block.name
@@ -260,7 +266,7 @@
                         }
                     }
 
-                    if (!gridDiv.children.length) return;
+                    if (!gridDiv.children.length) { blockDiv.remove(); return; }
                     blockDiv.appendChild(gridDiv);
                     mainContainer.appendChild(blockDiv);
                 });
@@ -293,7 +299,12 @@
                     });
                     return Promise.race([Promise.all([document.fonts.ready, flagsIn]), new Promise((r) => setTimeout(r, 8000))]);
                 })
-                .then(() => { mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy'); });
+                .then(() => {
+                    mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy');
+                    // The section a link asked for (/tools/emojiviewer.html#claude): it wasn't drawn when the page arrived.
+                    const go = () => { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) el.scrollIntoView({ block: 'start' }); };
+                    go(); window.addEventListener('hashchange', go);
+                });
         });
     </script>
 
