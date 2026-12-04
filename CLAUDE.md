@@ -55,7 +55,11 @@ These are Wendy's standing rules. They apply to every change, in every file.
   (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face). A face's ring lies on the
   sun's (no ring inside the disc); the face is laid on the sun as on paper, all it encloses white, its lines black,
   so what grows out of it (a halo, plumes, tears, a tongue, an antenna) is white with a black outline, joined to
-  the face, with a white gap round it except at the ring; the robot's head, not a ring, sits whole in the disc;
+  the face, with a white gap round it except at the ring; the robot's head, not a ring, sits whole in the disc.
+  What's white and meets the ring (plumes, a tongue, a brim) carries on through it into the face, on top. Her calls
+  (TWEAKS in build/claudefont.mjs): the angel's halo an open ring, the sun through it; the cowboy's hat on top, the sun
+  gone above its brim, its arms meeting the brim below, one half hidden in front of it (as her drawing); rolling-on-the-floor just its face (no
+  shoes, no hand); the scream's hands and the huffing plumes filled, the plumes white from the nose down;
   the build bakes them like any emoji (build/emoji.mjs draws them from CLAUDE first); the emoji viewer has a block.
 
 ## Words
