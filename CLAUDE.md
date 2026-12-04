@@ -71,6 +71,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   cut between its two lams with a dash in the gap (Iran's emblem, the Name drawn, has its sword parted); the states'
   mottos read G-D; El Salvador's and the Dominican Republic's DIOS reads D-OS; Monaco's DEO reads D-O.
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
+- What Claude writes in a post is a Claudement: a dashed box (.claude-box), captioned Claudementary (in Hebrew,
+  Claudesafot: vault/terms.json), with a Claudemoji Claude picks for its vibe in the corner.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
 
 ## Workflow

@@ -133,7 +133,7 @@
     line-height: 1.5em;
     background: var(--win-bg-color, var(--bg-color));
 }
-#gallery-window .content .claude-mark { width: 2em; height: 2em; }
+#gallery-window .content .claude-mark { font-size: 2em; line-height: 1; }   /* the Claudemoji in a Claudement's corner */
 #gallery-window .content figure > figcaption {
     text-align: center;
 }
