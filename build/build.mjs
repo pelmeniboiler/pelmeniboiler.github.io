@@ -43,7 +43,7 @@ const ROOT_DIR = OUT_DIR;
 
 // Not part of the site: tooling, repo metadata, notes.
 const NOT_SITE = new Set(['_site', 'node_modules', 'build', 'test', 'vault', 'package.json', 'package-lock.json',
-    'LICENSE', 'plan.md', 'graflect-plan.md', 'README.md', 'CLAUDE.md']);
+    'LICENSE', 'plan.md', 'graflect-plan.md', 'README.md', 'CLAUDE.md', 'comments-worker']);
 // Output of older in-place builds that may still be lying around in a working
 // tree. Never copy it: the build regenerates all of it in /_site.
 const STALE_OUTPUT = [/^sitemap\.xml$/, /^rss$/, /^zine$/, /^img$/, /^styles\/emoji$/, /^blog\/blog-manifest\.json$/,
