@@ -161,6 +161,20 @@ for (const [cp, face] of Object.entries(faces)) {
                 if (size[id] > size[best]) best = id;
             }
             for (let i = 0; i < W * H; i++) if (sunLeft[i] && lab[i] !== best) sunLeft[i] = 0;
+            // An arm the hat half hides, its tip still showing, comes out in front of the brim (her drawing): the arms
+            // are where the sun reaches furthest, angle by angle; one whose tip shows and part of whose length is
+            // hidden is drawn whole, over the hat.
+            const ang = (i) => (Math.atan2(Math.floor(i / W) + 0.5 - DY, i % W + 0.5 - DX) * 180 / Math.PI + 360) % 360;
+            const reachR = new Float32Array(360);
+            for (let i = 0; i < W * H; i++) if (sun[i]) { const a = Math.floor(ang(i)); reachR[a] = Math.max(reachR[a], R[i]); }
+            for (let a = 0; a < 360; a++) {
+                let peak = true; for (let d = -10; d <= 10; d++) if (d && reachR[(a + d + 360) % 360] > reachR[a]) peak = false;
+                if (!peak || reachR[a] < DR * 1.5) continue;
+                const inArm = (i) => { const d = Math.abs(((ang(i) - a + 540) % 360) - 180); return sun[i] && d <= 12 && R[i] > ringOut + 2; };
+                let tipShows = false, hidden = 0;
+                for (let i = 0; i < W * H; i++) { if (!inArm(i)) continue; if (R[i] > reachR[a] - 6 && sunLeft[i]) tipShows = true; if (white[i]) hidden++; }
+                if (tipShows && hidden > 20) for (let i = 0; i < W * H; i++) if (inArm(i)) sunLeft[i] = 1;
+            }
         }
         for (let i = 0; i < W * H; i++) { const on = F[i] || sunLeft[i]; im.data[i * 4 + 3] = 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = on ? 0 : 255; }
         g.putImageData(im, 0, 0);
