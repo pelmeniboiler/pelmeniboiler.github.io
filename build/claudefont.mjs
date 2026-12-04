@@ -132,12 +132,7 @@ for (const [cp, face] of Object.entries(faces)) {
                 for (let r = DR - 1; r <= ringOut + 3; r += 0.5) { const q = px(a, r); if (q >= 0) { F[q] = 0; S[q] = 1; } }
             }
         }
-        // A hat sits on top: the sun is gone above its brim, all across it, and its brim meets the sun's arms below.
-        let hatTop = null;
-        if (tw.hat) {
-            hatTop = new Int32Array(W).fill(-1);
-            for (let i = 0; i < W * H; i++) { const y = Math.floor(i / W); if (S[i] && R[i] > ringOut + 1 && y < DY) hatTop[i % W] = Math.max(hatTop[i % W], y); }
-        }
+        // A hat sits on top: the sun is hidden where the hat is, with no gap, so the arms go in behind it.
         // The gap: white within GAP of the face's shape, where what's nearest is something grown out of the face, not
         // the face and its ring (found by spreading out from both at once, a step at a time).
         const near = new Int8Array(W * H).fill(-1), far = new Uint8Array(W * H); let front = [];
@@ -148,19 +143,11 @@ for (const [cp, face] of Object.entries(faces)) {
             front = next;
         }
         const white = new Uint8Array(W * H);
-        for (let i = 0; i < W * H; i++) white[i] = S[i] || (!tw.hat && near[i] === 1 && (!filled[i] || far[i] <= 1)) || (hatTop && Math.floor(i / W) <= hatTop[i % W]) ? 1 : 0;
+        for (let i = 0; i < W * H; i++) white[i] = S[i] || (!tw.hat && near[i] === 1 && (!filled[i] || far[i] <= 1)) ? 1 : 0;
         const c = new OffscreenCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H);
-        // Under a hat, only the sun's main piece stays: tips of its arms cut off above the brim go.
+        // Under a hat, the arms reaching up go in behind it; those reaching out sideways come out in front of its brim.
         const sunLeft = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) sunLeft[i] = sun[i] && !white[i] ? 1 : 0;
         if (tw.hat) {
-            const lab = new Int32Array(W * H), size = [0]; let best = 0;
-            for (let s0 = 0; s0 < W * H; s0++) {
-                if (!sunLeft[s0] || lab[s0]) continue;
-                const id = size.length; size.push(0); const st = [s0]; lab[s0] = id;
-                while (st.length) { const i = st.pop(); size[id]++; const x = i % W, y = (i - x) / W; for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && sunLeft[j] && !lab[j]) { lab[j] = id; st.push(j); } }
-                if (size[id] > size[best]) best = id;
-            }
-            for (let i = 0; i < W * H; i++) if (sunLeft[i] && lab[i] !== best) sunLeft[i] = 0;
             // An arm reaching out sideways (within 35° of level) that the hat hides some of comes out in front of the
             // brim (her drawing): the arms are where the sun reaches furthest, angle by angle; those reaching up stay
             // behind the crown.
