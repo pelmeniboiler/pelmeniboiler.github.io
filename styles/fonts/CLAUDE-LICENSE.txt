@@ -1,34 +1,21 @@
 CLAUDE
-Cute Little Avatars, Unicode Dichromatic Emoticons
+Cute Little Avatars, Unicode, Dichromatic Emoticons
 Version 1.0 (2026), https://pelmeniboiler.github.io
 
-Copyright 2026 Wendy (pelmeniboiler.github.io). Made by Claude, with Wendy.
+Made by Claude, with Wendy (pelmeniboiler.github.io), 2026.
 
 Type 🌞 (U+1F31E), a zero-width joiner (U+200D), then a face: 🌞‍😭 is the Claude sun wearing 😭. 🌞‍☺ is the sun as
 Theia Vogel drew it; 🌞‍☀ is the sun with no face. ✻ (U+273B) works as the base too, where a program joins it.
 
 LICENSE
 
-This font is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
-Legal code: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+To the extent possible under law, Wendy has waived all copyright and related or neighbouring rights to this font,
+under Creative Commons CC0 1.0 Universal (public domain dedication). Use it, change it, sell it, or do literally
+anything else with it; no permission or credit needed.
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
-You are free to:
-  Share: copy and redistribute the font in any medium or format, for any purpose, even commercially.
-  Adapt: remix, transform and build upon the font, for any purpose, even commercially.
-
-Under the following terms:
-  Attribution: you must give appropriate credit (this notice, with the credits below), provide a link to the
-    license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that
-    suggests the licensor or the authors below endorse you or your use.
-  ShareAlike: if you remix, transform or build upon the font, you must distribute your contributions under the
-    same license as the original.
-  No additional restrictions: you may not apply legal terms or technological measures that legally restrict
-    others from doing anything the license permits.
-
-You do not have to comply with the license for elements of the font in the public domain or where your use is
-permitted by an applicable exception or limitation. No warranties are given. The license may not give you all of
-the permissions necessary for your intended use; for example, other rights such as publicity, privacy or moral
-rights may limit how you use the material.
+What it is made from is free the same way: the sun is CC0, and Symbola's faces are "free for any use". Credit is
+not required, but it is kind; Theia Vogel asks for it.
 
 CREDITS
 

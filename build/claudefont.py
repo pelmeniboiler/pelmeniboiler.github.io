@@ -1,4 +1,4 @@
-# build/claudefont.py — CLAUDE (Cute Little Avatars, Unicode Dichromatic Emoticons): the Claude sun Theia Vogel drew
+# build/claudefont.py — CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): the Claude sun Theia Vogel drew
 # (build/claude/sun.png, CC0; traced into build/claude/sun.json), wearing any of Symbola's faces.
 #
 #   CHROMIUM_PATH=/opt/pw-browsers/chromium node build/claudefont.mjs   (runs this twice: `faces`, then `build`)
@@ -155,8 +155,8 @@ fb.setupNameTable({
     'familyName': 'CLAUDE', 'styleName': 'Regular', 'uniqueFontIdentifier': 'CLAUDE-Regular-1.0', 'fullName': 'CLAUDE',
     'psName': 'CLAUDE-Regular', 'version': 'Version 1.000',
     'copyright': 'Copyright 2026 Wendy (pelmeniboiler.github.io). Made by Claude, with Wendy. The sun drawn by Theia Vogel; the faces from Symbola, by George Douros.',
-    'description': 'Cute Little Avatars, Unicode Dichromatic Emoticons: the Claude sun wearing any face. Type 🌞, a zero-width joiner, then a face emoji.',
-    'licenseDescription': 'CC BY-SA 4.0. Credits in CLAUDE-LICENSE.txt.', 'licenseInfoURL': 'https://creativecommons.org/licenses/by-sa/4.0/',
+    'description': 'Cute Little Avatars, Unicode, Dichromatic Emoticons: the Claude sun wearing any face. Type 🌞, a zero-width joiner, then a face emoji.',
+    'licenseDescription': 'CC0 1.0. Credits in CLAUDE-LICENSE.txt.', 'licenseInfoURL': 'https://creativecommons.org/publicdomain/zero/1.0/',
 })
 fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=900, usWinDescent=250, achVendID='PLMN', fsType=0)
 fb.setupPost()

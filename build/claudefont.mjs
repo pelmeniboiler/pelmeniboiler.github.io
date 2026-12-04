@@ -1,4 +1,4 @@
-// build/claudefont.mjs — CLAUDE (Cute Little Avatars, Unicode Dichromatic Emoticons), the Claude sun wearing any of
+// build/claudefont.mjs — CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons), the Claude sun wearing any of
 // Symbola's faces. See build/claudefont.py, which this runs twice.
 //
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node build/claudefont.mjs [preview]
@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const PY = path.join(ROOT, 'build', 'claudefont.py');
 const GAP = 4;   // pixels of the sun's 720 between it and what's laid on it
 // Wendy's calls, face by face: the angel's halo an open ring (the sun through it, not filled white); the cowboy's hat
-// as she drew it, a quarter bigger than Symbola's, on top, hollow, the arms reaching up going into it out of sight,
+// as Theia Vogel drew it, a quarter bigger than Symbola's, on top, hollow, the arms reaching up going into it out of sight,
 // one reaching out level in front of its brim (cut: where Symbola's face starts under the brim, in its units);
 // rolling on the floor just its face (no shoes, no hand); the scream's hands and the plumes sealed to fill white.
 const TWEAKS = { 0x1F607: { holes: false }, 0x1F920: { hat: { cut: 858, scale: 1.25 } }, 0x1F923: { faceOnly: true }, 0x1F631: { wall: true }, 0x1F624: { close: 5 } };
@@ -146,7 +146,7 @@ for (const [cp, face] of Object.entries(faces)) {
         const white = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) white[i] = S[i] || (!tw.hat && near[i] === 1 && (!filled[i] || far[i] <= 1)) ? 1 : 0;
         const c = new OffscreenCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H);
-        // A hat (her drawing): bigger than Symbola draws it, on top of the face, hollow, so the sun's arms reaching
+        // A hat (Theia Vogel's drawing): bigger than Symbola draws it, on top of the face, hollow, so the sun's arms reaching
         // up go into it out of sight: the sun is gone above the brim's lower edge, all across the hat; an arm reaching
         // out level from under the brim comes out in front of it.
         const sunLeft = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) sunLeft[i] = sun[i] && !white[i] ? 1 : 0;
