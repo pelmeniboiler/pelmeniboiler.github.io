@@ -22,9 +22,10 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const PY = path.join(ROOT, 'build', 'claudefont.py');
 const GAP = 4;   // pixels of the sun's 720 between it and what's laid on it
 // Wendy's calls, face by face: the angel's halo an open ring (the sun through it, not filled white); the cowboy's hat
-// on top, the sun gone above its brim, its arms meeting the brim below; rolling on the floor just its face (no shoes,
-// no hand); the scream's hands and the huffing face's plumes sealed enough to fill white.
-const TWEAKS = { 0x1F607: { holes: false }, 0x1F920: { hat: true }, 0x1F923: { faceOnly: true }, 0x1F631: { wall: true }, 0x1F624: { close: 5 } };
+// as she drew it, a quarter bigger than Symbola's, on top, hollow, the arms reaching up going into it out of sight,
+// one reaching out level in front of its brim (cut: where Symbola's face starts under the brim, in its units);
+// rolling on the floor just its face (no shoes, no hand); the scream's hands and the plumes sealed to fill white.
+const TWEAKS = { 0x1F607: { holes: false }, 0x1F920: { hat: { cut: 858, scale: 1.25 } }, 0x1F923: { faceOnly: true }, 0x1F631: { wall: true }, 0x1F624: { close: 5 } };
 const SUN = JSON.parse(await fs.readFile(path.join(ROOT, 'build', 'claude', 'sun.json'), 'utf8'));
 const faces = JSON.parse(spawnSync('python3', [PY, 'faces'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -121,7 +122,7 @@ for (const [cp, face] of Object.entries(faces)) {
         for (let i = 0; i < W * H; i++) S[i] = tw.holes === false ? (F[i] || R[i] <= ringOut ? 1 : 0) : filled[i];
         // What's filled white outside the face and meets its ring (a plume, a tongue, a brim) carries on through the
         // ring into the face, on top of it: at each quarter degree, white just outside the ring means white across it.
-        if (face.ring && tw.holes !== false) {
+        if (face.ring && tw.holes !== false && !tw.hat) {   // (a hat is laid on afresh, below)
             // (white at two depths, over at least a degree, so specks at the ring's rough edge don't count)
             const px = (a, r) => { const X = Math.floor(DX + r * Math.cos(a * Math.PI / 720)), Y = Math.floor(DY + r * Math.sin(a * Math.PI / 720)); return X >= 0 && Y >= 0 && X < W && Y < H ? Y * W + X : -1; };
             const open = (a) => [ringOut + 3, ringOut + 6].every((r) => { const o = px(a, r); return o >= 0 && S[o] && !F[o]; });
@@ -145,25 +146,54 @@ for (const [cp, face] of Object.entries(faces)) {
         const white = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) white[i] = S[i] || (!tw.hat && near[i] === 1 && (!filled[i] || far[i] <= 1)) ? 1 : 0;
         const c = new OffscreenCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H);
-        // Under a hat, the arms reaching up go in behind it; those reaching out sideways come out in front of its brim.
+        // A hat (her drawing): bigger than Symbola draws it, on top of the face, hollow, so the sun's arms reaching
+        // up go into it out of sight: the sun is gone above the brim's lower edge, all across the hat; an arm reaching
+        // out level from under the brim comes out in front of it.
         const sunLeft = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) sunLeft[i] = sun[i] && !white[i] ? 1 : 0;
+        let hatS = null, hatInk = null;
         if (tw.hat) {
-            // An arm reaching out sideways (within 35° of level) that the hat hides some of comes out in front of the
-            // brim (her drawing): the arms are where the sun reaches furthest, angle by angle; those reaching up stay
-            // behind the crown.
+            const yCut = DY - (tw.hat.cut - cy) * k, z = tw.hat.scale;   // the face's top under the brim, in pixels
+            const Hm = new Uint8Array(W * H);
+            for (let i = 0; i < W * H; i++) if (S[i] && (R[i] > ringOut + 1 || Math.floor(i / W) < yCut)) Hm[i] = 1;
+            hatS = new Uint8Array(W * H); hatInk = new Uint8Array(W * H);
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const u = Math.floor(DX + (x + 0.5 - DX) / z), v = Math.floor(yCut + (y + 0.5 - yCut) / z);
+                if (u < 0 || v < 0 || u >= W || v >= H) continue;
+                const j = v * W + u; if (Hm[j]) { hatS[y * W + x] = 1; if (F[j]) hatInk[y * W + x] = 1; }
+            }
+            for (let i = 0; i < W * H; i++) {   // where Symbola's own hat was, outside the face, the sun again
+                if (Hm[i]) F[i] = 0;
+                if ((Hm[i] || (S[i] && R[i] >= DR)) && sun[i]) sunLeft[i] = 1;
+            }
+            const bottom = new Int32Array(W).fill(-1);
+            for (let i = 0; i < W * H; i++) if (hatS[i]) bottom[i % W] = Math.max(bottom[i % W], Math.floor(i / W));
+            for (let i = 0; i < W * H; i++) { const y = Math.floor(i / W); if (hatS[i] || (y <= bottom[i % W] && y < yCut)) sunLeft[i] = 0; }   // (lower, where the brim droops, only the hat itself hides it)
+            // only the sun's main piece: tips of arms cut off above the brim go
+            const lab = new Int32Array(W * H), size = [0]; let best = 0;
+            for (let s0 = 0; s0 < W * H; s0++) {
+                if (!sunLeft[s0] || lab[s0]) continue;
+                const id = size.length; size.push(0); const st = [s0]; lab[s0] = id;
+                while (st.length) { const i = st.pop(); size[id]++; const x = i % W, y = (i - x) / W; for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && sunLeft[j] && !lab[j]) { lab[j] = id; st.push(j); } }
+                if (size[id] > size[best]) best = id;
+            }
+            for (let i = 0; i < W * H; i++) if (sunLeft[i] && lab[i] !== best) sunLeft[i] = 0;
+            // an arm reaching out within 20° of level that the hat hides some of: drawn whole, in front of the brim
             const ang = (i) => (Math.atan2(Math.floor(i / W) + 0.5 - DY, i % W + 0.5 - DX) * 180 / Math.PI + 360) % 360;
             const reachR = new Float32Array(360);
             for (let i = 0; i < W * H; i++) if (sun[i]) { const a = Math.floor(ang(i)); reachR[a] = Math.max(reachR[a], R[i]); }
             for (let a = 0; a < 360; a++) {
                 let peak = true; for (let d = -10; d <= 10; d++) if (d && reachR[(a + d + 360) % 360] > reachR[a]) peak = false;
                 if (!peak || reachR[a] < DR * 1.5) continue;
+                const level = Math.min(Math.abs(((a + 180) % 360) - 180), Math.abs(a - 180)) <= 20;
                 const inArm = (i) => { const d = Math.abs(((ang(i) - a + 540) % 360) - 180); return sun[i] && d <= 12 && R[i] > ringOut + 2; };
-                const level = Math.min(Math.abs(((a + 180) % 360) - 180), Math.abs(a - 180)) <= 35;
-                let hidden = 0; for (let i = 0; i < W * H; i++) if (inArm(i) && white[i]) hidden++;
-                if (level && hidden > 20) for (let i = 0; i < W * H; i++) if (inArm(i)) sunLeft[i] = 1;
+                let hidden = 0; for (let i = 0; i < W * H; i++) if (inArm(i) && !sunLeft[i]) hidden++;
+                if (level && hidden > 20) for (let i = 0; i < W * H; i++) if (inArm(i)) { sunLeft[i] = 1; hatS[i] = 0; hatInk[i] = 0; }
             }
         }
-        for (let i = 0; i < W * H; i++) { const on = F[i] || sunLeft[i]; im.data[i * 4 + 3] = 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = on ? 0 : 255; }
+        for (let i = 0; i < W * H; i++) {
+            const on = hatS && hatS[i] ? hatInk[i] : F[i] || sunLeft[i];
+            im.data[i * 4 + 3] = 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = on ? 0 : 255;
+        }
         g.putImageData(im, 0, 0);
         return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
     }, { SUN, face, GAP, tw: TWEAKS[cp] || {} });
