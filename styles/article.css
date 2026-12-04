@@ -106,23 +106,23 @@
     #gallery-window .content .font-sandwich td { padding: 0.15em 0.2em; }
 }
 /* A change log: no rules, a dashed edge, its caption (Claude's mark, then the words) breaking the edge at the bottom right. */
-#gallery-window .content .changelog {
+#gallery-window .content .claude-box {
     position: relative;
     border: 2px dashed var(--border-color);
     margin: 1em 0 1.8em;
     padding: 0.6em 1em 1.1em;
     font-size: 14px;   /* the paragraphs' size */
 }
-#gallery-window .content .changelog table { border-collapse: collapse; font-size: inherit; }
-#gallery-window .content .changelog td,
-#gallery-window .content .changelog figcaption { font-size: inherit; }
-#gallery-window .content .changelog td {
+#gallery-window .content .claude-box table { border-collapse: collapse; font-size: inherit; }
+#gallery-window .content .claude-box td,
+#gallery-window .content .claude-box figcaption { font-size: inherit; }
+#gallery-window .content .claude-box td {
     border: 0;
     padding: 0.25em 1em 0.25em 0;
     vertical-align: top;
 }
-#gallery-window .content .changelog td:first-child { white-space: nowrap; }
-#gallery-window .content .changelog figcaption {
+#gallery-window .content .claude-box td:first-child { white-space: nowrap; }
+#gallery-window .content .claude-box figcaption {
     position: absolute;
     right: 1.2em;
     bottom: -1em;
