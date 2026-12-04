@@ -11,10 +11,12 @@
 # ✻ works as the base too (✻ ZWJ 😭), but a browser draws ✻ and an emoji face in separate runs, so only the build
 # (which shapes with fontkit) and the text-style tails (✻ ZWJ ☺, ☀, ☹) join that way; 🌞 joins everywhere. A
 # variation selector after the face (☺️) makes Chrome split it off, so the face goes bare.
-# A face is Symbola's glyph cut to the circle just inside its ring (build/claudefont.mjs draws it so clipped and
-# traces it), scaled into the sun's disc: the ring and whatever is outside it (a halo, horns, hands) go, tears and
-# masks that touch the ring keep the part inside. One colour: the sun and the face are ink, the disc is paper, so it
-# follows the text colour like any letter.
+# A face is Symbola's glyph set on the sun so that its ring lies on the sun's ring (the edge of the disc): what's
+# inside the ring is in the disc, the ring itself is the sun's, and what's outside it (a halo, plumes, a tongue, a
+# thermometer, an antenna) lies on the sun, white with a black outline (cut out of the sun with a little gap round
+# it). The robot's head isn't a ring: it goes whole in the disc, its antenna out on the sun. build/claudefont.mjs
+# draws each so in the browser and traces it. One colour: the ink is the sun and the face, the paper the disc and
+# the gaps, so it follows the text colour like any letter.
 import json, sys
 from pathlib import Path
 from fontTools.ttLib import TTFont
@@ -35,8 +37,7 @@ SYM_GS, SYM_CMAP, SYM_UPM = SYM.getGlyphSet(), SYM.getBestCmap(), SYM['head'].un
 
 UPM, FH, BOTTOM, SIDE = 1000, 940, -170, 30      # the sun's height, its foot below the baseline, room either side
 STAR, ZWJ, SUNCP, SMILE, VS16, SUNFACE = 0x273B, 0x200D, 0x2600, 0x263A, 0xFE0F, 0x1F31E
-# Faces: the smileys, not the hands, people or cats (their heads aren't a ring round a face); only those whose ring
-# can be found (see circle), so every face sits in the disc.
+# Faces: the smileys, not the hands, people or cats (their heads aren't a ring round a face).
 FACES = [cp for cp in [*range(0x1F600, 0x1F638), *range(0x1F641, 0x1F645), 0x2639, *range(0x1F910, 0x1F918),
                        *range(0x1F920, 0x1F926), *range(0x1F927, 0x1F930)] if cp in SYM_CMAP]
 
@@ -54,31 +55,36 @@ def play(c, pen):
 def measure(c):
     bp, ap = BoundsPen(None), AreaPen(); play(c, bp); play(c, ap); return bp.bounds, ap.value
 
-def circle(cp):
-    """Where a face's ring is: its inside edge, the largest round hole (a halo, horns, tears or hands joined to the
-    outside of the ring don't change it). Where features touch the ring from inside and no round hole is left,
-    Symbola's usual face circle (all its smileys share it), if the glyph covers it."""
+def geometry(cp):
+    """Where a face is, for build/claudefont.mjs to set it on the sun. Most of Symbola's faces are a ring: its inside
+    edge is the largest round hole (a halo, horns, plumes or hands joined to the outside of the ring don't change it),
+    its outside edge the round outline around that (the narrower way across, so what's joined on doesn't count).
+    Where features touch the ring from inside and no round hole is left, Symbola's usual face circle (all its smileys
+    share it). A face that isn't round (the robot's head) is its largest outline's box."""
     cs = contours(cp); inf = [measure(c) for c in cs]
     gx0, gy0 = min(f[0][0] for f in inf), min(f[0][1] for f in inf)
     gx1, gy1 = max(f[0][2] for f in inf), max(f[0][3] for f in inf)
     size = max(gx1 - gx0, gy1 - gy0) / 2
-    ink = 1 if inf[max(range(len(cs)), key=lambda i: abs(inf[i][1]))][1] > 0 else -1
+    big = max(range(len(cs)), key=lambda i: abs(inf[i][1])); ink = inf[big][1] > 0
     best = None
     for i, ((a, b, c, d), ar) in enumerate(inf):
-        if (ar > 0) == (ink > 0): continue
+        if (ar > 0) == ink: continue
         w, h = (c - a) / 2, (d - b) / 2
         if abs(w - h) > 0.1 * max(w, h) or max(w, h) < 0.5 * size: continue
-        if not best or w > best[2]: best = ((a + c) / 2, (b + d) / 2, max(w, h))
-    if best: return best
+        if not best or w > best[2]: best = ((a + c) / 2, (b + d) / 2, max(w, h), (a, b, c, d))
+    if best:
+        cx, cy, rin, (a, b, c, d) = best
+        around = [min(f[0][2] - f[0][0], f[0][3] - f[0][1]) / 2 for f in inf if (f[1] > 0) == ink and f[0][0] < a and f[0][1] < b and f[0][2] > c and f[0][3] > d]
+        rout = min(around) if around else rin * RING
+        return {'ring': [cx, cy, rin, max(rin * 1.02, min(rout, rin * 1.3))]}
     cx, cy, r = USUAL
-    if gx0 <= cx - r and gx1 >= cx + r and gy0 <= cy - r and gy1 >= cy + r: return USUAL
-    return None
-USUAL = (938.0, 582.0, 756.0)
+    if gx0 <= cx - r and gx1 >= cx + r and gy0 <= cy - r and gy1 >= cy + r: return {'ring': [cx, cy, r, r * RING]}
+    return {'box': list(inf[big][0])}
+USUAL, RING = (938.0, 582.0, 756.0), 1.1   # Symbola's usual face circle (inside edge), and its outside edge to inside
 
 def glyph_d(cp):
     sp = SVGPathPen(None); SYM_GS[SYM_CMAP[cp]].draw(sp); return sp.getCommands()
 
-FACES = [cp for cp in FACES if circle(cp)]
 # The sun, from its tracing (pixels, y down) to font units (y up).
 s = FH / SUN['h']; WIDTH = round(SUN['w'] * s) + 2 * SIDE
 pt = lambda x, y: (SIDE + round(x * s), BOTTOM + FH - round(y * s))
@@ -94,17 +100,9 @@ def draw_loops(pen, loops):
         for p in pts[1:]: pen.lineTo(p)
         pen.closePath()
 
-TRACED = {}   # cp → loops of the face cut to its circle, in a square of side T['side'] (pixels, y down)
+TRACED = {}   # cp → loops of the whole glyph, the sun with that face on it, in the sun's own pixels (build/claudefont.mjs)
 def draw_face(pen, cp):
-    t = TRACED[str(cp)]; side = t['side']; k = DISC[2] * 2 * 0.9 / side   # the circle fills nine tenths of the disc
-    ox, oy = DISC[0] - side / 2 * k, DISC[1] + side / 2 * k
-    for loop in t['loops']:
-        pts = [(round(ox + loop[i] * k), round(oy - loop[i + 1] * k)) for i in range(0, len(loop), 2)]
-        pts = [p for i, p in enumerate(pts) if p != pts[i - 1]]
-        if len(pts) < 3: continue
-        pen.moveTo(pts[0])
-        for p in pts[1:]: pen.lineTo(p)
-        pen.closePath()
+    draw_loops(pen, TRACED[str(cp)]['loops'])
 
 def draw_symbola(pen, cp):   # Symbola's own glyph, at this font's size
     k = UPM / SYM_UPM
@@ -117,7 +115,7 @@ GLYPHS['zwj'] = (0, lambda p: None); GLYPHS['vs16'] = (0, lambda p: None)
 for cp in [STAR, SUNFACE, SUNCP, SMILE, *FACES]: GLYPHS[f'u{cp:04X}'] = (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp))
 GLYPHS['claude'] = (WIDTH, lambda p: draw_loops(p, SUN['body']))
 GLYPHS['claude.smile'] = (WIDTH, lambda p: (draw_loops(p, SUN['body']), draw_loops(p, SUN['face'])))
-for cp in FACES: GLYPHS[f'claude.u{cp:04X}'] = (WIDTH, lambda p, cp=cp: (draw_loops(p, SUN['body']), draw_face(p, cp)))
+for cp in FACES: GLYPHS[f'claude.u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_face(p, cp))
 
 def preview():
     names = ['claude', 'claude.smile', *[f'claude.u{cp:04X}' for cp in FACES]]
@@ -130,7 +128,7 @@ def preview():
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else ''
 if MODE == 'faces':   # for build/claudefont.mjs: each face's outline (font units, y up) and its circle
-    print(json.dumps({cp: {'d': glyph_d(cp), 'circle': circle(cp)} for cp in FACES})); sys.exit()
+    print(json.dumps({cp: {'d': glyph_d(cp), **geometry(cp)} for cp in FACES})); sys.exit()
 if MODE not in ('build', 'preview'): sys.exit(__name__ == '__main__' and 'usage: node build/claudefont.mjs')
 TRACED.update(json.loads(Path(sys.argv[2]).read_text()))
 if MODE == 'preview':
