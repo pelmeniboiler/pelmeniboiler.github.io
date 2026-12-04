@@ -55,7 +55,13 @@
     "settings_mode_btn_eink": "⇒ e-ink mode",
     "start_menu_btn": "program.launcher",
     "share_copy_url_tooltip": "Copy link to selection",
-    "share_copy_page_link_tooltip": "Copy link to page"
+    "share_copy_page_link_tooltip": "Copy link to page",
+    "cm_title": "Comments",
+    "cm_note": "Your IP address will be your name, as on Wikipedia.",
+    "cm_post": "Post",
+    "cm_held": "Thank you! It will appear once it has been read.",
+    "cm_failed": "That didn’t go through. Try again in a little while.",
+    "cm_label": "Your comment"
   },
   "he": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> מוזיקה.ogg",
@@ -110,7 +116,13 @@
     "settings_mode_btn_eink": "⇒ מצב e-ink",
     "start_menu_btn": "מפעיל.launcher",
     "share_copy_url_tooltip": "העתק קישור לבחירה",
-    "share_copy_page_link_tooltip": "העתק קישור לדף"
+    "share_copy_page_link_tooltip": "העתק קישור לדף",
+    "cm_title": "תגובות",
+    "cm_note": "כתובת ה־IP שלך תהיה השם שלך, כמו בוויקיפדיה.",
+    "cm_post": "פרסום",
+    "cm_held": "תודה! התגובה תופיע אחרי שתיקרא.",
+    "cm_failed": "זה לא עבר. נסו שוב בעוד קצת.",
+    "cm_label": "התגובה שלך"
   },
   "ru": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> музыка.ogg",
@@ -165,7 +177,13 @@
     "settings_mode_btn_eink": "⇒ режим e-ink",
     "start_menu_btn": "запуск.launcher",
     "share_copy_url_tooltip": "Скопировать ссылку на выделенное",
-    "share_copy_page_link_tooltip": "Скопировать ссылку на страницу"
+    "share_copy_page_link_tooltip": "Скопировать ссылку на страницу",
+    "cm_title": "Комментарии",
+    "cm_note": "Твоим именем станет твой IP-адрес, как в Википедии.",
+    "cm_post": "Отправить",
+    "cm_held": "Спасибо! Комментарий появится, когда его прочтут.",
+    "cm_failed": "Не получилось. Попробуй чуть позже.",
+    "cm_label": "Твой комментарий"
   },
   "ja": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> 音楽.ogg",
@@ -220,7 +238,13 @@
     "settings_mode_btn_eink": "⇒ e-ink モード",
     "start_menu_btn": "プログラム.launcher",
     "share_copy_url_tooltip": "選択範囲へのリンクをコピー",
-    "share_copy_page_link_tooltip": "ページへのリンクをコピー"
+    "share_copy_page_link_tooltip": "ページへのリンクをコピー",
+    "cm_title": "コメント",
+    "cm_note": "IPアドレスがあなたの名前になります（ウィキペディアと同じです）。",
+    "cm_post": "投稿",
+    "cm_held": "ありがとうございます！読まれたあとに表示されます。",
+    "cm_failed": "送信できませんでした。少し経ってからもう一度お試しください。",
+    "cm_label": "あなたのコメント"
   },
   "de": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> musik.ogg",
@@ -275,7 +299,13 @@
     "settings_mode_btn_eink": "⇒ E-Ink-Modus",
     "start_menu_btn": "programm.launcher",
     "share_copy_url_tooltip": "Link zur Auswahl kopieren",
-    "share_copy_page_link_tooltip": "Link zur Seite kopieren"
+    "share_copy_page_link_tooltip": "Link zur Seite kopieren",
+    "cm_title": "Kommentare",
+    "cm_note": "Deine IP-Adresse wird dein Name sein, wie bei Wikipedia.",
+    "cm_post": "Senden",
+    "cm_held": "Danke! Er erscheint, sobald er gelesen wurde.",
+    "cm_failed": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
+    "cm_label": "Dein Kommentar"
   },
   "gt": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> .ogg",

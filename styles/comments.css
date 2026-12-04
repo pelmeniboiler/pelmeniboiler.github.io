@@ -1,0 +1,28 @@
+/* styles/comments.css — the comment list (scripts/comments.js loads it). On this site, the theme's two colours,
+   cursors and fonts; on any other, the colours and fonts of the page around it. No motion. */
+@font-face { font-family: 'Standard'; src: url('fonts/Standard.woff2') format('woff2'); unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0020-E007F; }
+@font-face { font-family: 'CLAUDE'; src: url('fonts/CLAUDE.woff2') format('woff2');
+    unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F600-1F644, U+1F910-1F927; }
+
+.comments { margin: 2em 0 1em; color: var(--text-color, currentColor); }
+.comments .cm-list { margin: 0 0 1.2em; padding: 0; }
+.comments .cm-item { border-top: 2px dashed var(--border-color, currentColor); padding: 0.6em 0; }
+.comments .cm-who { font-family: monospace; font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; }
+.comments .cm-flag { font-family: 'Standard', sans-serif; font-size: 1.2em; }
+.comments .cm-text { margin: 0.3em 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comments .cm-form { display: flex; flex-direction: column; gap: 0.5em; }
+.comments textarea {
+    font: inherit; color: inherit; background: var(--win-bg-color, transparent);
+    border: 2px solid var(--border-color, currentColor); padding: 6px 8px; min-height: 6em; resize: none; box-sizing: border-box; width: 100%;
+    cursor: var(--cur-text, text);
+}
+.comments .cm-bar { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: center; justify-content: space-between; }
+.comments .cm-note, .comments .cm-status { font-size: 0.9em; margin: 0; text-indent: 0; }
+.comments .cm-status:empty { display: none; }
+.comments button {
+    font: inherit; font-family: monospace; color: var(--text-color, currentColor); background: var(--win-bg-color, transparent);
+    border: 2px solid var(--border-color, currentColor); padding: 2px 12px; cursor: var(--cur-pointer, pointer);
+}
+.comments button:hover, .comments button:focus-visible { background: var(--text-color, currentColor); color: var(--win-bg-color, Canvas); outline: none; }
+.comments button[disabled] { cursor: var(--cur-default, default); }
+.comments .cm-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
