@@ -49,7 +49,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
   outlines data-o and the edge data-edge for its editor).
 
-- CLAUDE (Cute Little Avatars, Unicode Dichromatic Emoticons): Theia Vogel's Claude sun (build/claude/sun.png, CC0,
+- CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): Theia Vogel's Claude sun (build/claude/sun.png, CC0,
   credited as she asks) wearing Symbola's faces, a font (build/claudefont.mjs → styles/fonts/CLAUDE.*, its licence
   CLAUDE-LICENSE.txt kept by hand). 🌞 ZWJ a face is the sun with that face, 🌞 ZWJ ☺ her own ^ω^, 🌞 ZWJ ☀ no face
   (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face). A face's ring lies on the
@@ -57,7 +57,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   so what grows out of it (a halo, plumes, tears, a tongue, an antenna) is white with a black outline, joined to
   the face, with a white gap round it except at the ring; the robot's head, not a ring, sits whole in the disc.
   What's white and meets the ring (plumes, a tongue, a brim) carries on through it into the face, on top. Her calls
-  (TWEAKS in build/claudefont.mjs): the angel's halo an open ring, the sun through it; the cowboy's hat as she drew it:
+  (TWEAKS in build/claudefont.mjs): the angel's halo an open ring, the sun through it; the cowboy's hat as Theia Vogel drew it:
   a quarter bigger than Symbola's, on top of the face, hollow, the arms reaching up going into it out of sight, one
   reaching out level crossing in front of its brim; rolling-on-the-floor just its face (no
   shoes, no hand); the scream's hands and the huffing plumes filled, the plumes white from the nose down;
