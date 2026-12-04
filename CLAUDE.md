@@ -53,8 +53,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
   credited as she asks) wearing Symbola's faces, a font (build/claudefont.mjs → styles/fonts/CLAUDE.*, its licence
   CLAUDE-LICENSE.txt kept by hand). 🌞 ZWJ a face is the sun with that face, 🌞 ZWJ ☺ her own ^ω^, 🌞 ZWJ ☀ no face
   (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face). A face's ring lies on the
-  sun's (no ring inside the disc); what's outside it (a halo, plumes, tears, a tongue, an antenna) lies on the sun,
-  white with a black outline; the robot's head, not a ring, sits whole in the disc;
+  sun's (no ring inside the disc); the face is laid on the sun as on paper, all it encloses white, its lines black,
+  so what grows out of it (a halo, plumes, tears, a tongue, an antenna) is white with a black outline, joined to
+  the face, with a white gap round it except at the ring; the robot's head, not a ring, sits whole in the disc;
   the build bakes them like any emoji (build/emoji.mjs draws them from CLAUDE first); the emoji viewer has a block.
 
 ## Words
