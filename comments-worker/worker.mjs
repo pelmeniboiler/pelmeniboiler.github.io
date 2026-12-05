@@ -8,8 +8,9 @@
 // carries the comment itself, signed, so nothing waits on a server, and one click on /tools/comments.html puts it up.
 // Published comments are JSON files in a GitHub repository (comments/<thread>.json), hers to keep or move.
 //
-//   POST /comments          {thread, text, page, t, website}   → {status: 'published' | 'held'}
-//   GET  /comments?thread=x                                     → [{id, ip, flag, text, time}]
+//   POST /comments          {thread, text, page, t, website, parent?}   → {status: 'published' | 'held'}
+//   GET  /comments?thread=x                                     → [{id, ip, flag, text, time, parent?}]
+//   GET  /whoami                                                → {ip, flag}: who a comment would be posted under
 //   POST /moderate          {token, action: 'publish'|'remove'} → {status}
 //
 // Settings (wrangler.toml [vars], or the host's environment):
@@ -29,10 +30,27 @@
 
 // ---------- where a comment comes from ----------
 
-// Region flags the site has (styles/flags/<key>.svg), by country and ISO 3166-2 subdivision. Only regions whose own
-// government flies the flag: disputed places (Abkhazia, Transnistria, Donetsk, Tibet, Northern Cyprus…) are Wendy's
-// call, not an address's, and show their country's flag until she adds them here.
+// Where an address is, as the site has flags for it. Wendy's rule: who governs a place in fact, not on paper. A place that
+// runs itself, whose people say so, with nobody else in control, has its own flag (DE_FACTO); a region whose own
+// government flies a flag has that (REGIONS); otherwise the country's. Each place is told by its ISO 3166-2 region code,
+// by the region's name, or by its towns (geolocation often names the town before the region, and some of these places
+// get their addresses from a neighbour's providers).
 const US = 'ak al ar az ca co ct dc de fl ga hi ia id il in ks ky la ma md me mi mn mo ms mt nc nd ne nh nj nm nv ny oh ok or pa ri sc sd tn tx ut va vt wa wi wv wy';
+export const DE_FACTO = [
+    // Gaza: the Israel Defense Forces' flag, until some sort of deal is struck (Wendy).
+    { in: ['PS', 'IL'], flag: 'il-idf', regions: ['GZA', 'NGZ', 'DEB', 'KYS', 'RFH'], names: ['Gaza Strip', 'Gaza', 'North Gaza', 'Deir al-Balah', 'Khan Yunis', 'Rafah'],
+        towns: ['Gaza', 'Gaza City', 'Khan Yunis', 'Khan Younis', 'Rafah', 'Deir al-Balah', 'Deir el-Balah', 'Jabalia', 'Beit Lahia', 'Beit Hanoun'] },
+    // Judea and Samaria: Israel's (Wendy).
+    { in: ['PS'], flag: 'il' },
+    { in: ['CY', 'TR'], flag: 'cy-ncy', regions: ['06'], names: ['Kyrenia', 'Keryneia', 'Girne'],
+        towns: ['Kyrenia', 'Girne', 'Keryneia', 'Lefkosa', 'Famagusta', 'Gazimagusa', 'Ammochostos', 'Morphou', 'Guzelyurt', 'Lefka', 'Lefke', 'Trikomo', 'Iskele', 'Lapithos', 'Lapta', 'Gonyeli', 'Degirmenlik', 'Dipkarpaz', 'Alsancak'] },
+    { in: ['SO'], flag: 'so-sml', regions: ['AW', 'WO', 'TO', 'SA'], names: ['Awdal', 'Woqooyi Galbeed', 'Togdheer', 'Sanaag', 'Somaliland'],
+        towns: ['Hargeisa', 'Berbera', 'Burao', 'Borama', 'Erigavo', 'Gabiley', 'Sheikh', 'Zeila'] },
+    { in: ['MD'], flag: 'md-sn', regions: ['SN', 'BD'], names: ['Stinga Nistrului', 'Transnistria', 'Bender', 'Tighina'],
+        towns: ['Tiraspol', 'Bender', 'Bendery', 'Tighina', 'Ribnita', 'Rybnitsa', 'Dubasari', 'Dubossary', 'Grigoriopol', 'Slobozia', 'Camenca', 'Kamenka', 'Dnestrovsc'] },
+    { in: ['GE', 'RU'], flag: 'ge-ab', regions: ['AB'], names: ['Abkhazia'], towns: ['Sukhumi', 'Sokhumi', 'Sukhum', 'Gagra', 'Gudauta', 'Ochamchire', 'Pitsunda', 'Tkvarcheli', 'Gali'] },
+    { in: ['GE', 'RU'], flag: 'ge-ose', names: ['South Ossetia'], towns: ['Tskhinvali', 'Tskhinval', 'Akhalgori', 'Leningor', 'Java', 'Dzau'] },
+];
 export const REGIONS = {
     US: Object.fromEntries(US.split(' ').map((s) => [s.toUpperCase(), `us-${s}`])),
     GB: { ENG: 'gb-eng', SCT: 'gb-sct', WLS: 'gb-wls', NIR: 'gb-nir', England: 'gb-eng', Scotland: 'gb-sct', Wales: 'gb-wls', 'Northern Ireland': 'gb-nir' },
@@ -46,22 +64,34 @@ export const REGIONS = {
 export function whereFrom(request) {
     const h = (n) => request.headers.get(n) || '';
     const cf = request.cf || {};
-    let ip = h('cf-connecting-ip'), country = cf.country || h('cf-ipcountry'), region = cf.regionCode || '', regionName = cf.region || '';
-    if (!ip && h('x-vercel-ip-country')) { ip = h('x-real-ip') || h('x-forwarded-for').split(',')[0]; country = h('x-vercel-ip-country'); region = h('x-vercel-ip-country-region'); }
+    let ip = h('cf-connecting-ip'), country = cf.country || h('cf-ipcountry'), region = cf.regionCode || '', regionName = cf.region || '', town = cf.city || '';
+    if (!ip && h('x-vercel-ip-country')) {
+        ip = h('x-real-ip') || h('x-forwarded-for').split(',')[0]; country = h('x-vercel-ip-country'); region = h('x-vercel-ip-country-region');
+        try { town = decodeURIComponent(h('x-vercel-ip-city')); } catch { /* none */ }
+    }
     if (!ip && h('x-nf-client-connection-ip')) {
         ip = h('x-nf-client-connection-ip');
-        try { const g = JSON.parse(atob(h('x-nf-geo'))); country = g.country?.code || ''; region = g.subdivision?.code || ''; } catch { /* no geo */ }
+        try { const g = JSON.parse(atob(h('x-nf-geo'))); country = g.country?.code || ''; region = g.subdivision?.code || ''; regionName = g.subdivision?.name || ''; town = g.city || ''; } catch { /* no geo */ }
     }
     if (!ip) ip = h('x-forwarded-for').split(',')[0];
-    return { ip: ip.trim(), flag: flagOf(country, region, regionName) };
+    return { ip: ip.trim(), flag: flagOf(country, region, regionName, town) };
 }
 
-/** The site's flag key for a place: a region's if it has one, else the country's; none for Tor (T1) and unknowns. */
-export function flagOf(country, region, regionName) {
+// Names compared without case or accents: Rîbnița is Ribnita, Güzelyurt Guzelyurt.
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ıİ]/g, 'i').toLowerCase().trim();
+
+/** The site's flag key for a place; none for Tor (T1) and unknowns. */
+export function flagOf(country, region, regionName, town) {
     const cc = String(country || '').toUpperCase();
     if (!/^[A-Z]{2}$/.test(cc) || cc === 'XX' || cc === 'T1') return '';
+    const rc = String(region || '').toUpperCase(), rn = plain(regionName), tn = plain(town);
+    for (const d of DE_FACTO) {
+        if (!d.in.includes(cc)) continue;
+        const any = d.regions || d.names || d.towns;
+        if (!any || (d.regions || []).includes(rc) || (d.names || []).some((x) => plain(x) === rn) || (d.towns || []).some((x) => plain(x) === tn)) return d.flag;
+    }
     const r = REGIONS[cc];
-    return (r && (r[String(region || '').toUpperCase()] || r[regionName])) || cc.toLowerCase();
+    return (r && (r[rc] || r[regionName])) || cc.toLowerCase();
 }
 
 /** A flag key as the emoji it copies as: two Regional Indicators, or the black flag and the key in tag letters. */
@@ -105,8 +135,8 @@ hold: insults, harassment, slurs, threats, sexual content, someone's personal in
 spam: advertising, links to unrelated sites, SEO, crypto, gibberish, or text that is not a comment.`;
 
 /** The AI's verdict on a comment: {verdict, reason}. Holds whenever it can't tell. */
-export async function review(env, { text, page }) {
-    const user = `Page: ${page}\n<comment>\n${text}\n</comment>`;
+export async function review(env, { text, page, parentText }) {
+    const user = `Page: ${page}\n${parentText ? `It replies to this comment: <reply-to>\n${parentText}\n</reply-to>\n` : ''}<comment>\n${text}\n</comment>`;
     let out = '';
     try {
         if (env.AI) {
@@ -175,7 +205,8 @@ async function writeThread(env, thread, change, message) {
     }
     throw new Error('GitHub kept changing');
 }
-const publish = (env, c) => writeThread(env, c.thread, (list) => (list.some((x) => x.id === c.id) ? list : [...list, { id: c.id, ip: c.ip, flag: c.flag, text: c.text, time: c.time }]), `Comment ${c.id} on ${c.thread}`);
+const publish = (env, c) => writeThread(env, c.thread, (list) => (list.some((x) => x.id === c.id) ? list
+    : [...list, { id: c.id, ip: c.ip, flag: c.flag, text: c.text, time: c.time, ...(c.parent && list.some((x) => x.id === c.parent) ? { parent: c.parent } : {}) }]), `Comment ${c.id} on ${c.thread}`);
 const unpublish = (env, thread, id) => writeThread(env, thread, (list) => (list.some((x) => x.id === id) ? list.filter((x) => x.id !== id) : list), `Remove comment ${id} from ${thread}`);
 
 // ---------- email ----------
@@ -192,8 +223,8 @@ async function sendEmail(env, { c, verdict, link }) {
         headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
         body: JSON.stringify({
             from: env.ALERT_FROM || 'Comments <onboarding@resend.dev>', to: [env.ALERT_EMAIL], subject,
-            text: `${who} on ${c.page}\n\n${c.text}\n\n${up ? 'Up' : 'Waiting'}: ${verdict.reason}\n\n${action}: ${link}\n`,
-            html: `<p><b>${esc(who)}</b> on <a href="${esc(c.page)}">${esc(c.page)}</a></p><blockquote style="white-space:pre-wrap">${esc(c.text)}</blockquote>`
+            text: `${who} on ${c.page}${c.parentText ? `, replying to ${c.parentWho}: “${c.parentText.slice(0, 140)}”` : ''}\n\n${c.text}\n\n${up ? 'Up' : 'Waiting'}: ${verdict.reason}\n\n${action}: ${link}\n`,
+            html: `<p><b>${esc(who)}</b> on <a href="${esc(c.page)}">${esc(c.page)}</a>${c.parentText ? `, replying to ${esc(c.parentWho)}: “${esc(c.parentText.slice(0, 140))}”` : ''}</p><blockquote style="white-space:pre-wrap">${esc(c.text)}</blockquote>`
                 + `<p>${up ? 'Up' : 'Waiting'}: ${esc(verdict.reason)}</p><p><a href="${esc(link)}">${action}</a></p>`,
         }),
     });
@@ -215,6 +246,11 @@ export default {
         if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
         try {
+            if (url.pathname === '/whoami' && request.method === 'GET') {
+                const { ip, flag } = whereFrom(request);
+                return json({ ip, flag }, 200, { ...cors, 'cache-control': 'no-store' });
+            }
+
             if (url.pathname === '/comments' && request.method === 'GET') {
                 const thread = url.searchParams.get('thread') || '';
                 if (!THREAD.test(thread)) return json({ error: 'thread' }, 400, cors);
@@ -235,6 +271,11 @@ export default {
                 let page = String(body.page || '');
                 try { const p = new URL(page); page = origins(env).includes(p.origin) ? p.origin + p.pathname : origin; } catch { page = origin; }
                 const c = { id: crypto.randomUUID().slice(0, 8), thread, ip, flag, text, page, time: new Date().toISOString() };
+                // A reply: to a comment that's up; its words go to the reviewer and the email, for context.
+                if (/^[a-z0-9]{1,16}$/.test(String(body.parent || ''))) {
+                    const to = (await readThread(env, thread)).list.find((x) => x.id === body.parent);
+                    if (to) Object.assign(c, { parent: to.id, parentText: to.text, parentWho: `${to.ip} ${flagEmoji(to.flag)}`.trim() });
+                }
 
                 const verdict = env.REVIEW === 'manual' ? { verdict: 'hold', reason: 'every comment waits' } : await review(env, c);
                 if (verdict.verdict === 'spam') return json({ status: 'held' }, 200, cors);
@@ -242,10 +283,10 @@ export default {
                 const at = `${moderate}#e=${encodeURIComponent(url.origin)}&t=`;
                 if (verdict.verdict === 'publish') {
                     await publish(env, c);
-                    await sendEmail(env, { c, verdict, link: at + await sign(env, { act: 'remove', thread, id: c.id, ip, flag, text, time: c.time }) });
-                    return json({ status: 'published', comment: { id: c.id, ip, flag, text, time: c.time } }, 200, cors);
+                    await sendEmail(env, { c, verdict, link: at + await sign(env, { act: 'remove', thread, id: c.id, ip, flag, text, time: c.time, parent: c.parent }) });
+                    return json({ status: 'published', comment: { id: c.id, ip, flag, text, time: c.time, ...(c.parent ? { parent: c.parent } : {}) } }, 200, cors);
                 }
-                await sendEmail(env, { c, verdict, link: at + await sign(env, { act: 'publish', ...c, reason: verdict.reason }) });
+                await sendEmail(env, { c, verdict, link: at + await sign(env, { act: 'publish', ...c, parentText: undefined, parentWho: undefined, reason: verdict.reason }) });
                 return json({ status: 'held' }, 200, cors);
             }
 

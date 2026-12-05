@@ -12,7 +12,10 @@
     const me = document.currentScript;
     const STRINGS = {
         cm_title: 'Comments',
-        cm_note: 'Your IP address will be your name, as on Wikipedia.',
+        cm_note: 'Posting under {who}',
+        cm_reply: 'Reply',
+        cm_replying: 'Replying to {who}',
+        cm_cancel: 'Cancel',
         cm_post: 'Post',
         cm_held: 'Thank you! It will appear once it has been read.',
         cm_failed: 'That didn’t go through. Try again in a little while.',
@@ -51,40 +54,66 @@
         const area = el('textarea'); area.name = 'text'; area.maxLength = 2000; area.required = true; area.rows = 4;
         const hp = el('input', 'cm-hp'); hp.name = 'website'; hp.tabIndex = -1; hp.autocomplete = 'off'; hp.setAttribute('aria-hidden', 'true');
         const note = el('span', 'cm-note'), button = el('button'), status = el('p', 'cm-status'); button.type = 'submit'; status.setAttribute('role', 'status');
+        const replying = el('div', 'cm-replying'), cancel = el('button', 'cm-act'); cancel.type = 'button';
         const bar = el('div', 'cm-bar'); bar.append(note, button);
-        form.append(area, hp, bar, status);
+        form.append(replying, area, hp, bar, status);
         box.replaceChildren(title, list, form);
-        let comments = [], said = '';
+        // comments: what's up; mine: the address and flag a comment would go up under (the note says so before
+        // anything is posted, so the button waits for it); replyTo: the comment the form answers, if any.
+        let comments = [], said = '', mine = null, replyTo = null;
+
+        // An address and its flag, as the note and every comment show them: "203.0.113.7 🇺🇸".
+        const who = (ip, flag) => { const s = el('span', 'cm-who-is'); s.append(el('span', 'cm-ip', ip)); if (flag) s.append(' ', el('span', 'cm-flag', flagEmoji(flag))); return s; };
+        const fill = (tpl, node) => { const [a, b = ''] = tpl.split('{who}'); return [a, node, b].filter((x) => x !== ''); };
 
         const draw = () => {
-            title.textContent = t('cm_title'); note.textContent = t('cm_note'); button.textContent = t('cm_post'); area.setAttribute('aria-label', t('cm_label'));
+            title.textContent = t('cm_title'); button.textContent = t('cm_post'); cancel.textContent = t('cm_cancel'); area.setAttribute('aria-label', t('cm_label'));
+            note.replaceChildren(...(mine ? fill(t('cm_note'), who(mine.ip, mine.flag)) : []));
+            button.disabled = !mine;
             status.textContent = said ? t(said) : '';
-            list.replaceChildren(...comments.map((c) => {
+            // A reply sits under what it answers, a step in, up to four steps; one to a comment that's gone stands alone.
+            const ids = new Set(comments.map((c) => c.id)), kids = new Map();
+            for (const c of comments) { const k = c.parent && ids.has(c.parent) ? c.parent : ''; kids.set(k, [...(kids.get(k) || []), c]); }
+            const item = (c, depth) => {
                 const li = el('div', 'cm-item'); li.id = `comment-${c.id}`; li.setAttribute('role', 'listitem');
-                const who = el('div', 'cm-who');
-                if (c.flag) who.append(el('span', 'cm-flag', flagEmoji(c.flag)));
-                const time = el('time', null, dateOf(c.time)); time.dateTime = c.time;
-                who.append(el('span', 'cm-ip', c.ip), time);
-                li.append(who, el('div', 'cm-text', c.text));
-                return li;
-            }));
+                const head = el('div', 'cm-who'), time = el('time', null, dateOf(c.time)); time.dateTime = c.time;
+                const reply = el('button', 'cm-act', t('cm_reply')); reply.type = 'button';
+                reply.addEventListener('click', () => { replyTo = c.id; said = ''; draw(); area.focus(); });
+                head.append(who(c.ip, c.flag), time, reply);
+                li.append(head, el('div', 'cm-text', c.text));
+                if (c.id === replyTo) li.append(form);
+                const under = kids.get(c.id) || [];
+                if (!under.length) return [li];
+                if (depth >= 3) return [li, ...under.flatMap((x) => item(x, depth))];   // four steps in at most: deeper ones alongside
+                const r = el('div', 'cm-replies'); r.setAttribute('role', 'list');
+                r.append(...under.flatMap((x) => item(x, depth + 1)));
+                li.append(r);
+                return [li];
+            };
+            list.replaceChildren(...(kids.get('') || []).flatMap((c) => item(c, 0)));
+            const to = replyTo && comments.find((c) => c.id === replyTo);
+            if (!to) { replyTo = null; box.append(form); }
+            replying.replaceChildren(...(to ? [...fill(t('cm_replying'), who(to.ip, to.flag)), ' ', cancel] : []));
         };
+        cancel.addEventListener('click', () => { replyTo = null; draw(); area.focus(); });
         draw();
         document.addEventListener('translationsReady', draw);
         fetch(`${endpoint}/comments?thread=${thread}`).then((r) => (r.ok ? r.json() : [])).then((l) => { comments = Array.isArray(l) ? l : []; draw(); }).catch(() => {});
+        fetch(`${endpoint}/whoami`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((w) => { if (w && w.ip) { mine = w; draw(); } }).catch(() => {});
 
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             const text = area.value.trim();
-            if (!text) return;
-            button.disabled = true; said = ''; draw();
+            if (!text || !mine) return;
+            button.disabled = true; said = ''; status.textContent = '';
             fetch(`${endpoint}/comments`, {
                 method: 'POST', headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ thread, text, page: location.origin + location.pathname, t: Math.round(performance.now() - shown), website: hp.value }),
+                body: JSON.stringify({ thread, text, page: location.origin + location.pathname, t: Math.round(performance.now() - shown), website: hp.value, ...(replyTo ? { parent: replyTo } : {}) }),
             }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((r) => {
                 area.value = '';
                 if (r.status === 'published' && r.comment) comments.push(r.comment); else said = 'cm_held';
-            }).catch(() => { said = 'cm_failed'; }).then(() => { button.disabled = false; draw(); });
+                replyTo = null;
+            }).catch(() => { said = 'cm_failed'; }).then(draw);
         });
     }
 

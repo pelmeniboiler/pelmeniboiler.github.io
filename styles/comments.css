@@ -8,7 +8,8 @@
 .comments .cm-list { margin: 0 0 1.2em; padding: 0; }
 .comments .cm-item { border-top: 2px dashed var(--border-color, currentColor); padding: 0.6em 0; }
 .comments .cm-who { font-family: monospace; font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; }
-.comments .cm-flag { font-family: 'Standard', sans-serif; font-size: 1.2em; }
+.comments .cm-flag { font-family: 'Standard', sans-serif; }
+.comments .cm-ip { font-family: monospace; }
 .comments .cm-text { margin: 0.3em 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comments .cm-form { display: flex; flex-direction: column; gap: 0.5em; }
 .comments textarea {
@@ -25,4 +26,11 @@
 }
 .comments button:hover, .comments button:focus-visible { background: var(--text-color, currentColor); color: var(--win-bg-color, Canvas); outline: none; }
 .comments button[disabled] { cursor: var(--cur-default, default); }
+.comments .cm-replies { margin: 0.4em 0 0 1.2em; padding-left: 0.8em; border-left: 2px dashed var(--border-color, currentColor); }
+.comments .cm-replies > .cm-item:first-child { border-top: 0; padding-top: 0.2em; }
+.comments .cm-item .cm-form { margin-top: 0.6em; }
+.comments .cm-who .cm-act { margin-inline-start: auto; padding: 0 8px; font-size: 0.9em; }
+.comments .cm-replying { font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.4em; align-items: baseline; }
+.comments .cm-replying:empty { display: none; }
+.comments .cm-replying .cm-act { padding: 0 8px; font-size: 0.9em; }
 .comments .cm-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

@@ -58,11 +58,15 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     // And Commons' drawings she sent after: Cyrus the Great's standard, Zanzibar's flag of December 1963.
     'ir-cyrus', 'tz-zanzibar',
     // La Serenissima: the Most Serene Republic of Venice (Commons, public domain), its six tails kept.
-    'it-venice'];
+    'it-venice',
+    // The Israel Defense Forces' flag (Commons, CC BY-SA 3.0, the IDF Spokesperson's Unit): Gaza's, for its commenters, until a deal.
+    'il-idf'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
+    // The IDF's flag: the sky-blue field light, as it is; Israel's flag in the canton outlined so it doesn't melt into it; the emblem dark.
+    'il-idf': [[[102, 153, 255], 'light'], [[255, 255, 255], 'light', 'outline'], [[255, 204, 0], 'dark'], [[229, 85, 0], 'light']],
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
     'us-vt': [['field', 'dark']],                                // Vermont: a black field
     bg: [[[212, 46, 18], 'light'], [[254, 208, 24], 'dark']],   // Bulgaria's arms: the gold lions dark, the red shield light
