@@ -1,6 +1,6 @@
 # Comments
 
-A comment list for any page. Each commenter's name is their IP address, as on Wikipedia. Their flag shows where that
+A comment list for any page, with replies. Each commenter's name is their IP address, as on Wikipedia. Their flag shows where that
 address is, down to the region wherever the site has a flag for it (a US state, a UK nation, Dagestan, Gagauzia…).
 An AI reads every comment first:
 - A harmless comment goes up at once, and you get an email with a link to take it down.
@@ -59,9 +59,10 @@ Everything below is free.
 - **Every comment waits instead:** set `REVIEW = "manual"`.
 - **A different AI:** with no Workers AI (on another host), set an `ANTHROPIC_API_KEY` secret and Claude reviews.
   That one isn't free. With neither, every comment waits for you.
-- **More region flags:** they go in `REGIONS` at the top of `worker.mjs`, keyed by ISO 3166-2 region. Disputed places
-  are left out on purpose, so they show their country's flag: Abkhazia, South Ossetia, Transnistria, Donetsk,
-  Luhansk, Artsakh, Northern Cyprus, Tibet, Somaliland. Adding any of them is your call.
+- **Region flags** go by who governs a place in fact (your rule). A place that runs itself, whose people say so, with
+  nobody else in control, gets its own flag: Northern Cyprus, Transnistria, Somaliland, Abkhazia, South Ossetia.
+  Judea and Samaria get Israel's flag, Gaza the IDF's (until a deal), Tibet China's. These are `DE_FACTO` at the top of
+  `worker.mjs`. Regions whose own government flies a flag (US states, UK nations, Dagestan…) are `REGIONS`.
 - **The Name** is hyphenated in comments as it is everywhere on the site.
 - **Bots** that fill a hidden field, or post faster than anyone types, are told it worked and nothing happens.
 - **The emails' links last 30 days.**

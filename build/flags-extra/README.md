@@ -46,3 +46,8 @@ Zanzibar's flag of December 1963 to January 1964.
 
 it-venice.svg: La Serenissima, the Most Serene Republic of Venice, Commons' public-domain drawing (F l a n k e r), made
 smaller by svgo; its six tails kept (SHAPED).
+
+il-idf.svg: the Israel Defense Forces' flag, Commons' drawing by the IDF Spokesperson's Unit (CC BY-SA 3.0,
+https://commons.wikimedia.org/wiki/Special:Redirect/page/15909930), made smaller by svgo, each path's transform baked into its
+coordinates (the squeeze works on coordinates, so the ribbon's letters kept their places) and the stroke widths of
+unstroked paths dropped (they hid the canton's outline).

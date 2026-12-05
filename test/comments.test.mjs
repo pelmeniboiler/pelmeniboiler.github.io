@@ -1,7 +1,7 @@
 // test/comments.test.mjs — the comments worker (comments-worker/worker.mjs), with GitHub, Resend and the AI faked.
 //
 //   node test/comments.test.mjs
-import worker, { flagOf, flagEmoji, hyphenateName, whereFrom } from '../comments-worker/worker.mjs';
+import worker, { flagOf, flagEmoji, hyphenateName, whereFrom, sign } from '../comments-worker/worker.mjs';
 
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) { pass++; console.log(`✅ ${msg}`); } else { fail++; console.log(`❌ ${msg}`); } };
@@ -25,11 +25,11 @@ globalThis.fetch = async (url, init = {}) => {
     }
     throw new Error(`unexpected fetch ${url}`);
 };
-let say = 'publish';
+let say = 'publish', asked = '';
 const env = {
     GITHUB_REPO: 'o/comments', GITHUB_TOKEN: 't', SECRET: 'a long random string', ALERT_EMAIL: 'someone@example.com', RESEND_API_KEY: 'r',
     ORIGINS: 'https://pelmeniboiler.github.io',
-    AI: { run: async () => ({ response: `{"verdict": "${say}", "reason": "because"}` }) },
+    AI: { run: async (model, { messages }) => { asked = messages.at(-1).content; return { response: `{"verdict": "${say}", "reason": "because"}` }; } },
 };
 const SITE = 'https://pelmeniboiler.github.io';
 const post = (body, { ip = '203.0.113.7', cf = { country: 'US', regionCode: 'CA' }, origin = SITE } = {}) => {
@@ -45,6 +45,12 @@ const tokenOf = (mail) => decodeURIComponent(mail.text.match(/#e=[^&]+&t=(\S+)/)
 ok(flagOf('US', 'CA') === 'us-ca' && flagOf('GB', 'SCT') === 'gb-sct' && flagOf('GB', '', 'Wales') === 'gb-wls' && flagOf('RU', 'DA') === 'ru-da'
     && flagOf('IQ', 'AR') === 'iq-kr' && flagOf('FR', 'IDF') === 'fr' && flagOf('UA', '14') === 'ua' && flagOf('T1') === '' && flagOf('') === '',
     'A place is the finest flag the site has: a state, a UK nation, the Kurdistan Region; disputed places and unknown regions their country; Tor none');
+ok(flagOf('PS', 'RBH') === 'il' && flagOf('PS', '') === 'il' && flagOf('PS', 'GZA') === 'il-idf' && flagOf('PS', '', 'Gaza Strip') === 'il-idf' && flagOf('PS', '', '', 'Khan Younis') === 'il-idf'
+    && flagOf('CY', '06') === 'cy-ncy' && flagOf('CY', '01', '', 'Nicosia') === 'cy' && flagOf('TR', '', '', 'Girne') === 'cy-ncy' && flagOf('TR', '34', '', 'Istanbul') === 'tr'
+    && flagOf('MD', '', '', 'R\u00eebni\u021ba') === 'md-sn' && flagOf('MD', 'BD') === 'md-sn' && flagOf('MD', 'C') === 'md' && flagOf('RO', '', '', 'Slobozia') === 'ro'
+    && flagOf('GE', 'AB') === 'ge-ab' && flagOf('RU', '', '', 'Tskhinvali') === 'ge-ose' && flagOf('GE', 'TB', '', 'Tbilisi') === 'ge'
+    && flagOf('SO', 'WO') === 'so-sml' && flagOf('SO', 'SO') === 'so' && flagOf('CN', 'XZ') === 'cn' && flagOf('AZ', '', '', 'Stepanakert') === 'az',
+    'De facto: Judea and Samaria Israel, Gaza the IDF, Northern Cyprus, Transnistria, Abkhazia, South Ossetia, Somaliland; Tibet China, Artsakh Azerbaijan');
 ok(flagEmoji('jp') === '\u{1F1EF}\u{1F1F5}' && flagEmoji('gb-sct') === '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', 'A flag key copies as its emoji');
 {
     const v = new Request('https://x/', { headers: { 'x-vercel-ip-country': 'GB', 'x-vercel-ip-country-region': 'ENG', 'x-real-ip': '198.51.100.2' } });
@@ -74,6 +80,20 @@ ok(flagEmoji('jp') === '\u{1F1EF}\u{1F1F5}' && flagEmoji('gb-sct') === '\u{1F3F4
     ok(rm.body.status === 'removed' && (await get('claude-emojis')).length === 0, 'The email\'s link takes it down');
     const back = await moderate(tokenOf(m), 'publish'); await moderate(tokenOf(m), 'remove');
     ok(back.body.status === 'published' && (await get('claude-emojis')).length === 0, 'And puts it back, and takes it down again');
+}
+{
+    say = 'publish';
+    const who = await worker.fetch(Object.defineProperty(new Request('https://w/whoami', { headers: { 'cf-connecting-ip': '203.0.113.50' } }), 'cf', { value: { country: 'PS', regionCode: 'GZA' } }), env).then((r) => r.json());
+    ok(who.ip === '203.0.113.50' && who.flag === 'il-idf', `The page can ask who it would post under (${JSON.stringify(who)})`);
+    const top = await post({ text: 'First!' });
+    const reply = await post({ text: 'Second, and in reply.', parent: top.body.comment.id }, { ip: '198.51.100.20', cf: { country: 'CY', regionCode: '06' } });
+    const list = await get('claude-emojis'), m = mails.at(-1);
+    ok(reply.body.comment.parent === top.body.comment.id && list.find((x) => x.id === reply.body.comment.id).parent === top.body.comment.id && list.find((x) => x.id === reply.body.comment.id).flag === 'cy-ncy'
+        && asked.includes('<reply-to>\nFirst!\n</reply-to>') && m.text.includes('replying to 203.0.113.7'),
+        'A reply keeps what it answers; the reviewer and the email see what that was');
+    const orphan = await post({ text: 'To nothing', parent: 'zzzz9999' });
+    ok(!orphan.body.comment.parent, 'A reply to a comment that isn\'t up is a comment of its own');
+    for (const c of await get('claude-emojis')) { const t = await sign(env, { act: 'remove', thread: 'claude-emojis', id: c.id }); await moderate(t, 'remove'); }
 }
 {
     say = 'hold';

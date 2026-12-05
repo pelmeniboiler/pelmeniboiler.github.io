@@ -1709,8 +1709,8 @@ try {
     }
 
     // Comments (scripts/comments.js, against a fake worker): names are addresses, flags are drawn by the site, dates
-    // are the site's calendar, the form is the theme's, a posted comment is said to be waiting; the emails' page
-    // (tools/comments.html) shows the comment and puts it up.
+    // are the site's calendar, the form is the theme's and says what it posts under, a reply sits under what it
+    // answers and is sent with it; the emails' page (tools/comments.html) shows the comment and puts it up.
     {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -1719,8 +1719,9 @@ try {
             const req = route.request(), u = new URL(req.url());
             const j = (o) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(o) });
             if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
-            if (u.pathname === '/comments' && req.method() === 'GET') return j([{ id: 'a1', ip: '203.0.113.7', flag: 'us-ca', text: 'What a lovely hat.', time: '2026-12-04T12:00:00Z' }, { id: 'b2', ip: '2001:db8::5', flag: 'jp', text: 'Two\nlines', time: '2026-12-05T12:00:00Z' }]);
-            if (u.pathname === '/comments') { posted.push(JSON.parse(req.postData())); return j({ status: 'held' }); }
+            if (u.pathname === '/whoami') return j({ ip: '192.0.2.44', flag: 'gb-sct' });
+            if (u.pathname === '/comments' && req.method() === 'GET') return j([{ id: 'a1', ip: '203.0.113.7', flag: 'us-ca', text: 'What a lovely hat.', time: '2026-12-04T12:00:00Z' }, { id: 'b2', ip: '2001:db8::5', flag: 'jp', text: 'Two\nlines', time: '2026-12-05T12:00:00Z', parent: 'a1' }]);
+            if (u.pathname === '/comments') { const b = JSON.parse(req.postData()); posted.push(b); return j(b.parent ? { status: 'published', comment: { id: 'c3', ip: '192.0.2.44', flag: 'gb-sct', text: b.text, time: '2026-12-05T13:00:00Z', parent: b.parent } } : { status: 'held' }); }
             if (u.pathname === '/moderate') { posted.push(JSON.parse(req.postData())); return j({ status: 'published' }); }
             return route.fulfill({ status: 404, body: '{}' });
         });
@@ -1730,24 +1731,33 @@ try {
             document.querySelector('article').append(s);
             const sc = document.createElement('script'); sc.src = '/scripts/comments.js'; document.body.append(sc);
         });
-        await p.waitForFunction(() => document.querySelectorAll('.comments .cm-item').length === 2, null, { timeout: 8000 }).catch(() => {});
+        await p.waitForFunction(() => document.querySelectorAll('.comments .cm-item').length === 2 && document.querySelector('.comments .cm-note .cm-ip'), null, { timeout: 8000 }).catch(() => {});
         await p.waitForTimeout(800);
         const shown = await p.evaluate(() => {
             const li = [...document.querySelectorAll('.comments .cm-item')];
-            const b = document.querySelector('.comments button'), ta = document.querySelector('.comments textarea');
+            const b = document.querySelector('.comments button[type=submit]'), ta = document.querySelector('.comments textarea');
             return { n: li.length, ips: li.map((x) => x.querySelector('.cm-ip').textContent), flags: li.map((x) => !!x.querySelector('.cm-flag .emoji, .cm-flag svg')),
+                nested: !!document.querySelector('#comment-a1 > .cm-replies > #comment-b2'),
                 date: li[0] && li[0].querySelector('time').textContent, title: document.querySelector('.comments .cm-title').textContent,
-                note: document.querySelector('.comments .cm-note').textContent, resize: getComputedStyle(ta).resize, cursor: getComputedStyle(b).cursor, lines: li[1] && li[1].querySelector('.cm-text').getClientRects().length && li[1].querySelector('.cm-text').offsetHeight > li[0].querySelector('.cm-text').offsetHeight };
+                note: document.querySelector('.comments .cm-note').textContent.trim(), noteFlag: !!document.querySelector('.comments .cm-note .cm-flag .emoji, .comments .cm-note .cm-flag svg'),
+                resize: getComputedStyle(ta).resize, cursor: getComputedStyle(b).cursor, enabled: !b.disabled };
         });
         await p.fill('.comments textarea', 'Hello from the test');
-        await p.click('.comments button');
+        await p.click('.comments button[type=submit]');
         await p.waitForFunction(() => document.querySelector('.comments .cm-status').textContent.length > 0, null, { timeout: 5000 }).catch(() => {});
         const status = await p.textContent('.comments .cm-status');
-        const sent = posted[0] || {};
-        ok(shown.n === 2 && shown.ips.join() === '203.0.113.7,2001:db8::5' && shown.flags.every(Boolean) && /57\d\d/.test(shown.date) && shown.title === 'Comments'
-            && /IP/.test(shown.note) && shown.resize === 'none' && shown.cursor !== 'pointer' && shown.lines
-            && /appear once/.test(status) && sent.thread === 'claude-emojis' && sent.text === 'Hello from the test' && /\/blog\/claude-emojis\/en\/$/.test(sent.page) && !errs.length,
-            `Comments: addresses for names, the site's flags and calendar, the theme's form, a post waits (${JSON.stringify({ ...shown, status, sent, errs })})`);
+        await p.click('#comment-b2 .cm-act');
+        const moved = await p.evaluate(() => ({ inside: !!document.querySelector('#comment-b2 > .cm-form'), replying: document.querySelector('.comments .cm-replying').textContent }));
+        await p.fill('.comments textarea', 'A reply');
+        await p.click('.comments button[type=submit]');
+        await p.waitForFunction(() => document.querySelector('#comment-b2 .cm-replies #comment-c3'), null, { timeout: 5000 }).catch(() => {});
+        const replied = await p.evaluate(() => ({ reply: !!document.querySelector('#comment-b2 > .cm-replies > #comment-c3'), formBack: document.querySelector('.comments > .cm-form') !== null }));
+        const sent = posted[0] || {}, sentReply = posted[1] || {};
+        ok(shown.n === 2 && shown.ips.join() === '203.0.113.7,2001:db8::5' && shown.flags.every(Boolean) && shown.nested && /57\d\d/.test(shown.date) && shown.title === 'Comments'
+            && shown.note.startsWith('Posting under 192.0.2.44') && shown.noteFlag && shown.enabled && shown.resize === 'none' && shown.cursor !== 'pointer'
+            && /appear once/.test(status) && sent.thread === 'claude-emojis' && sent.text === 'Hello from the test' && !sent.parent && /\/blog\/claude-emojis\/en\/$/.test(sent.page)
+            && moved.inside && /Replying to 2001:db8::5/.test(moved.replying) && sentReply.parent === 'b2' && replied.reply && replied.formBack && !errs.length,
+            `Comments: addresses and the site's flags and calendar, posting under one's own, replies under what they answer (${JSON.stringify({ ...shown, cursor: shown.cursor.slice(0, 12), status, moved, replied, sent, sentReply, errs })})`);
         const tok = Buffer.from(JSON.stringify({ act: 'publish', thread: 'claude-emojis', id: 'x1', ip: '198.51.100.9', flag: 'gb-sct', text: 'Held one', reason: 'unsure' })).toString('base64url') + '.sig';
         await p.goto(`${BASE}/tools/comments.html#e=${encodeURIComponent('https://comments.test')}&t=${tok}`, { waitUntil: 'load' });
         await p.waitForTimeout(500);
@@ -1755,7 +1765,7 @@ try {
         await p.click('#publish');
         await p.waitForFunction(() => document.getElementById('status').textContent === 'Up.', null, { timeout: 5000 }).catch(() => {});
         const after = await p.evaluate(() => ({ status: document.getElementById('status').textContent, up: !document.getElementById('publish').hidden, down: !document.getElementById('remove').hidden }));
-        const mod = posted[1] || {};
+        const mod = posted.at(-1) || {};
         ok(before.ip === '198.51.100.9' && before.text === 'Held one' && before.up && !before.down && after.status === 'Up.' && !after.up && after.down && mod.token === tok && mod.action === 'publish' && !errs.length,
             `Comments: the email's page shows the comment and puts it up, then can take it down (${JSON.stringify({ before, after, mod, errs })})`);
         await c.close();
