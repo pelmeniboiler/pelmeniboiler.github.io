@@ -48,20 +48,20 @@ function front(russian, ukrainian, regions, names, held, free) {
 }
 export const DE_FACTO = [
     // The front in Ukraine (Wendy: down to the towns held by each side). A town Russia holds takes the flag of what
-    // runs it; a town Ukraine holds, Ukraine's; a town on neither list, its oblast's usual one (Luhansk's,
+    // runs it; a town Ukraine holds, its oblast's Ukrainian flag; a town on neither list, its oblast's usual one (Luhansk's,
     // nearly all Russia's, the LPR's). Towns still fought over are on neither list. The front moves: so do these.
-    ...front('ua-dpr', 'ua', ['14', 'DON'], ['Donetsk Oblast', 'Donetsk', "Donetsk People's Republic"],
+    ...front('ua-dpr', 'ua-14', ['14', 'DON'], ['Donetsk Oblast', 'Donetsk', "Donetsk People's Republic"],
         ['Donetsk', 'Makiivka', 'Makeyevka', 'Horlivka', 'Gorlovka', 'Yenakiieve', 'Yenakiyevo', 'Mariupol', 'Khartsyzk', 'Shakhtarsk', 'Chystiakove', 'Torez',
             'Snizhne', 'Debaltseve', 'Ilovaisk', 'Amvrosiivka', 'Novoazovsk', 'Volnovakha', 'Dokuchaievsk', 'Yasynuvata', 'Zhdanivka', 'Kirovske', 'Khrestivka',
             'Bakhmut', 'Artemovsk', 'Soledar', 'Avdiivka', 'Marinka', 'Krasnohorivka', 'Vuhledar', 'Selydove', 'Novohrodivka', 'Ukrainsk', 'Kurakhove', 'Toretsk',
             'Svitlodarsk', 'Starobesheve', 'Telmanove', 'Manhush', 'Nikolske'],
         ['Kramatorsk', 'Sloviansk', 'Slavyansk', 'Druzhkivka', 'Dobropillia', 'Lyman', 'Mykolaivka', 'Bilozerske', 'Sviatohirsk', 'Rodynske', 'Bilytske']),
-    ...front('ua-lpr', 'ua', ['09', 'LUG'], ['Luhansk Oblast', 'Luhansk', 'Lugansk', "Luhansk People's Republic"], null, []),
-    ...front('ru-zap', 'ua', ['23', 'ZAP'], ['Zaporizhzhia Oblast', 'Zaporozhye Oblast'],
+    ...front('ua-lpr', 'ua-09', ['09', 'LUG'], ['Luhansk Oblast', 'Luhansk', 'Lugansk', "Luhansk People's Republic"], null, []),
+    ...front('ru-zap', 'ua-23', ['23', 'ZAP'], ['Zaporizhzhia Oblast', 'Zaporozhye Oblast'],
         ['Melitopol', 'Berdiansk', 'Berdyansk', 'Enerhodar', 'Energodar', 'Tokmak', 'Vasylivka', 'Polohy', 'Prymorsk', 'Kamianka-Dniprovska', 'Mykhailivka',
             'Dniprorudne', 'Yakymivka', 'Molochansk', 'Pryazovske', 'Bilmak', 'Chernihivka', 'Velyka Bilozerka', 'Vesele'],
         ['Zaporizhzhia', 'Zaporozhye', 'Vilniansk', 'Komyshuvakha', 'Novomykolaivka']),
-    ...front('ru-khe', 'ua', ['65', 'KHE'], ['Kherson Oblast'],
+    ...front('ru-khe', 'ua-65', ['65', 'KHE'], ['Kherson Oblast'],
         ['Nova Kakhovka', 'Kakhovka', 'Oleshky', 'Hola Prystan', 'Skadovsk', 'Henichesk', 'Kalanchak', 'Chaplynka', 'Hornostaivka', 'Nyzhni Sirohozy',
             'Velyka Lepetykha', 'Novotroitske', 'Nova Mayachka', 'Lazurne', 'Zaliznyi Port', 'Chonhar', 'Novooleksiivka', 'Askania-Nova'],
         ['Kherson', 'Beryslav', 'Bilozerka', 'Vysokopillia', 'Novovorontsovka', 'Velyka Oleksandrivka', 'Chornobaivka', 'Stanislav']),
@@ -86,9 +86,9 @@ export const DE_FACTO = [
 export const REGIONS = {
     US: Object.fromEntries(US.split(' ').map((s) => [s.toUpperCase(), `us-${s}`])),
     GB: { ENG: 'gb-eng', SCT: 'gb-sct', WLS: 'gb-wls', NIR: 'gb-nir', England: 'gb-eng', Scotland: 'gb-sct', Wales: 'gb-wls', 'Northern Ireland': 'gb-nir' },
-    // Russia's republics, oblasts, krais, cities and okrugs, each its own flag. (Ukraine's oblasts are Ukraine's until
-    // their flags are here: then UA: '05 07 09 … 77', and the front's Ukrainian side its oblasts'.)
+    // Russia's republics, oblasts, krais, cities and okrugs, and Ukraine's oblasts and Kyiv: each its own flag.
     RU: Object.fromEntries('ad al alt amu ark ast ba bel bry bu ce che chu cu da in irk iva kam kb kc kda kem kgd kgn kha khm kir kk kl klu ko kos kr krs kya len lip mag me mo mos mow mur nen ngr niz nvs oms ore orl per pnz pri psk ros rya sa sak sam sar se smo spe sta sve ta tam tom tul tve ty tyu ud uly vgg vla vlg vor yan yar yev zab'.split(' ').map((s) => [s.toUpperCase(), `ru-${s}`])),
+    UA: Object.fromEntries('05 07 09 12 14 18 21 23 26 30 32 35 46 48 51 53 56 59 61 63 65 68 71 74 77'.split(' ').map((s) => [s, `ua-${s}`])),
     MD: { GA: 'md-ga' },
     BA: { SRP: 'ba-srp' },
     IQ: { KR: 'iq-kr', AR: 'iq-kr', DA: 'iq-kr', SU: 'iq-kr' },   // the Kurdistan Region: Erbil, Duhok, Sulaymaniyah

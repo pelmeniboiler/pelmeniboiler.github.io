@@ -63,10 +63,10 @@ Everything below is free.
   nobody else in control, gets its own flag: Northern Cyprus, Transnistria, Somaliland, Abkhazia, South Ossetia.
   Judea and Samaria get Israel's flag, Gaza the IDF's (until a deal), Tibet China's; Crimea and Sevastopol Russia's.
   On the front in Ukraine it goes town by town: a town Russia holds gets the flag of what runs it (the DPR's, the
-  LPR's, Russia's Zaporozhye or Kherson), a town Ukraine holds Ukraine's; towns still fought over get their oblast's
+  LPR's, Russia's Zaporozhye or Kherson), a town Ukraine holds its oblast's Ukrainian flag; towns still fought over get their oblast's
   usual one. The front moves, so the town lists (`front(…)` in `worker.mjs`) need keeping up. These are `DE_FACTO` at
   the top of `worker.mjs`. Regions whose own government flies a flag (US states, UK nations, Russia's republics,
-  oblasts and krais…) are `REGIONS`.
+  oblasts and krais, Ukraine's oblasts…) are `REGIONS`.
 - **The Name** is hyphenated in comments as it is everywhere on the site.
 - **Bots** that fill a hidden field, or post faster than anyone types, are told it worked and nothing happens.
 - **The emails' links last 30 days.**

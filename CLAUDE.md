@@ -75,7 +75,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   in fact (Wendy): Judea and Samaria Israel's, Gaza the IDF's (il-idf) until a deal, Tibet China's, Crimea and
   Sevastopol Russia's under their Russian flags (ru-cr, ru-sev); Northern Cyprus, Transnistria, Somaliland, Abkhazia and
   South Ossetia their own; Russia's republics and regions their own (ru-ad … ru-zab); on the front in Ukraine, town by town:
-  a town Russia holds the flag of what runs it (DPR, LPR, ru-zap, ru-khe), a town Ukraine holds Ukraine's. The form says
+  a town Russia holds the flag of what runs it (DPR, LPR, ru-zap, ru-khe), a town Ukraine holds its oblast's (ua-05 … ua-77). The form says
   "Posting under [IP] [flag]".
 - What Claude writes in a post is a Claudement: a dashed box (.claude-box), captioned Claudementary (in Hebrew,
   Claudesafot: vault/terms.json), with a Claudemoji Claude picks for its vibe in the corner.

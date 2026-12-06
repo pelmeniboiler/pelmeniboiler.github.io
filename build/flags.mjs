@@ -45,6 +45,8 @@ const FROM_HATA = {
 // subdivision's code where there is (Dagestan ru-da, Chechnya ru-ce, Gagauzia md-ga, Republika Srpska ba-srp).
 // Russia's oblasts, krais, federal cities and okrugs.
 const RU_REGIONS = ['ru-alt', 'ru-amu', 'ru-ark', 'ru-ast', 'ru-bel', 'ru-bry', 'ru-che', 'ru-chu', 'ru-irk', 'ru-iva', 'ru-kam', 'ru-kda', 'ru-kem', 'ru-kgd', 'ru-kgn', 'ru-kha', 'ru-khm', 'ru-kir', 'ru-klu', 'ru-kos', 'ru-krs', 'ru-kya', 'ru-len', 'ru-lip', 'ru-mag', 'ru-mos', 'ru-mow', 'ru-mur', 'ru-nen', 'ru-ngr', 'ru-niz', 'ru-nvs', 'ru-oms', 'ru-ore', 'ru-orl', 'ru-per', 'ru-pnz', 'ru-pri', 'ru-psk', 'ru-ros', 'ru-rya', 'ru-sak', 'ru-sam', 'ru-sar', 'ru-smo', 'ru-spe', 'ru-sta', 'ru-sve', 'ru-tam', 'ru-tom', 'ru-tul', 'ru-tve', 'ru-tyu', 'ru-uly', 'ru-vgg', 'ru-vla', 'ru-vlg', 'ru-vor', 'ru-yan', 'ru-yar', 'ru-yev', 'ru-zab'];
+// Ukraine's oblasts and Kyiv (Commons' drawings, public domain as state symbols).
+const UA_REGIONS = ['ua-05', 'ua-07', 'ua-09', 'ua-12', 'ua-14', 'ua-18', 'ua-21', 'ua-23', 'ua-26', 'ua-30', 'ua-32', 'ua-35', 'ua-46', 'ua-48', 'ua-51', 'ua-53', 'ua-56', 'ua-59', 'ua-61', 'ua-63', 'ua-65', 'ua-68', 'ua-71', 'ua-74', 'ua-77'];
 const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich', 'gb-sea', 'ml-azw', 'ng-bfr', 'so-sml', 'ru-ce', 'md-ga',
     // The Revolution and early America (Commons' public-domain drawings, or drawn here), and Israel's Ink Flag.
     'us-gmb', 'us-sol', 'us-gad', 'us-aph', 'us-gwh', 'il-ink',
@@ -69,19 +71,22 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     // Russia's oblasts, krais, federal cities and okrugs (the @russian-flags/regions package's drawings), and Russia's
     // flags for the parts of Zaporizhzhia and Kherson it holds (Wendy).
     ...RU_REGIONS,
-    'ru-zap', 'ru-khe'];
+    'ru-zap', 'ru-khe',
+    // Ukraine's oblasts and Kyiv.
+    ...UA_REGIONS];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment',
     // Russia's republics, all of them (Wendy: they work better without hatching; Crimea keeps its).
     'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-ce', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kk', 'ru-kl', 'ru-ko', 'ru-kr', 'ru-me', 'ru-mo', 'ru-sa',
     'ru-se', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-sev',
     // and its oblasts, krais, cities and okrugs (Wendy: all of them monochrome).
-    ...RU_REGIONS, 'ru-zap', 'ru-khe']);   // the Rif: red and green both dark, the white lozenge between
+    ...RU_REGIONS, 'ru-zap', 'ru-khe',
+    // and Ukraine's oblasts and Kyiv, the same.
+    ...UA_REGIONS]);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     // Russia's regions, where the rule would ring an emblem with hatching or lose a stripe in its neighbour:
     'ru-kgd': [[[236, 26, 35], 'dark']],                           // Kaliningrad: the red dark, so its little castle isn't hatched
-    'ru-khm': [[[46, 150, 255], 'dark'], [[0, 151, 28], 'dark']],     // Khanty-Mansi: sky and land dark, so its white stripe at the fly stands apart
     'ru-kir': [[[0, 124, 195], 'dark']],                           // Kirov: the blue stripe dark, apart from the green
     'ru-kos': [[[210, 0, 0], 'light'], [[0, 57, 166], 'dark']],      // Kostroma: the red sides light, apart from the blue
     'ru-krs': [[[229, 25, 25], 'dark'], [[245, 197, 1], 'light'], [[44, 44, 43], 'dark']],   // Kursk: no hatching round the arms
@@ -96,6 +101,12 @@ const COLOURS = {
     'ru-tve': [[[210, 0, 0], 'dark']],                             // Tver: the red dark, so the arms aren't hatched round
     'ru-vgg': [[[254, 0, 0], 'dark'], [[0, 1, 132], 'light']],       // Volgograd: the Motherland white on dark, the stripes light
     'ru-vor': [[[218, 37, 29], 'dark'], [[255, 212, 0], 'light'], [[241, 158, 41], 'light']],   // Voronezh: the hill and the jug light on dark
+    'ru-kc': [[[224, 32, 16], 'light']],                          // Karachay-Cherkessia: the bottom stripe white (Wendy)
+    'ru-nvs': [[[0, 142, 31], 'dark']],                           // Novosibirsk: the green dark, like the red at the hoist (Wendy)
+    'ru-mag': [[[196, 39, 48], 'dark'], [[46, 65, 138], 'dark'], [[0, 147, 221], 'light'], [[212, 175, 56], 'light']],   // Magadan: the field dark, so the shield's red top shows; the shield gold-edged
+    'ru-rya': [[[248, 195, 0], 'dark'], [[218, 37, 29], 'light'], [[170, 44, 42], 'light'], [[0, 146, 63], 'light'], [[245, 196, 145], 'light']],   // Ryazan: the prince light on dark, his sword too
+    'ua-23': [[[229, 22, 98], 'dark']],                           // Zaporizhzhia: the crimson field dark, not looking like arms on white
+    'ua-74': [[[0, 153, 51], 'dark']],                            // Chernihiv: the green stripes dark
     ls: [[[0, 149, 67], 'dark']],                                // Lesotho: the bottom stripe black (Wendy)
     'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'dark']],    // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe dark
     'ru-sa': [[[17, 153, 255], 'dark'], [[255, 34, 0], 'dark'], [[0, 153, 0], 'light']],   // Sakha: the sky dark, so its white sun isn't ringed with hatching
@@ -140,9 +151,9 @@ const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
 // Cut to 4:3 at the ends entirely, nothing squeezed: a disc in a plain field (Zanzibar's would come out an oval).
-const CUT_ALL = new Set(['tz-zanzibar', 'ru-ud']);   // and Udmurtia: its bands shorter, its sun sign whole
+const CUT_ALL = new Set(['tz-zanzibar', 'ru-ud', 'ru-sa']);   // and Udmurtia: its bands shorter, its sun sign whole; Sakha's sun round
 // Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
-const CUT_RIGHT = new Set(['su', 'ph-sulu', 'ru-bu']);   // and Buryatia: its soyombo whole
+const CUT_RIGHT = new Set(['su', 'ph-sulu', 'ru-bu', 'ru-ty']);   // and Buryatia: its soyombo whole; Tuva's chevron unbent
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
 const EVEN = new Set(['es-navarre', 'ru-ad']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field; Adygea's stars reach both ends
 // Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
