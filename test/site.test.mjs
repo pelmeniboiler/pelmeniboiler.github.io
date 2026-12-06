@@ -62,6 +62,20 @@ const browser = await chromium.launch({
 });
 
 try {
+    // ============ RSS ============
+    // A feed carries the characters, not our drawings of them (no sprite <use>, no glyph <svg>, no emoji spans).
+    {
+        const langs = await fs.readdir(path.join(ROOT, 'rss'));
+        for (const lang of langs) {
+            const xml = await fs.readFile(path.join(ROOT, 'rss', lang, 'feed.xml'), 'utf8');
+            const drawn = (xml.match(/<svg aria-hidden="true"|<use |class="emoji(-t)?"/g) || []).length;
+            ok(drawn === 0, `RSS ${lang}: no drawn emoji in the feed (${drawn})`);
+        }
+        const en = await fs.readFile(path.join(ROOT, 'rss', 'en', 'feed.xml'), 'utf8');
+        const sandwich = en.match(/<figure class="font-sandwich">[\s\S]*?<\/figure>/)?.[0] || '';
+        ok(/<td class="won">⛄<\/td>/.test(sandwich), 'RSS en: the font sandwich shows its characters');
+    }
+
     // ============ HUB ============
     {
         const ctx = await browser.newContext();

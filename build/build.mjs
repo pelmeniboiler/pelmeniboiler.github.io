@@ -1315,9 +1315,34 @@ function cleanHtmlForRss(doc, siteUrl) {
     });
 
     content.querySelectorAll('script, iframe, style').forEach((el) => el.remove());
+    unemojifyForRss(content);
     content.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
 
     return content.innerHTML;
+}
+
+// A feed carries characters, not our drawings of them: a reader has neither our sprite nor our styles, and with the
+// style (its size) gone a glyph's <svg> fills the reader's whole width. So each drawing goes back to the character
+// it draws.
+function unemojifyForRss(content) {
+    // Injected emoji (<span class="emoji"><svg><use …/></svg><span class="emoji-t">X</span></span>) → X.
+    content.querySelectorAll('span.emoji').forEach((el) => {
+        const t = el.querySelector('.emoji-t');
+        el.replaceWith(content.ownerDocument.createTextNode(t ? t.textContent : el.textContent));
+    });
+    // The glyphs post's font sandwich (build/font-sandwich.mjs): a column per character, each font's glyph drawn as
+    // an <svg>; its last row, "the page", holds the characters themselves.
+    content.querySelectorAll('figure.font-sandwich table').forEach((table) => {
+        const page = table.querySelector('tr.page');
+        if (!page) return;
+        const chars = [...page.querySelectorAll('td')].map((td) => td.textContent);
+        table.querySelectorAll('tr').forEach((tr) => {
+            [...tr.querySelectorAll('td')].forEach((td, i) => {
+                const svg = td.querySelector(':scope > svg');
+                if (svg && chars[i]) svg.replaceWith(content.ownerDocument.createTextNode(chars[i]));
+            });
+        });
+    });
 }
 
 async function generateFeedForLanguage(langCode, localizationData, processedPosts, outputDir) {
