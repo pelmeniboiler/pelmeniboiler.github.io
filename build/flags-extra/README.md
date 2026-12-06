@@ -67,3 +67,7 @@ shading as dark.
 
 arms/ru-al … arms/ru-zab: Russian regions whose flags are only stripes, triangles or waves in two colours, drawn as
 their arms on white (Wendy), Commons' drawings, prepared the same way.
+
+sh, ac, ta, arms/jm: Saint Helena's, Ascension's and Tristan da Cunha's flags and Jamaica's arms, Commons' drawings Wendy
+sent (credits in styles/flags/LICENSE.txt), prepared the same way; Ascension's embedded shading (pictures, masks,
+filters and two see-through shapes) dropped.

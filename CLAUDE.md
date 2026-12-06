@@ -39,7 +39,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   BD's disc outlined (not PW); where hatching muddles a flag, what would be hatched is dark, outlined in light
   (OUTLINE in build/flags.mjs, chosen flag by flag; BB, BA, BY, BF, DO and AX stay hatched, her pick); AZ's ends cut rather than its star squeezed; flags
   that aren't rectangles (NP's pennants, OH's swallowtail, the Byzantine fly, the Ayyubids' tails, Prague's scalloped tail, Venice's six tails) are never squeezed: drawn whole at their own proportions
-  in the 4:3 frame, outlined along their own edge (SHAPED); JM stays hatched (outlined it's Scotland); LPR's whole star
+  in the 4:3 frame, outlined along their own edge (SHAPED); JM is its arms on white (Scotland already has the saltire); SH is Saint Helena's own flag, AC and TA Ascension's and Tristan da Cunha's; LPR's whole star
   dark. Where outlined shapes meet, the one nearer the top left is in front (its band falls on the other); KR's
   outline is thinner; VE's red stripe is white; letters are never squeezed apart; MQ is the snake flag; the Rif is two colours.
   Her historical flags (EXTRA in build/flags.mjs, the emoji viewer's Historical flags) are Commons' drawings she chose,

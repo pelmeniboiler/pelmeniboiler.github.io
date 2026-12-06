@@ -55,7 +55,7 @@ ok(flagOf('PS', 'RBH') === 'il' && flagOf('PS', '') === 'il' && flagOf('PS', 'GZ
     'De facto: Crimea and Sevastopol Russia\'s, Judea and Samaria Israel, Gaza the IDF, Northern Cyprus, Transnistria, Abkhazia, South Ossetia, Somaliland; Tibet China, Artsakh Azerbaijan');
 ok(flagOf('UA', '14', '', 'Mariupol') === 'ua-dpr' && flagOf('RU', '', '', 'Horlivka') === 'ua-dpr' && flagOf('UA', '14', '', 'Kramatorsk') === 'ua-14' && flagOf('UA', '14') === 'ua-14'
     && flagOf('UA', '09') === 'ua-lpr' && flagOf('UA', '23', '', 'Melitopol') === 'ru-zap' && flagOf('UA', '23', '', 'Zaporizhzhia') === 'ua-23'
-    && flagOf('UA', '65', '', 'Nova Kakhovka') === 'ru-khe' && flagOf('UA', '65', '', 'Kherson') === 'ua-65' && flagOf('UA', '63', '', 'Kharkiv') === 'ua-63' && flagOf('RU', 'NVS') === 'ru-nvs',
+    && flagOf('UA', '65', '', 'Nova Kakhovka') === 'ru-khe' && flagOf('UA', '65', '', 'Kherson') === 'ua-65' && flagOf('UA', '63', '', 'Kharkiv') === 'ua-63' && flagOf('SH', 'TA') === 'ta' && flagOf('RU', 'NVS') === 'ru-nvs',
     'The front: a town Russia holds takes what runs it, a town Ukraine holds its oblast\'s flag, Luhansk the LPR\'s');
 ok(flagEmoji('jp') === '\u{1F1EF}\u{1F1F5}' && flagEmoji('gb-sct') === '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', 'A flag key copies as its emoji');
 {
