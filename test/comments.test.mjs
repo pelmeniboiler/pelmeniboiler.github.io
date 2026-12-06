@@ -44,13 +44,15 @@ const tokenOf = (mail) => decodeURIComponent(mail.text.match(/#e=[^&]+&t=(\S+)/)
 // ---- where from ----
 ok(flagOf('US', 'CA') === 'us-ca' && flagOf('GB', 'SCT') === 'gb-sct' && flagOf('GB', '', 'Wales') === 'gb-wls' && flagOf('RU', 'DA') === 'ru-da'
     && flagOf('IQ', 'AR') === 'iq-kr' && flagOf('FR', 'IDF') === 'fr' && flagOf('UA', '14') === 'ua' && flagOf('T1') === '' && flagOf('') === '',
-    'A place is the finest flag the site has: a state, a UK nation, the Kurdistan Region; disputed places and unknown regions their country; Tor none');
+    'A place is the finest flag the site has: a state, a UK nation, a Russian republic, the Kurdistan Region; disputed places and unknown regions their country; Tor none');
 ok(flagOf('PS', 'RBH') === 'il' && flagOf('PS', '') === 'il' && flagOf('PS', 'GZA') === 'il-idf' && flagOf('PS', '', 'Gaza Strip') === 'il-idf' && flagOf('PS', '', '', 'Khan Younis') === 'il-idf'
     && flagOf('CY', '06') === 'cy-ncy' && flagOf('CY', '01', '', 'Nicosia') === 'cy' && flagOf('TR', '', '', 'Girne') === 'cy-ncy' && flagOf('TR', '34', '', 'Istanbul') === 'tr'
     && flagOf('MD', '', '', 'R\u00eebni\u021ba') === 'md-sn' && flagOf('MD', 'BD') === 'md-sn' && flagOf('MD', 'C') === 'md' && flagOf('RO', '', '', 'Slobozia') === 'ro'
     && flagOf('GE', 'AB') === 'ge-ab' && flagOf('RU', '', '', 'Tskhinvali') === 'ge-ose' && flagOf('GE', 'TB', '', 'Tbilisi') === 'ge'
+    && flagOf('UA', '43') === 'ru-cr' && flagOf('RU', '', '', 'Simferopol') === 'ru-cr' && flagOf('UA', '40') === 'ru-sev' && flagOf('UA', '43', '', 'Sevastopol') === 'ru-sev' && flagOf('UA', '30', '', 'Kyiv') === 'ua'
+    && flagOf('RU', 'TA') === 'ru-ta' && flagOf('RU', 'SE') === 'ru-se' && flagOf('RU', 'MOW') === 'ru'
     && flagOf('SO', 'WO') === 'so-sml' && flagOf('SO', 'SO') === 'so' && flagOf('CN', 'XZ') === 'cn' && flagOf('AZ', '', '', 'Stepanakert') === 'az',
-    'De facto: Judea and Samaria Israel, Gaza the IDF, Northern Cyprus, Transnistria, Abkhazia, South Ossetia, Somaliland; Tibet China, Artsakh Azerbaijan');
+    'De facto: Crimea and Sevastopol Russia\'s, Judea and Samaria Israel, Gaza the IDF, Northern Cyprus, Transnistria, Abkhazia, South Ossetia, Somaliland; Tibet China, Artsakh Azerbaijan');
 ok(flagEmoji('jp') === '\u{1F1EF}\u{1F1F5}' && flagEmoji('gb-sct') === '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', 'A flag key copies as its emoji');
 {
     const v = new Request('https://x/', { headers: { 'x-vercel-ip-country': 'GB', 'x-vercel-ip-country-region': 'ENG', 'x-real-ip': '198.51.100.2' } });

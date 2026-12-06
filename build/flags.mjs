@@ -60,11 +60,18 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     // La Serenissima: the Most Serene Republic of Venice (Commons, public domain), its six tails kept.
     'it-venice',
     // The Israel Defense Forces' flag (Commons, CC BY-SA 3.0, the IDF Spokesperson's Unit): Gaza's, for its commenters, until a deal.
-    'il-idf'];
+    'il-idf',
+    // Russia's republics (Commons' drawings), and Crimea and Sevastopol under their Russian flags (Wendy).
+    'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kl', 'ru-kr', 'ru-kk', 'ru-ko', 'ru-me', 'ru-mo', 'ru-se',
+    'ru-sa', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-cr', 'ru-sev'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
+    'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'hatch']],   // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe hatched
+    'ru-sa': [[[17, 153, 255], 'dark'], [[255, 34, 0], 'dark'], [[0, 153, 0], 'light']],   // Sakha: the sky dark, so its white sun isn't ringed with hatching
+    'ru-ud': [[[221, 34, 17], 'dark']],                          // Udmurtia: the red dark, so its little sun sign isn't hatched
+    'ru-kl': [[[255, 199, 44], 'light']],                        // Kalmykia: the field white, so the lotus's disc isn't ringed with hatching
     // The IDF's flag: the sky-blue field light, as it is; Israel's flag in the canton outlined so it doesn't melt into it; the emblem dark.
     'il-idf': [[[102, 153, 255], 'light'], [[255, 255, 255], 'light', 'outline'], [[255, 204, 0], 'dark'], [[229, 85, 0], 'light']],
     pg: [[[206, 17, 38], 'light'], [[255, 204, 0], 'dark']],   // Papua New Guinea: the bird black on white
@@ -108,7 +115,7 @@ const CUT_ALL = new Set(['tz-zanzibar']);
 // Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
 const CUT_RIGHT = new Set(['su', 'ph-sulu']);
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
-const EVEN = new Set(['es-navarre']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field
+const EVEN = new Set(['es-navarre', 'ru-ad']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field; Adygea's stars reach both ends
 // Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
 // band too thick beside the blue).
 const OUTLINE_WIDTH = { kr: 8 };
