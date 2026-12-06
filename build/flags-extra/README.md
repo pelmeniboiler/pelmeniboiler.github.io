@@ -51,3 +51,7 @@ il-idf.svg: the Israel Defense Forces' flag, Commons' drawing by the IDF Spokesp
 https://commons.wikimedia.org/wiki/Special:Redirect/page/15909930), made smaller by svgo, each path's transform baked into its
 coordinates (the squeeze works on coordinates, so the ribbon's letters kept their places) and the stroke widths of
 unstroked paths dropped (they hid the canton's outline).
+
+ru-ad … ru-ud, ru-cr, ru-sev: Russia's republics, and Crimea and Sevastopol under their Russian flags, Commons' drawings
+(credits in styles/flags/LICENSE.txt), made smaller by svgo with every transform baked into the coordinates (<use>
+inlined, shapes made paths). Buryatia's soyombo is a paler yellow than its stripe, so the two can take different colours.

@@ -72,8 +72,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
   mottos read G-D; El Salvador's and the Dominican Republic's DIOS reads D-OS; Monaco's DEO reads D-O.
 - The content is Wendy's. Don't write or change her prose unless she asks. Coal is in progress: don't touch it.
 - Comments (comments-worker/, scripts/comments.js): a commenter is their IP address and its flag, the place as governed
-  in fact (Wendy): Judea and Samaria Israel's, Gaza the IDF's (il-idf) until a deal, Tibet China's; Northern Cyprus,
-  Transnistria, Somaliland, Abkhazia and South Ossetia their own. The form says "Posting under [IP] [flag]".
+  in fact (Wendy): Judea and Samaria Israel's, Gaza the IDF's (il-idf) until a deal, Tibet China's, Crimea and
+  Sevastopol Russia's under their Russian flags (ru-cr, ru-sev); Northern Cyprus, Transnistria, Somaliland, Abkhazia and
+  South Ossetia their own; Russia's republics their own (ru-ad … ru-ud). The form says "Posting under [IP] [flag]".
 - What Claude writes in a post is a Claudement: a dashed box (.claude-box), captioned Claudementary (in Hebrew,
   Claudesafot: vault/terms.json), with a Claudemoji Claude picks for its vibe in the corner.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.

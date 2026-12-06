@@ -157,3 +157,17 @@ set in Frank Ruhl Libre (SIL Open Font License 1.1).
 Public domain, from Commons: the Standard of Cyrus the Great ("Standard of Cyrus the Great.svg", Sodacan) and Zanzibar
 ("Flag of Zanzibar (December 1963-January 1964).svg", SuperManu); the Most Serene Republic of Venice ("Flag of Most
 Serene Republic of Venice.svg", F l a n k e r).
+
+Russia's republics, and Crimea and Sevastopol under their Russian flags, from Commons, public domain as state symbols
+(changed: recoloured, their transforms baked into their coordinates): Adygea ("Flag of Adygea.svg", Conscious), the Altai
+Republic ("Flag of Altai Republic.svg"), Bashkortostan ("Flag of Bashkortostan.svg", Conscious), Buryatia ("Flag of
+Buryatia.svg", Elvonudinium), Chuvashia ("Flag of Chuvashia.svg", after Elli Yuriev's design), Ingushetia ("Flag of
+Ingushetia.svg", Mysid), Kabardino-Balkaria ("Flag of Kabardino-Balkaria.svg", Conscious), Kalmykia ("Flag of
+Kalmykia.svg", after Bata Erdneyev's design), Karachay-Cherkessia ("Flag of Karachay-Cherkessia.svg"), Karelia ("Flag of
+Karelia.svg", Fibonacci), Komi ("Flag of Komi.svg", after V. Ya. Serditov's design), Mari El ("Flag of Mari El.svg",
+Urmas), Mordovia ("Flag of Mordovia.svg", Fry1989), North Ossetia-Alania ("Flag of North Ossetia.svg", Nardo Polo), Sakha
+("Flag of Sakha.svg", after Lyudmila Sleptsova, Mikhail Starostin and Pyotr Zakharov's design), Tatarstan ("Flag of
+Tatarstan.svg", Urmas), Tuva ("Flag of Tuva.svg", Mysid), Udmurtia ("Flag of Udmurtia.svg", Fibonacci), Crimea ("Flag
+of Crimea.svg", after A. Malgin and V. Trusov's design, vectorised by Madden) and Sevastopol ("Flag of Sevastopol.svg",
+Leonid 2). Under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), changed the same way: Khakassia ("Flag
+of Khakassia.svg", Fibonacci).

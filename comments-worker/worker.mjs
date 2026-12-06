@@ -37,6 +37,10 @@
 // get their addresses from a neighbour's providers).
 const US = 'ak al ar az ca co ct dc de fl ga hi ia id il in ks ky la ma md me mi mn mo ms mt nc nd ne nh nj nm nv ny oh ok or pa ri sc sd tn tx ut va vt wa wi wv wy';
 export const DE_FACTO = [
+    // Sevastopol and Crimea: Russia's, under their Russian flags (Wendy). Sevastopol first: it's in Crimea.
+    { in: ['UA', 'RU'], flag: 'ru-sev', regions: ['40', 'SEV'], names: ['Sevastopol', 'Sevastopol City', 'Sebastopol'], towns: ['Sevastopol', 'Sebastopol', 'Balaklava', 'Inkerman'] },
+    { in: ['UA', 'RU'], flag: 'ru-cr', regions: ['43', 'CR'], names: ['Crimea', 'Republic of Crimea', 'Autonomous Republic of Crimea', 'Krym', 'Krim'],
+        towns: ['Simferopol', 'Yalta', 'Kerch', 'Yevpatoria', 'Evpatoria', 'Feodosia', 'Feodosiya', 'Dzhankoi', 'Alushta', 'Sudak', 'Bakhchysarai', 'Bakhchisaray', 'Saky', 'Saki', 'Armyansk', 'Krasnoperekopsk', 'Alupka', 'Gurzuf'] },
     // Gaza: the Israel Defense Forces' flag, until some sort of deal is struck (Wendy).
     { in: ['PS', 'IL'], flag: 'il-idf', regions: ['GZA', 'NGZ', 'DEB', 'KYS', 'RFH'], names: ['Gaza Strip', 'Gaza', 'North Gaza', 'Deir al-Balah', 'Khan Yunis', 'Rafah'],
         towns: ['Gaza', 'Gaza City', 'Khan Yunis', 'Khan Younis', 'Rafah', 'Deir al-Balah', 'Deir el-Balah', 'Jabalia', 'Beit Lahia', 'Beit Hanoun'] },
@@ -54,7 +58,8 @@ export const DE_FACTO = [
 export const REGIONS = {
     US: Object.fromEntries(US.split(' ').map((s) => [s.toUpperCase(), `us-${s}`])),
     GB: { ENG: 'gb-eng', SCT: 'gb-sct', WLS: 'gb-wls', NIR: 'gb-nir', England: 'gb-eng', Scotland: 'gb-sct', Wales: 'gb-wls', 'Northern Ireland': 'gb-nir' },
-    RU: { DA: 'ru-da', CE: 'ru-ce' },
+    // Russia's republics, each its own flag.
+    RU: Object.fromEntries('ad al ba bu ce cu da in kb kc kk kl ko kr me mo sa se ta ty ud'.split(' ').map((s) => [s.toUpperCase(), `ru-${s}`])),
     MD: { GA: 'md-ga' },
     BA: { SRP: 'ba-srp' },
     IQ: { KR: 'iq-kr', AR: 'iq-kr', DA: 'iq-kr', SU: 'iq-kr' },   // the Kurdistan Region: Erbil, Duhok, Sulaymaniyah
