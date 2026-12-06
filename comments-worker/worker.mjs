@@ -36,7 +36,35 @@
 // by the region's name, or by its towns (geolocation often names the town before the region, and some of these places
 // get their addresses from a neighbour's providers).
 const US = 'ak al ar az ca co ct dc de fl ga hi ia id il in ks ky la ma md me mi mn mo ms mt nc nd ne nh nj nm nv ny oh ok or pa ri sc sd tn tx ut va vt wa wi wv wy';
+// An oblast split by the front: towns Russia holds (in Ukraine's or Russia's geolocation), towns Ukraine holds, and the
+// flag for the rest (Russian-held unless listed as Ukraine's when Russia holds nearly all of it).
+function front(russian, ukrainian, regions, names, held, free) {
+    const rest = held ? ukrainian : russian;
+    return [
+        ...(held ? [{ in: ['UA', 'RU'], flag: russian, towns: held }] : []),
+        ...(free.length ? [{ in: ['UA', 'RU'], flag: ukrainian, towns: free }] : []),
+        { in: ['UA', 'RU'], flag: rest, regions, names },
+    ];
+}
 export const DE_FACTO = [
+    // The front in Ukraine (Wendy: down to the towns held by each side). A town Russia holds takes the flag of what
+    // runs it; a town Ukraine holds, Ukraine's; a town on neither list, its oblast's usual one (Luhansk's,
+    // nearly all Russia's, the LPR's). Towns still fought over are on neither list. The front moves: so do these.
+    ...front('ua-dpr', 'ua', ['14', 'DON'], ['Donetsk Oblast', 'Donetsk', "Donetsk People's Republic"],
+        ['Donetsk', 'Makiivka', 'Makeyevka', 'Horlivka', 'Gorlovka', 'Yenakiieve', 'Yenakiyevo', 'Mariupol', 'Khartsyzk', 'Shakhtarsk', 'Chystiakove', 'Torez',
+            'Snizhne', 'Debaltseve', 'Ilovaisk', 'Amvrosiivka', 'Novoazovsk', 'Volnovakha', 'Dokuchaievsk', 'Yasynuvata', 'Zhdanivka', 'Kirovske', 'Khrestivka',
+            'Bakhmut', 'Artemovsk', 'Soledar', 'Avdiivka', 'Marinka', 'Krasnohorivka', 'Vuhledar', 'Selydove', 'Novohrodivka', 'Ukrainsk', 'Kurakhove', 'Toretsk',
+            'Svitlodarsk', 'Starobesheve', 'Telmanove', 'Manhush', 'Nikolske'],
+        ['Kramatorsk', 'Sloviansk', 'Slavyansk', 'Druzhkivka', 'Dobropillia', 'Lyman', 'Mykolaivka', 'Bilozerske', 'Sviatohirsk', 'Rodynske', 'Bilytske']),
+    ...front('ua-lpr', 'ua', ['09', 'LUG'], ['Luhansk Oblast', 'Luhansk', 'Lugansk', "Luhansk People's Republic"], null, []),
+    ...front('ru-zap', 'ua', ['23', 'ZAP'], ['Zaporizhzhia Oblast', 'Zaporozhye Oblast'],
+        ['Melitopol', 'Berdiansk', 'Berdyansk', 'Enerhodar', 'Energodar', 'Tokmak', 'Vasylivka', 'Polohy', 'Prymorsk', 'Kamianka-Dniprovska', 'Mykhailivka',
+            'Dniprorudne', 'Yakymivka', 'Molochansk', 'Pryazovske', 'Bilmak', 'Chernihivka', 'Velyka Bilozerka', 'Vesele'],
+        ['Zaporizhzhia', 'Zaporozhye', 'Vilniansk', 'Komyshuvakha', 'Novomykolaivka']),
+    ...front('ru-khe', 'ua', ['65', 'KHE'], ['Kherson Oblast'],
+        ['Nova Kakhovka', 'Kakhovka', 'Oleshky', 'Hola Prystan', 'Skadovsk', 'Henichesk', 'Kalanchak', 'Chaplynka', 'Hornostaivka', 'Nyzhni Sirohozy',
+            'Velyka Lepetykha', 'Novotroitske', 'Nova Mayachka', 'Lazurne', 'Zaliznyi Port', 'Chonhar', 'Novooleksiivka', 'Askania-Nova'],
+        ['Kherson', 'Beryslav', 'Bilozerka', 'Vysokopillia', 'Novovorontsovka', 'Velyka Oleksandrivka', 'Chornobaivka', 'Stanislav']),
     // Sevastopol and Crimea: Russia's, under their Russian flags (Wendy). Sevastopol first: it's in Crimea.
     { in: ['UA', 'RU'], flag: 'ru-sev', regions: ['40', 'SEV'], names: ['Sevastopol', 'Sevastopol City', 'Sebastopol'], towns: ['Sevastopol', 'Sebastopol', 'Balaklava', 'Inkerman'] },
     { in: ['UA', 'RU'], flag: 'ru-cr', regions: ['43', 'CR'], names: ['Crimea', 'Republic of Crimea', 'Autonomous Republic of Crimea', 'Krym', 'Krim'],
@@ -58,8 +86,9 @@ export const DE_FACTO = [
 export const REGIONS = {
     US: Object.fromEntries(US.split(' ').map((s) => [s.toUpperCase(), `us-${s}`])),
     GB: { ENG: 'gb-eng', SCT: 'gb-sct', WLS: 'gb-wls', NIR: 'gb-nir', England: 'gb-eng', Scotland: 'gb-sct', Wales: 'gb-wls', 'Northern Ireland': 'gb-nir' },
-    // Russia's republics, each its own flag.
-    RU: Object.fromEntries('ad al ba bu ce cu da in kb kc kk kl ko kr me mo sa se ta ty ud'.split(' ').map((s) => [s.toUpperCase(), `ru-${s}`])),
+    // Russia's republics, oblasts, krais, cities and okrugs, each its own flag. (Ukraine's oblasts are Ukraine's until
+    // their flags are here: then UA: '05 07 09 … 77', and the front's Ukrainian side its oblasts'.)
+    RU: Object.fromEntries('ad al alt amu ark ast ba bel bry bu ce che chu cu da in irk iva kam kb kc kda kem kgd kgn kha khm kir kk kl klu ko kos kr krs kya len lip mag me mo mos mow mur nen ngr niz nvs oms ore orl per pnz pri psk ros rya sa sak sam sar se smo spe sta sve ta tam tom tul tve ty tyu ud uly vgg vla vlg vor yan yar yev zab'.split(' ').map((s) => [s.toUpperCase(), `ru-${s}`])),
     MD: { GA: 'md-ga' },
     BA: { SRP: 'ba-srp' },
     IQ: { KR: 'iq-kr', AR: 'iq-kr', DA: 'iq-kr', SU: 'iq-kr' },   // the Kurdistan Region: Erbil, Duhok, Sulaymaniyah

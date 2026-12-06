@@ -55,3 +55,7 @@ unstroked paths dropped (they hid the canton's outline).
 ru-ad … ru-ud, ru-cr, ru-sev: Russia's republics, and Crimea and Sevastopol under their Russian flags, Commons' drawings
 (credits in styles/flags/LICENSE.txt), made smaller by svgo with every transform baked into the coordinates (<use>
 inlined, shapes made paths). Buryatia's soyombo is a paler yellow than its stripe, so the two can take different colours.
+
+ru-alt … ru-zab, ru-zap, ru-khe: Russia's oblasts, krais, federal cities and okrugs, and Russia's flags for Zaporozhye
+and Kherson, from the @russian-flags/regions npm package (credits in styles/flags/LICENSE.txt), made smaller by svgo with
+every transform baked into the coordinates (inside clip paths too: Voronezh's hill is clipped).

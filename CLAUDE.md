@@ -74,7 +74,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Comments (comments-worker/, scripts/comments.js): a commenter is their IP address and its flag, the place as governed
   in fact (Wendy): Judea and Samaria Israel's, Gaza the IDF's (il-idf) until a deal, Tibet China's, Crimea and
   Sevastopol Russia's under their Russian flags (ru-cr, ru-sev); Northern Cyprus, Transnistria, Somaliland, Abkhazia and
-  South Ossetia their own; Russia's republics their own (ru-ad … ru-ud). The form says "Posting under [IP] [flag]".
+  South Ossetia their own; Russia's republics and regions their own (ru-ad … ru-zab); on the front in Ukraine, town by town:
+  a town Russia holds the flag of what runs it (DPR, LPR, ru-zap, ru-khe), a town Ukraine holds Ukraine's. The form says
+  "Posting under [IP] [flag]".
 - What Claude writes in a post is a Claudement: a dashed box (.claude-box), captioned Claudementary (in Hebrew,
   Claudesafot: vault/terms.json), with a Claudemoji Claude picks for its vibe in the corner.
 - Graflect: say SLUG when discussing it. Her spelling decisions are hers; record them, don't invent them.
