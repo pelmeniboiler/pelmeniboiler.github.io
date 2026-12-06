@@ -89,6 +89,7 @@ export const REGIONS = {
     // Russia's republics, oblasts, krais, cities and okrugs, and Ukraine's oblasts and Kyiv: each its own flag.
     RU: Object.fromEntries('ad al alt amu ark ast ba bel bry bu ce che chu cu da in irk iva kam kb kc kda kem kgd kgn kha khm kir kk kl klu ko kos kr krs kya len lip mag me mo mos mow mur nen ngr niz nvs oms ore orl per pnz pri psk ros rya sa sak sam sar se smo spe sta sve ta tam tom tul tve ty tyu ud uly vgg vla vlg vor yan yar yev zab'.split(' ').map((s) => [s.toUpperCase(), `ru-${s}`])),
     UA: Object.fromEntries('05 07 09 12 14 18 21 23 26 30 32 35 46 48 51 53 56 59 61 63 65 68 71 74 77'.split(' ').map((s) => [s, `ua-${s}`])),
+    SH: { HL: 'sh', AC: 'ac', TA: 'ta' },   // Saint Helena, Ascension, Tristan da Cunha
     MD: { GA: 'md-ga' },
     BA: { SRP: 'ba-srp' },
     IQ: { KR: 'iq-kr', AR: 'iq-kr', DA: 'iq-kr', SU: 'iq-kr' },   // the Kurdistan Region: Erbil, Duhok, Sulaymaniyah

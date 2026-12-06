@@ -53,6 +53,9 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings;
     // Martinique, the snake flag (Wendy's pick).
     'kr', 'np', 'us-oh', 'mq',
+    // Saint Helena's own flag in place of flag-icons' Union Jack, and Ascension's and Tristan da Cunha's (🇦🇨, 🇹🇦): Commons'
+    // drawings Wendy sent.
+    'sh', 'ac', 'ta',
     // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
     // The Soviet Union (su) and Rhodesia (rh) by their old ISO codes, so 🇸🇺 and 🇷🇭 show them.
     'us-deseret', 'su', 'iq-isis', 'it-spqr', 'ir-sassanid', 'km-a', 'ma-rif', 'sh-refreshment', 'rh', 'us-eflorida', 'id-aceh', 'ph-sulu',
@@ -163,7 +166,7 @@ const OUTLINE_WIDTH = { kr: 8 };
 // proportions in the middle of the 4:3 frame, nothing around them, and outlined along their own edge (this
 // path, in the drawing's units) in the text colour, as other flags are along the frame, so they never vanish into the page.
 const SHAPED = {
-    np: 'M-15 37.5736h60L-15 0v80h60L-15 20z',   // Nepal's two pennants (Commons, the constitution's construction)
+    np: 'M-15 0L45 37.5736H2.5736L45 80H-15Z',   // Nepal's two pennants, their outline only (the constitution's construction crosses itself, and its edge ran over the moon)
     'us-oh': 'M0 16V0l26 3-6 5 6 5z',             // Ohio's swallowtail (Commons)
     'tr-byzantine': 'M431.14 0H0v648h431.14c252.5.93 467.93-293.01 468.86-323.1C899.06 294.83 683.78 1.47 431.14 0z',   // its rounded fly
     'it-spqr': 'none',                                 // the Roman vexilloid: an eagle over a hanging banner, drawn whole, no edge
