@@ -171,3 +171,9 @@ Tatarstan.svg", Urmas), Tuva ("Flag of Tuva.svg", Mysid), Udmurtia ("Flag of Udm
 of Crimea.svg", after A. Malgin and V. Trusov's design, vectorised by Madden) and Sevastopol ("Flag of Sevastopol.svg",
 Leonid 2). Under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), changed the same way: Khakassia ("Flag
 of Khakassia.svg", Fibonacci).
+Russia's oblasts, krais, federal cities, autonomous okrugs and the Jewish Autonomous Oblast, and Russia's flags for
+Zaporozhye and Kherson oblasts (ru-alt … ru-zab, ru-zap, ru-khe): from the @russian-flags/regions npm package, version
+1.0.2 (https://github.com/russian-flags/regions; its code MIT, its drawings "keep their original licenses", their makers
+not named there). The flags are official symbols of Russia's regions, outside copyright under article 1259(6) of the
+Civil Code of the Russian Federation. Changed: recoloured, made smaller by svgo, their transforms baked into their
+coordinates.

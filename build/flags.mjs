@@ -63,7 +63,11 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     'il-idf',
     // Russia's republics (Commons' drawings), and Crimea and Sevastopol under their Russian flags (Wendy).
     'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kl', 'ru-kr', 'ru-kk', 'ru-ko', 'ru-me', 'ru-mo', 'ru-se',
-    'ru-sa', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-cr', 'ru-sev'];
+    'ru-sa', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-cr', 'ru-sev',
+    // Russia's oblasts, krais, federal cities and okrugs (the @russian-flags/regions package's drawings), and Russia's
+    // flags for the parts of Zaporizhzhia and Kherson it holds (Wendy).
+    'ru-alt', 'ru-amu', 'ru-ark', 'ru-ast', 'ru-bel', 'ru-bry', 'ru-che', 'ru-chu', 'ru-irk', 'ru-iva', 'ru-kam', 'ru-kda', 'ru-kem', 'ru-kgd', 'ru-kgn', 'ru-kha', 'ru-khm', 'ru-kir', 'ru-klu', 'ru-kos', 'ru-krs', 'ru-kya', 'ru-len', 'ru-lip', 'ru-mag', 'ru-mos', 'ru-mow', 'ru-mur', 'ru-nen', 'ru-ngr', 'ru-niz', 'ru-nvs', 'ru-oms', 'ru-ore', 'ru-orl', 'ru-per', 'ru-pnz', 'ru-pri', 'ru-psk', 'ru-ros', 'ru-rya', 'ru-sak', 'ru-sam', 'ru-sar', 'ru-smo', 'ru-spe', 'ru-sta', 'ru-sve', 'ru-tam', 'ru-tom', 'ru-tul', 'ru-tve', 'ru-tyu', 'ru-uly', 'ru-vgg', 'ru-vla', 'ru-vlg', 'ru-vor', 'ru-yan', 'ru-yar', 'ru-yev', 'ru-zab',
+    'ru-zap', 'ru-khe'];
 // Wendy's calls where the rule would hatch: two colours.
 const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment',
     // Russia's republics, all of them (Wendy: they work better without hatching; Crimea keeps its).
@@ -71,6 +75,24 @@ const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa',
     'ru-se', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-sev']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
+    // Russia's regions, where the rule would ring an emblem with hatching or lose a stripe in its neighbour:
+    'ru-kgd': [[[236, 26, 35], 'dark']],                           // Kaliningrad: the red dark, so its little castle isn't hatched
+    'ru-khm': [[[46, 150, 255], 'dark'], [[0, 151, 28], 'hatch']],    // Khanty-Mansi: the sky dark round its emblem, the green hatched
+    'ru-kir': [[[0, 124, 195], 'dark']],                           // Kirov: the blue stripe dark, apart from the green
+    'ru-kos': [[[210, 0, 0], 'hatch'], [[0, 57, 166], 'dark']],      // Kostroma: the red sides hatched, apart from the blue
+    'ru-krs': [[[229, 25, 25], 'dark'], [[245, 197, 1], 'light'], [[44, 44, 43], 'dark']],   // Kursk: no hatching round the arms
+    'ru-mow': [['field', 'dark']],                                 // Moscow: St George white on a dark field
+    'ru-ngr': [[[208, 53, 40], 'dark']],                           // Novgorod: the red stripe dark, apart from the white
+    'ru-ore': [['field', 'dark']],                                 // Orenburg: the arms on a dark field, not looking like arms on white
+    'ru-orl': [[[226, 28, 42], 'light'], [[0, 142, 209], 'dark']],   // Oryol: the field light, the blue dark (its shield with the fortress light on it, and the stripe)
+    'ru-pnz': [[[13, 137, 64], 'dark']],                           // Penza: the green stripe dark, apart from the yellow
+    'ru-ros': [[[255, 36, 0], 'dark'], [[0, 56, 168], 'dark'], [[252, 224, 22], 'hatch']],   // Rostov: dark, hatched, dark
+    'ru-sam': [[[218, 37, 29], 'dark']],                           // Samara: the red stripe dark
+    'ru-tam': [[[218, 37, 29], 'dark'], [[57, 143, 202], 'light']],  // Tambov: no hatching round the arms
+    'ru-tve': [[[210, 0, 0], 'dark']],                             // Tver: the red dark, so the arms aren't hatched round
+    'ru-vgg': [[[254, 0, 0], 'dark'], [[0, 1, 132], 'light']],       // Volgograd: the Motherland white on dark, the stripes light
+    'ru-vor': [[[218, 37, 29], 'dark'], [[255, 212, 0], 'light'], [[241, 158, 41], 'light']],   // Voronezh: the hill and the jug light on dark
+    ls: [[[0, 149, 67], 'dark']],                                // Lesotho: the bottom stripe black (Wendy)
     'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'dark']],    // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe dark
     'ru-sa': [[[17, 153, 255], 'dark'], [[255, 34, 0], 'dark'], [[0, 153, 0], 'light']],   // Sakha: the sky dark, so its white sun isn't ringed with hatching
     'ru-ud': [[[221, 34, 17], 'dark']],                          // Udmurtia: the red dark, so its little sun sign isn't hatched
