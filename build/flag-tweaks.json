@@ -1,5 +1,5 @@
 {
- "note": "Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys \"how\"; Claude reads wantArms and note.",
+ "note": "Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys how, layers (order bottom to top, hidden), outlineWidth, outlineColour and edgeWidth; Claude reads wantArms and note.",
  "flags": {
   "ba": {
    "how": "two"
@@ -133,6 +133,63 @@
    "how": "two"
   },
   "rs": {
+   "wantArms": true
+  },
+  "ru-al": {
+   "wantArms": true
+  },
+  "ru-bel": {
+   "note": "make bottom right rect white"
+  },
+  "ru-kc": {
+   "note": "Needs the bottom stripe to be white"
+  },
+  "ru-kha": {
+   "note": "generic needs coa"
+  },
+  "ru-khe": {
+   "note": "wrong kherson, this is ua-khe"
+  },
+  "ru-khm": {
+   "note": "needs rightmost empty white void removed"
+  },
+  "ru-ko": {
+   "note": "Generic, needs coa"
+  },
+  "ru-kr": {
+   "note": "generic needs coa"
+  },
+  "ru-mag": {
+   "note": "missing top part of coa"
+  },
+  "ru-nvs": {
+   "note": "add dark stripe to the rightmost matching the one on the left"
+  },
+  "ru-ros": {
+   "note": "generic needs coa"
+  },
+  "ru-rya": {
+   "note": "coa is ruined, fix"
+  },
+  "ru-sa": {
+   "note": "circle is ruined, fix"
+  },
+  "ru-se": {
+   "wantArms": true
+  },
+  "ru-sve": {
+   "wantArms": true
+  },
+  "ru-ta": {
+   "wantArms": true
+  },
+  "ru-ty": {
+   "note": "scaling issue on far left"
+  },
+  "ru-tyu": {
+   "wantArms": true
+  },
+  "ru-zab": {
    "wantArms": true
   },
   "si": {
