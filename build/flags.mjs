@@ -65,10 +65,13 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kl', 'ru-kr', 'ru-kk', 'ru-ko', 'ru-me', 'ru-mo', 'ru-se',
     'ru-sa', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-cr', 'ru-sev'];
 // Wendy's calls where the rule would hatch: two colours.
-const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment']);   // the Rif: red and green both dark, the white lozenge between
+const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa', 'ma-rif', 'sh-refreshment',
+    // Russia's republics, all of them (Wendy: they work better without hatching; Crimea keeps its).
+    'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-ce', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kk', 'ru-kl', 'ru-ko', 'ru-kr', 'ru-me', 'ru-mo', 'ru-sa',
+    'ru-se', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-sev']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
-    'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'hatch']],   // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe hatched
+    'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'dark']],    // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe dark
     'ru-sa': [[[17, 153, 255], 'dark'], [[255, 34, 0], 'dark'], [[0, 153, 0], 'light']],   // Sakha: the sky dark, so its white sun isn't ringed with hatching
     'ru-ud': [[[221, 34, 17], 'dark']],                          // Udmurtia: the red dark, so its little sun sign isn't hatched
     'ru-kl': [[[255, 199, 44], 'light']],                        // Kalmykia: the field white, so the lotus's disc isn't ringed with hatching
@@ -111,9 +114,9 @@ const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
 // Cut to 4:3 at the ends entirely, nothing squeezed: a disc in a plain field (Zanzibar's would come out an oval).
-const CUT_ALL = new Set(['tz-zanzibar']);
+const CUT_ALL = new Set(['tz-zanzibar', 'ru-ud']);   // and Udmurtia: its bands shorter, its sun sign whole
 // Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
-const CUT_RIGHT = new Set(['su', 'ph-sulu']);
+const CUT_RIGHT = new Set(['su', 'ph-sulu', 'ru-bu']);   // and Buryatia: its soyombo whole
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
 const EVEN = new Set(['es-navarre', 'ru-ad']);   // squeezed evenly: Navarre's chain is all detail, none of it plain field; Adygea's stars reach both ends
 // Outlines thinner than the 20 of the 480-high frame where 20 overwhelms (Wendy: Korea's taegeuk, its red half's
