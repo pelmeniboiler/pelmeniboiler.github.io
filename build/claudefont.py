@@ -92,8 +92,8 @@ d0, d1 = SUN['disc'][:2], SUN['disc'][2:]
 DISC = ((pt(*d0)[0] + pt(*d1)[0]) / 2, (pt(*d0)[1] + pt(*d1)[1]) / 2, (d1[0] - d0[0]) * s / 2)
 
 def draw_loops(pen, loops):
-    for loop in loops:
-        pts = [pt(loop[i], loop[i + 1]) for i in range(0, len(loop), 2)]
+    for loop in loops:   # [[x, y], …]: build/trace.mjs's, its corners already on the font's grid
+        pts = [pt(x, y) for x, y in loop]
         pts = [p for i, p in enumerate(pts) if p != pts[i - 1]]
         if len(pts) < 3: continue
         pen.moveTo(pts[0])
@@ -113,8 +113,9 @@ GLYPHS = {}   # name → (width, draw)
 GLYPHS['.notdef'] = (500, lambda p: None); GLYPHS['space'] = (300, lambda p: None)
 GLYPHS['zwj'] = (0, lambda p: None); GLYPHS['vs16'] = (0, lambda p: None)
 for cp in [STAR, SUNFACE, SUNCP, SMILE, *FACES]: GLYPHS[f'u{cp:04X}'] = (sym_width(cp), lambda p, cp=cp: draw_symbola(p, cp))
-GLYPHS['claude'] = (WIDTH, lambda p: draw_loops(p, SUN['body']))
-GLYPHS['claude.smile'] = (WIDTH, lambda p: (draw_loops(p, SUN['body']), draw_loops(p, SUN['face'])))
+# The sun alone and with her ^ω^: traced as the faces are (build/claudefont.mjs), so all share one outline.
+GLYPHS['claude'] = (WIDTH, lambda p: draw_loops(p, TRACED['claude']['loops']))
+GLYPHS['claude.smile'] = (WIDTH, lambda p: draw_loops(p, TRACED['claude.smile']['loops']))
 for cp in FACES: GLYPHS[f'claude.u{cp:04X}'] = (WIDTH, lambda p, cp=cp: draw_face(p, cp))
 
 def preview():

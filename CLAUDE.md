@@ -22,8 +22,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   styles/fonts/Standard.*; its licence styles/fonts/Standard-LICENSE.txt, kept by hand; credited in the settings
   window's Information tab). Each flag's full drawing (styles/flags/<key>.svg) is for screens that show it (and the
   editor); a heavy one (seals, fine arms) also has lighter traced copies, 480, 240 and 120 pixels high
-  (styles/flags/<height>/, tiers.json, build/trace.mjs), and scripts/flags.js takes the smallest at least twice as high
-  as the flag is drawn on the screen. A hatched flag's patterns don't paint through <use> of its file (they come out
+  (styles/flags/<height>/, tiers.json, build/flag-tiers.mjs, build/trace.mjs), and scripts/flags.js takes the smallest
+  at least twice as high as the flag is drawn on the screen. A hatched flag's patterns don't paint through <use> of its file (they come out
   black), so it always has every copy, 960 high too, its hatching traced, and a page draws it from those
   (tiers.json's _patterned). No black or white in a flag: only the theme's colours, on the page as in the file. The lightest copy of every flag together is under 1 MB gzipped. The emoji viewer
   shows every flag in one block, in order of its code. Flags are the theme's two colours plus hatching (build/flags.mjs → styles/flags/<key>.svg,

@@ -18,8 +18,7 @@ import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { optimize } from 'svgo';
-import zlib from 'node:zlib';
-import { trace, pathData } from './trace.mjs';
+import { flagTiers, PAGES } from './flag-tiers.mjs';
 
 const [FI, HATA] = process.argv.slice(2);
 if (!FI) { console.error('usage: node build/flags.mjs path/to/flag-icons [path/to/hata]'); process.exit(1); }
@@ -781,40 +780,8 @@ for (const job of jobs) {
     }, { cc, svg, two: TWO_COLOURS.has(cc), force: COLOURS[cc] || [], cuts: CUT_RIGHT.has(cc) ? 'right' : CUT_ALL.has(cc) ? 'all' : CUT.has(cc), even: EVEN.has(cc), outline: OUTLINE.has(cc) || !!process.env.FLAGS_OUTLINE_ALL, shape: SHAPED[cc] || null, edgeInside: EDGE_INSIDE[cc] || null, tw: TWEAKS[cc] || {}, OUTLINE_WIDTH, squareFrame: SHAPED_SQUARE.has(cc) });
 }
 console.log("ends cut:", (await page.evaluate(() => window.cut || [])).join(" ") || "none");
-// Lighter copies, for small screens (Wendy: the full drawing where the screen can show it, lighter and lighter below).
-// A flag far heavier than what a small rendering shows (a seal's engraving, arms in fine line) is traced as it's
-// drawn, at 480, 240 and 120 pixels high: its ground light, its ink dark, its edge as before (a shaped flag's, in its
-// window), in whole pixels of that height. Each copy is kept only if it's clearly lighter than the next one up
-// (hatched fields, drawn as lines, rarely are). styles/flags/<height>/<key>.svg; tiers.json says which exist, and
-// scripts/flags.js takes the smallest at least twice as high as the flag is drawn on the screen, else the full one.
-const gz = (t) => zlib.gzipSync(t, { level: 9 }).length;
-// A hatched flag's patterns don't paint when it's drawn from its file by <use> (a page's baked flag; Chrome looks for
-// them in the page), so a hatched flag always has every copy, 960 high as well, its hatching traced into shapes, and
-// a page draws it from one of them (tiers.json's _patterned; the full drawing is for inline use and the editor).
-const TIERS = [960, 480, 240, 120], tiers = {}, lite = {};
-const patterned = Object.keys(out).filter((k) => /<pattern\b/.test(out[k])).sort();
-for (const [k, v] of Object.entries(out)) {
-    const always = patterned.includes(k);
-    if (gz(v) < 1500 && !always) continue;
-    const vb = v.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
-    const svg = v.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-    const noEdge = svg.replace(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/, '');
-    const edge = (v.match(/<svg x=[^>]*overflow="visible"><path[^>]*data-edge[^>]*\/><\/svg>/) || v.match(/<rect\b[^>]*\bdata-edge=[^>]*\/>/) || [''])[0];
-    let above = gz(v);
-    for (const H of TIERS) {
-        if (H === 960 && !always) continue;
-        const unit = H / vb[1];   // pixels of this height to a frame unit
-        const ink = await trace(page, noEdge, { H, tol: 0.5, mask: 'dark', edge: false });
-        const ground = await trace(page, noEdge, { H, tol: 0.5, mask: 'painted', edge: false });
-        const whole = ground.loops.length === 1 && ground.loops[0].length === 8;
-        const sc = unit === 1 ? '' : ` transform="scale(${+(1 / unit).toFixed(5)})"`;
-        const t = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}" fill="var(--flag-dark)">`
-            + (whole ? `<path fill="var(--flag-light)" d="M0 0h${vb[0]}v${vb[1]}H0z" data-l="0"/>` : `<path fill="var(--flag-light)" d="${pathData(ground.loops)}"${sc} data-l="0"/>`)
-            + `<path d="${pathData(ink.loops)}"${sc} data-l="1"/>${edge}</svg>`;
-        if (gz(t) > above * 0.85 && !always) continue;
-        (lite[H] = lite[H] || {})[k] = t; (tiers[k] = tiers[k] || []).unshift(H); above = gz(t);
-    }
-}
+// Lighter copies, for small screens: build/flag-tiers.mjs.
+const { TIERS, tiers, lite, patterned } = await flagTiers(await Promise.all(Array.from({ length: PAGES }, () => browser.newPage())), out);
 console.log(`lighter copies: ${Object.keys(tiers).length} flags (${TIERS.map((H) => `${H}: ${Object.keys(lite[H] || {}).length}`).join(', ')})`);
 await browser.close();
 // Nothing but the theme's colours may be left in a flag.

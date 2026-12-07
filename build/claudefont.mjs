@@ -20,6 +20,7 @@ import { trace } from './trace.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PY = path.join(ROOT, 'build', 'claudefont.py');
+const GRID = 940 / 720;   // build/claudefont.py's units a pixel (the sun is 940 high): corners land on whole units
 const GAP = 4;   // pixels of the sun's 720 between it and what's laid on it
 // Wendy's calls, face by face: the angel's halo an open ring (the sun through it, not filled white); the cowboy's hat
 // as Theia Vogel drew it, a quarter bigger than Symbola's, on top, hollow, the arms reaching up going into it out of sight,
@@ -32,6 +33,8 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
 const out = {};
+// A glyph drawn black on white in the sun's 720 pixels, as outlines (build/trace.mjs), its corners on the font's grid.
+const traced = async (png) => (await trace(page, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SUN.w} ${SUN.h}"><image href="${png}" width="${SUN.w}" height="${SUN.h}"/></svg>`, { H: SUN.h, mask: 'dark', edge: false, grid: GRID })).loops;
 for (const [cp, face] of Object.entries(faces)) {
     const png = await page.evaluate(({ SUN, face, GAP, tw }) => {
         const W = SUN.w, H = SUN.h, [x0, y0, x1, y1] = SUN.disc, DX = (x0 + x1) / 2, DY = (y0 + y1) / 2, DR = (x1 - x0) / 2;
@@ -197,8 +200,17 @@ for (const [cp, face] of Object.entries(faces)) {
         g.putImageData(im, 0, 0);
         return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
     }, { SUN, face, GAP, tw: TWEAKS[cp] || {} });
-    const t = await trace(page, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SUN.w} ${SUN.h}"><image href="${png}" width="${SUN.w}" height="${SUN.h}"/></svg>`, { H: SUN.h, tol: 0.6, mask: 'dark', edge: false });
-    out[cp] = { loops: t.loops };
+    out[cp] = { loops: await traced(png) };
+}
+// The sun alone, and with her ^ω^ (src/sun.json's polygons), traced the same way, so every glyph has one outline.
+for (const [name, parts] of [['claude', ['body']], ['claude.smile', ['body', 'face']]]) {
+    const png = await page.evaluate(({ SUN, parts }) => {
+        const c = new OffscreenCanvas(SUN.w, SUN.h), g = c.getContext('2d'), p = new Path2D();
+        for (const part of parts) for (const l of SUN[part]) { p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); }
+        g.fillStyle = '#fff'; g.fillRect(0, 0, SUN.w, SUN.h); g.fillStyle = '#000'; g.fill(p, 'nonzero');   // as the font filled them
+        return c.convertToBlob({ type: 'image/png' }).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }));
+    }, { SUN, parts });
+    out[name] = { loops: await traced(png) };
 }
 await browser.close();
 const tmp = path.join(os.tmpdir(), 'claudefont-traced.json');

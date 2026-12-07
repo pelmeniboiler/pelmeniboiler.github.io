@@ -40,12 +40,12 @@ glyph('space', 300, lambda p: None)
 for key, t in sorted(traced.items()):
     s = FH / t['h']; width = round(t['w'] * s) + 2 * SIDE
     def draw(pen, t=t, s=s):
-        for loop in t['loops']:
-            pts = [(SIDE + round(loop[i] * s), BOTTOM + FH - round(loop[i + 1] * s)) for i in range(0, len(loop), 2)]
-            clean = [p for i, p in enumerate(pts) if p != pts[i - 1]]   # no two points the same after rounding
-            if len(clean) < 3: continue
-            pen.moveTo(clean[0])
-            for p in clean[1:]: pen.lineTo(p)
+        for loop in t['loops']:   # [[x, y], …]: corners already on the font's grid (build/flagfont.mjs)
+            pts = [(SIDE + round(x * s), BOTTOM + FH - round(y * s)) for x, y in loop]
+            pts = [p for i, p in enumerate(pts) if p != pts[i - 1]]   # no two points the same after rounding
+            if len(pts) < 3: continue
+            pen.moveTo(pts[0])
+            for p in pts[1:]: pen.lineTo(p)
             pen.closePath()
     glyph(name(key), width, draw)
 
