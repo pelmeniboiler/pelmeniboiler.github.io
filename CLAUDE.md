@@ -49,19 +49,23 @@ These are Wendy's standing rules. They apply to every change, in every file.
   her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
   outlines data-o and the edge data-edge for its editor).
 
-- CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons): Theia Vogel's Claude sun (build/claude/sun.png, CC0,
-  credited as she asks) wearing Symbola's faces, a font (build/claudefont.mjs → styles/fonts/CLAUDE.*, its licence
-  CLAUDE-LICENSE.txt kept by hand). 🌞 ZWJ a face is the sun with that face, 🌞 ZWJ ☺ her own ^ω^, 🌞 ZWJ ☀ no face
-  (✻ as the base works too where a program joins it; browsers split ✻ from an emoji face). A face's ring lies on the
-  sun's (no ring inside the disc); the face is laid on the sun as on paper, all it encloses white, its lines black,
-  so what grows out of it (a halo, plumes, tears, a tongue, an antenna) is white with a black outline, joined to
-  the face, with a white gap round it except at the ring; the robot's head, not a ring, sits whole in the disc.
-  What's white and meets the ring (plumes, a tongue, a brim) carries on through it into the face, on top. Her calls
-  (TWEAKS in build/claudefont.mjs): the angel's halo an open ring, the sun through it; the cowboy's hat as Theia Vogel drew it:
-  a quarter bigger than Symbola's, on top of the face, hollow, the arms reaching up going into it out of sight, one
-  reaching out level crossing in front of its brim; rolling-on-the-floor just its face (no
-  shoes, no hand); the scream's hands and the huffing plumes filled, the plumes white from the nose down;
-  the build bakes them like any emoji (build/emoji.mjs draws them from CLAUDE first); the emoji viewer has a block.
+- CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons), the Claude sun wearing any face, **lives in its own
+  repo now: pelmeniboiler/claude-emoji** (moved December 2026, history and all; its CLAUDE.md holds her calls for
+  the font, TWEAKS and all). Change the font there, never here: this site no longer has its sources or its build.
+  Here the site takes its release: build/releases.json pins the tag and each file's SHA-256, and `npm run build`
+  downloads them (build/releases.mjs, cached in .cache/releases/, gitignored; a file with the wrong hash fails the
+  build) into _site/styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and CLAUDE-LICENSE.txt are served where
+  they always were (the article and other people's sites link to them). The build bakes the faces like any emoji
+  (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing). With GH_TOKEN set, the download goes
+  through GitHub's API (CI sets it); without, the public links.
+  How a new version arrives: merging to claude-emoji's main makes its CI rebuild dist/, tag and release; the release
+  pings this repo, and .github/workflows/claude-emoji.yml re-pins build/releases.json, builds and tests the site with
+  it, and opens a "CLAUDE: vX.Y.Z" pull request. Merging that is what puts it on the site. To pin by hand:
+  `node build/releases.mjs bump claude-emoji [vX.Y.Z]` (no tag: the latest). To try an unreleased change, build it in a
+  claude-emoji checkout, then `RELEASES_LOCAL=claude-emoji=../claude-emoji/dist npm run build` here.
+  This is the pilot for giving her other projects (Standard next) their own repos the same way: sources, build and
+  dist/ in the project's repo, published as releases; here, one more entry in build/releases.json and only the
+  integration (baking, the theme).
 
 ## Words
 
