@@ -152,7 +152,7 @@ function simplifyHeavy(d, upm) {
 export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDir } = {}) {
     const fonts = STACK.map((f) => fontkit.openSync(path.join(rootDir, 'styles/fonts', f)));
     // The Claude sun wearing a face (🌞 or ✻, ZWJ, a face): CLAUDE draws it, before the stack. It's built in its own
-    // repo (pelmeniboiler/claude-emoji); build.mjs puts its pinned release here (build/releases.mjs).
+    // repo (pelmeniboiler/claude-emoji); build.mjs puts its latest release here (build/releases.mjs).
     const claude = fontkit.openSync(path.join(rootDir, 'styles/fonts', 'CLAUDE.otf'));
 
     // 1. Collect sequences used anywhere in the site's sources.

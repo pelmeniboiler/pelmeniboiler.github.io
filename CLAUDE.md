@@ -26,30 +26,25 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Standard (Standard Typeface Alternative Non-color Display Approach for Regional Designators), every flag drawn in the
   theme's two colours and hatching, and the fonts Standard and Standard Mini, **lives in its own repo now:
   pelmeniboiler/standard-flags** (moved December 2026, history and all; its CLAUDE.md holds all her calls on the flags,
-  and her calls from /tools/flagtweak.html go to its build/flag-tweaks.json). Change a flag there, never here. Here the
-  site takes its release through jsDelivr: build/releases.json pins the tag and a digest of every file's SHA-256, and
-  `npm run build` downloads dist/flags/ into _site/styles/flags/ and the fonts and Standard-LICENSE.txt into
-  _site/styles/fonts/ (build/releases.mjs, cached in .cache/releases/; a wrong hash fails the build); the pictures are
-  made from those drawings. Credited in the settings window's Information tab. A release there pings this repo, and
-  .github/workflows/standard-flags.yml opens a "Standard: vX.Y.Z" pull request, as for CLAUDE below. To pin by hand:
-  `node build/releases.mjs bump standard-flags [vX.Y.Z]`; to try an unreleased change,
-  `RELEASES_LOCAL=standard-flags=../standard-flags npm run build` (a checkout, its dist/ built).
+  and her calls from /tools/flagtweak.html go to its build/flag-tweaks.json). Change a flag there, never here. The site takes its
+  latest release (below): dist/flags/ into /styles/flags/, the fonts and Standard-LICENSE.txt into /styles/fonts/;
+  the pictures are made from those drawings. Credited in the settings window's Information tab.
 
 - CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons), the Claude sun wearing any face, **lives in its own
   repo now: pelmeniboiler/claude-emoji** (moved December 2026, history and all; its CLAUDE.md holds her calls for
   the font, TWEAKS and all). Change the font there, never here: this site no longer has its sources or its build.
-  Here the site takes its release: build/releases.json pins the tag and each file's SHA-256, and `npm run build`
-  downloads them (build/releases.mjs, cached in .cache/releases/, gitignored; a file with the wrong hash fails the
-  build) into _site/styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and CLAUDE-LICENSE.txt are served where
-  they always were (the article and other people's sites link to them). The build bakes the faces like any emoji
-  (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing). With GH_TOKEN set, the download goes
-  through GitHub's API (CI sets it); without, the public links.
-  How a new version arrives: merging to claude-emoji's main makes its CI rebuild dist/, tag and release; the release
-  pings this repo, and .github/workflows/claude-emoji.yml re-pins build/releases.json, builds and tests the site with
-  it, and opens a "CLAUDE: vX.Y.Z" pull request. Merging that is what puts it on the site. To pin by hand:
-  `node build/releases.mjs bump claude-emoji [vX.Y.Z]` (no tag: the latest). To try an unreleased change, build it in a
-  claude-emoji checkout, then `RELEASES_LOCAL=claude-emoji=../claude-emoji/dist npm run build` here.
-  This was the pilot for giving her other projects their own repos the same way (Standard followed): sources, build
+  The site takes its latest release: dist/ into /styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and
+  CLAUDE-LICENSE.txt are served where they always were (the article and other people's sites link to them). The
+  build bakes the faces like any emoji (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing).
+- How the site takes her projects' releases (build/releases.json, build/releases.mjs): every build takes each one's
+  latest release, Wendy's call (a project's main is its prod; nothing unready is merged there): the repo's files at
+  the release's tag, through jsDelivr, each checked against the SHA-256 jsDelivr lists, kept in .cache/releases/
+  (gitignored). No GitHub API or token. The site rebuilds daily (deploy.yml's schedule), so a release is live within
+  a day, or at once by running the deploy workflow. "tag" in an entry holds a project back at that release.
+  `node build/releases.mjs latest NAME` says which release a build takes. To try an unreleased change, build it in a
+  checkout, then `RELEASES_LOCAL=standard-flags=../standard-flags npm run build` (claude-emoji the same; several:
+  comma-separated). The projects' repos must stay public.
+  CLAUDE was the pilot for giving her other projects their own repos this way (Standard followed): sources, build
   and dist/ in the project's repo, published as releases; here, one more entry in build/releases.json and only the
   integration (baking, the theme).
 

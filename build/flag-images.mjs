@@ -128,7 +128,7 @@ export async function flagImages(srcDir, outDir, { log = console.log } = {}) {
     const flagDir = path.join(outDir, 'styles', 'flags'), out = path.join(outDir, FLAG_DIR);
     let keys;
     try { keys = JSON.parse(await fs.readFile(path.join(flagDir, 'index.json'), 'utf8')); }
-    catch { throw new Error(`flag-images: no flags in ${flagDir} (Standard's release, build/releases.json)`); }
+    catch { throw new Error(`flag-images: no flags in ${flagDir} (Standard's latest release, build/releases.json)`); }
     const pal = palettes(await fs.readFile(path.join(srcDir, 'styles', 'pelmeni2025.css'), 'utf8'));
     const dirs = [...FLAG_THEMES, 'stencil'];
     await Promise.all(dirs.map((d) => fs.mkdir(path.join(out, d), { recursive: true })));

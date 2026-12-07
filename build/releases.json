@@ -1,19 +1,12 @@
 {
   "claude-emoji": {
     "repo": "pelmeniboiler/claude-emoji",
-    "tag": "v1.0.1",
-    "to": "styles/fonts",
-    "files": {
-      "CLAUDE-LICENSE.txt": "0df55fe84c9ba93776a58df87a7fb17af01ad67bf14206056ce65dcc3d9abe19",
-      "CLAUDE.json": "01cc13aa0ae864759f25cdb14143e9da8da01e56f5f3d72eb796f539f3828f49",
-      "CLAUDE.otf": "2c4ffd249ec508ca168b1be7bfa4c62747063a30b93523c55a463220503399f2",
-      "CLAUDE.woff2": "03fefbc77c879a1da688646568857a8be8f8687083a859b8b25dccd8d5361a55"
+    "take": {
+      "dist/": "styles/fonts"
     }
   },
   "standard-flags": {
     "repo": "pelmeniboiler/standard-flags",
-    "tag": "v1.0.1",
-    "via": "jsdelivr",
     "take": {
       "dist/flags/": "styles/flags",
       "dist/Standard.otf": "styles/fonts",
@@ -21,7 +14,6 @@
       "dist/Standard-Mini.otf": "styles/fonts",
       "dist/Standard-Mini.woff2": "styles/fonts",
       "dist/Standard-LICENSE.txt": "styles/fonts"
-    },
-    "digest": "1ac9dfac725dd3f4013ab86a3c737e40559299be8f72c20d686824ef5b35a5bd"
+    }
   }
 }

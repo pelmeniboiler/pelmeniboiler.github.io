@@ -17,15 +17,15 @@ on:
   # PR shows a green/red check before it ever reaches the live site.
   pull_request:
   workflow_dispatch:
+  # Every build takes her other projects' latest releases (build/releases.json); a daily rebuild puts a new one on
+  # the site without waiting for a push here.
+  schedule:
+    - cron: '23 4 * * *'
 
 permissions:
   contents: read
   pages: write
   id-token: write
-
-# The build fetches her other projects' pinned releases (build/releases.mjs); a token raises GitHub's rate limit.
-env:
-  GH_TOKEN: ${{ github.token }}
 
 # Allow one concurrent deployment; don't cancel an in-progress one.
 # PR runs get their own group so they never queue behind (or block) a deploy.
@@ -56,11 +56,15 @@ jobs:
           path: _site/img
           key: img-${{ hashFiles('photos/**', 'build/images.mjs') }}
           restore-keys: img-
+      # The flags come from Standard's latest release: the pictures' cache is that release's.
+      - name: Which release of Standard
+        id: standard
+        run: echo "tag=$(node build/releases.mjs latest standard-flags)" >> "$GITHUB_OUTPUT"
       - name: Restore flag pictures from cache
         uses: actions/cache@v4
         with:
           path: _site/img-flags
-          key: img-flags-${{ hashFiles('build/releases.json', 'styles/pelmeni2025.css', 'build/flag-images.mjs') }}
+          key: img-flags-${{ hashFiles('styles/pelmeni2025.css', 'build/flag-images.mjs') }}-${{ steps.standard.outputs.tag }}
           restore-keys: img-flags-
       - name: Build site
         run: npm run build
@@ -107,12 +111,16 @@ jobs:
 
       # Flags in text are pictures in each theme's colours (build/flag-images.mjs), drawn by Chromium only when
       # a flag, a palette or the script changed: Chromium is installed only then.
+      # The flags come from Standard's latest release: the pictures' cache is that release's.
+      - name: Which release of Standard
+        id: standard
+        run: echo "tag=$(node build/releases.mjs latest standard-flags)" >> "$GITHUB_OUTPUT"
       - name: Restore flag pictures from cache
         id: flagpics
         uses: actions/cache@v4
         with:
           path: _site/img-flags
-          key: img-flags-${{ hashFiles('build/releases.json', 'styles/pelmeni2025.css', 'build/flag-images.mjs') }}
+          key: img-flags-${{ hashFiles('styles/pelmeni2025.css', 'build/flag-images.mjs') }}-${{ steps.standard.outputs.tag }}
           restore-keys: img-flags-
       - name: Install Playwright Chromium (to draw flag pictures)
         if: steps.flagpics.outputs.cache-hit != 'true'
