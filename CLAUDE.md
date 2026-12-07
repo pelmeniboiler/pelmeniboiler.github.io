@@ -25,14 +25,14 @@ These are Wendy's standing rules. They apply to every change, in every file.
   white in a flag: only the theme's colours.
 - Standard (Standard Typeface Alternative Non-color Display Approach for Regional Designators), every flag drawn in the
   theme's two colours and hatching, and the fonts Standard and Standard Mini, **lives in its own repo now:
-  pelmeniboiler/standard-flags** (moved December 2026, history and all; its CLAUDE.md holds all her calls on the flags,
-  and her calls from /tools/flagtweak.html go to its build/flag-tweaks.json). Change a flag there, never here. The site takes its
+  pelmeniboiler/standard-flags** (moved December 2026, history and all; her calls on the flags are in its code and its
+  history, and her calls from /tools/flagtweak.html go to its build/flag-tweaks.json; others may contribute there). Change a flag there, never here. The site takes its
   latest release (below): dist/flags/ into /styles/flags/, the fonts and Standard-LICENSE.txt into /styles/fonts/;
   the pictures are made from those drawings. Credited in the settings window's Information tab.
 
 - CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons), the Claude sun wearing any face, **lives in its own
-  repo now: pelmeniboiler/claude-emoji** (moved December 2026, history and all; its CLAUDE.md holds her calls for
-  the font, TWEAKS and all). Change the font there, never here: this site no longer has its sources or its build.
+  repo now: pelmeniboiler/claude-emoji** (moved December 2026, history and all; her calls for the font are in its
+  code, TWEAKS and all, and its history). Change the font there, never here: this site no longer has its sources or its build.
   The site takes its latest release: dist/ into /styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and
   CLAUDE-LICENSE.txt are served where they always were (the article and other people's sites link to them). The
   build bakes the faces like any emoji (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing).
