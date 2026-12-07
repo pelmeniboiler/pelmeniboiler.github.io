@@ -383,6 +383,9 @@ async function main() {
     console.log('Generating sitemap...');
     await generateSitemap(pageUrls, processedPosts, ROOT_DIR);
 
+    console.log('Writing the window and settings addresses...');
+    await generateRoutePages(ROOT_DIR);
+
     console.log('Generating the translation status page...');
     await generateTranslationReport(ROOT_DIR, localizationData);
 
@@ -1324,6 +1327,35 @@ async function injectLegacyCanonicals(processedPosts, blogDir) {
             html = html.replace('</head>', `    ${canonical}\n</head>`);
         }
         await fs.writeFile(filePath, html);
+    }
+}
+
+/**
+ * Addresses for the home page's windows and settings pages (Wendy): /settings/information, /about… Each is a tiny
+ * page that sends the reader to the home page with the same name as its hash (/#settings/information), which
+ * scripts/start-menu.js opens (keep the names in step with ROUTE_WINDOWS and SETTINGS_TABS there). /blog and /logo
+ * are folders of their own, so the blog and logo windows go by their hash alone. Not in the sitemap; not indexed.
+ */
+const ROUTES = ['about', 'library', 'music', 'keys', 'zmanim', 'settings', 'settings/language', 'settings/appearance', 'settings/information'];
+async function generateRoutePages(rootDir) {
+    for (const route of ROUTES) {
+        const dir = path.join(rootDir, route), file = path.join(dir, 'index.html');
+        try { await fs.access(file); throw new Error(`/${route}/ is a page of its own already: the address can't take it`); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+        await fs.mkdir(dir, { recursive: true });
+        const to = `/#${route}`;
+        await fs.writeFile(file, `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pelmeniboiler</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${SITE_URL}">
+<meta http-equiv="refresh" content="0; url=${to}">
+<script>location.replace(${JSON.stringify(to)} + location.search);</script>
+</head>
+<body><noscript><a href="${to}">${to}</a></noscript></body>
+</html>
+`);
     }
 }
 

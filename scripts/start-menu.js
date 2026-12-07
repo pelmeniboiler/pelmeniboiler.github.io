@@ -453,7 +453,29 @@ function setupStartMenu() {
         const a = e.target.closest && e.target.closest('a[href^="#"]');
         if (a && openById(decodeURIComponent(a.getAttribute('href').slice(1)))) e.preventDefault();
     });
-    if (location.hash) { try { openById(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed hash */ } }
+    // Addresses for windows and settings pages (Wendy): /#about, /#settings/information… and the same without the #
+    // (/settings/information), whose page the build writes to send the reader here (build/build.mjs, ROUTES).
+    // Keep the names in step with ROUTES there.
+    const ROUTE_WINDOWS = { about: 'about-window', blog: 'blog-window', library: 'app-library', music: 'music-window', logo: 'logo-window',
+        keys: 'keys-window', zmanim: 'zman-clock-window', settings: 'settings-main-window' };
+    const SETTINGS_TABS = { language: 'language', appearance: 'theme', information: 'info' };
+    const showSettingsTab = (target) => {
+        const tab = document.querySelector(`.settings-nav li[data-target="${target}"]`), page = document.getElementById(`settings-page-${target}`);
+        if (!tab || !page) return;
+        document.querySelectorAll('.settings-page.active, .settings-nav li.active').forEach((el) => el.classList.remove('active'));
+        document.querySelectorAll('.settings-nav li').forEach((li) => li.setAttribute('aria-selected', String(li === tab)));
+        tab.classList.add('active'); page.classList.add('active');
+    };
+    const route = (hash) => {
+        const [name, sub] = hash.replace(/^\/+|\/+$/g, '').toLowerCase().split('/');
+        if (!ROUTE_WINDOWS[name]) return openById(hash);   // a window's own id, as before
+        if (!openById(ROUTE_WINDOWS[name])) return false;
+        if (name === 'settings' && SETTINGS_TABS[sub]) showSettingsTab(SETTINGS_TABS[sub]);
+        return true;
+    };
+    const routeFromHash = () => { if (location.hash.length > 1) { try { route(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed hash */ } } };
+    routeFromHash();
+    window.addEventListener('hashchange', routeFromHash);
 
     const keysToggle = document.getElementById('keys-toggle');
     if (keysToggle) {
