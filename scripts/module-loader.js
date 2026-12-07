@@ -36,10 +36,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const dependentScripts = [
         '/scripts/settings.js',
         '/scripts/start-menu.js',
-        '/scripts/share.js',
-        '/scripts/eink-dither.js',
-        '/scripts/zman-clock.js'
+        '/scripts/share.js'
     ];
+    // Two more load only when wanted (see wanted() below): the e-ink ditherer, in e-ink or once the
+    // mode is switched; the zmanim clock, where the tray shows it (wide screens) or once the clock
+    // is asked for (its tray button, the C key, a #zman-clock-window link, the start menu).
+    const DITHER = '/scripts/eink-dither.js';
+    const CLOCK = '/scripts/zman-clock.js';
 
     /**
      * Fetches the HTML content for a single module and injects it into the DOM.
@@ -91,6 +94,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    // Each script loads at most once, however many things ask for it.
+    const loading = {};
+    const once = (src) => (loading[src] ||= loadScript(src).catch((e) => { delete loading[src]; throw e; }));
+    const wide = window.matchMedia('(min-width: 769px)'); // the tray is hidden at 768px and under
+    const wanted = () => [
+        ...(document.documentElement.classList.contains('eink-mode') ? [DITHER] : []),
+        ...(wide.matches || location.hash === '#zman-clock-window' ? [CLOCK] : []),
+    ];
+    // Asked for later: the ditherer when the mode changes (it then runs at once, as it would have
+    // on the event); the clock when the screen widens, its tray button is pressed (the press is
+    // made again once it has loaded, since the clock opens on it) or its window is opened.
+    document.addEventListener('einkmodechange', () => { once(DITHER).catch(() => {}); });
+    wide.addEventListener('change', () => { if (wide.matches) once(CLOCK).catch(() => {}); });
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest && e.target.closest('#tray-clock');
+        if (!btn || loading[CLOCK]) return;
+        once(CLOCK).then(() => btn.click(), () => {});
+    }, true);
+    const watchClockWindow = () => {
+        const win = document.getElementById('zman-clock-window');
+        if (!win || loading[CLOCK]) return;
+        const mo = new MutationObserver(() => {
+            if (getComputedStyle(win).display === 'none') return;
+            mo.disconnect();
+            once(CLOCK).catch(() => {});
+        });
+        mo.observe(win, { attributes: true, attributeFilter: ['style', 'class'] });
+    };
+
     /**
      * Main function to load all modules and then all dependent scripts.
      */
@@ -107,10 +139,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         console.log("Module Loader: All modules settled. Waiting for dependent scripts to load...");
+        watchClockWindow();
         
         // UPDATED: Wait for all dependent scripts to finish loading before proceeding.
         try {
-            await Promise.all(dependentScripts.map(scriptSrc => loadScript(scriptSrc)));
+            await Promise.all([...dependentScripts, ...wanted()].map(scriptSrc => once(scriptSrc)));
             console.log("Module Loader: All dependent scripts have loaded.");
         } catch (error) {
             console.error("Module Loader: A critical dependent script failed to load. Halting execution.", error);

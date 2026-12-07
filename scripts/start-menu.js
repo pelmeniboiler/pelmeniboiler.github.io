@@ -108,6 +108,7 @@ function setupStartMenu() {
     updateTrayClock();
     setInterval(updateTrayClock, 30000);
     document.addEventListener('translationsReady', updateTrayClock);
+    document.addEventListener('zmanclockready', updateTrayClock);
 
     // Pinned tray settings button (the tray is the launcher on wide screens).
     // A triple-click also reveals the hidden developer tab.
