@@ -260,6 +260,8 @@ try {
         await ctx.close();
         const c2 = await browser.newContext();
         const p2 = await c2.newPage();
+        const heFonts = [];
+        p2.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) heFonts.push(m[0]); });
         await p2.goto(`${BASE}/blog/sunshine/en/#highlight=${key},0,12`, { waitUntil: 'load' });
         await p2.waitForSelector('.shared-highlight', { timeout: 5000 }).catch(() => {});
         const lit = await p2.$$eval('.shared-highlight', (s) => s.map((x) => x.textContent.length));
@@ -268,9 +270,9 @@ try {
             `Share: its tools load when wanted, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
     }
 
-    // The body font comes in slices: an English page fetches the Latin one (and the Hebrew one, for
-    // the clock's Hebrew date), never the whole font or the rest; a Hebrew page preloads both and
-    // draws its Hebrew in FrankRuhl. A saved theme and mode still take hold with the settings
+    // The body font comes in slices: an English page fetches the Latin one and the tray clock's few
+    // Hebrew letters, never the whole font, all of its Hebrew or the rest; a Hebrew page preloads
+    // Latin and Hebrew, draws its Hebrew in FrankRuhl, and needs no tray slice. A saved theme and mode still take hold with the settings
     // window shut.
     {
         const c = await browser.newContext();
@@ -281,6 +283,7 @@ try {
         await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
         await p.waitForTimeout(1200);
         const state = await p.evaluate(() => ({
+            tray: !!document.getElementById('tray-clock') && /FrankRuhlTray/.test(getComputedStyle(document.getElementById('tray-clock')).fontFamily) && document.fonts.check('13px FrankRuhlTray', 'א׳'),
             theme: document.documentElement.classList.contains('techelet-mode'),
             lcd: document.documentElement.classList.contains('lcd-mode'),
             settingsShut: !document.getElementById('settings-window') || getComputedStyle(document.getElementById('settings-window')).display === 'none',
@@ -288,6 +291,8 @@ try {
         await c.close();
         const c2 = await browser.newContext();
         const p2 = await c2.newPage();
+        const heFonts = [];
+        p2.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) heFonts.push(m[0]); });
         await p2.goto(`${BASE}/blog/dixie_and_vegas/he/`, { waitUntil: 'load' });
         await p2.waitForTimeout(1200);
         const he = await p2.evaluate(() => ({
@@ -295,10 +300,11 @@ try {
             drawn: document.fonts.check('16px FrankRuhl', 'שלום') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'FrankRuhl' && f.status === 'loaded' && /5D0/.test(f.unicodeRange)),
         }));
         await c2.close();
-        ok(fonts.includes('FrankRuhl-latin.woff2') && !fonts.includes('FrankRuhl.woff2') && !fonts.includes('FrankRuhl-rest.woff2')
-            && he.preloads.includes('FrankRuhl-latin.woff2') && he.preloads.includes('FrankRuhl-hebrew.woff2') && he.drawn
+        ok(fonts.includes('FrankRuhl-latin.woff2') && fonts.includes('FrankRuhl-tray.woff2') && state.tray
+            && !fonts.includes('FrankRuhl.woff2') && !fonts.includes('FrankRuhl-hebrew.woff2') && !fonts.includes('FrankRuhl-rest.woff2')
+            && !heFonts.includes('FrankRuhl-tray.woff2') && he.preloads.includes('FrankRuhl-latin.woff2') && he.preloads.includes('FrankRuhl-hebrew.woff2') && he.drawn
             && state.theme && state.lcd && state.settingsShut,
-        `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, he, state })})`);
+        `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, heFonts, he, state })})`);
     }
 
     // ============ ZINE ============

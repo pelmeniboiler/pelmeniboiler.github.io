@@ -16,7 +16,7 @@ slices whose range covers a character actually on that page:
                greek · cyrillic · symbols · rest
     FairfaxHD  also graflect (U+EC70–ECEF) and cjk
     FrankRuhl  (the body font, every page) latin · hebrew · rest: 74 KB whole, 48 KB for an
-               English page
+               English page; and FrankRuhlTray, the tray clock's eleven Hebrew characters
 
 Slices follow Unicode blocks, so one stray character (an IPA ɪ, a ①) costs a
 few KB, not the hundred-odd its neighbours would add.
@@ -54,6 +54,9 @@ SYMBOLS = [R(0x2000, 0x2BFF)]                   # arrows, enclosed numbers, shap
 CJK = [R(0x2E80, 0x9FFF), R(0xFF00, 0xFFEF)]    # kana and the kanji Fairfax has
 GRAFLECT = [R(0xEC70, 0xECEF)]
 HEBREW = [R(0x0590, 0x05FF), R(0xFB1D, 0xFB4F)]
+# What the tray clock writes on a page in any other language: the hour's letter (א–י, יא, יב), its
+# geresh, and the ח after the chalakim (scripts/zman-clock.js, zmanTime).
+TRAY = [R(0x05D0, 0x05D9), R(0x05F3)]
 
 BLOCKS = [("latin", LATIN), ("latin-ext-a", LATIN_EXT_A), ("latin-ext-b", LATIN_EXT_B), ("ipa", IPA), ("marks", MARKS),
           ("latin-ext-add", LATIN_EXT_ADD), ("greek", GREEK), ("cyrillic", CYRILLIC), ("symbols", SYMBOLS)]
@@ -69,6 +72,10 @@ PLAN = [
     # The body font: an English page needs only its Latin, a Hebrew page both. Every layout
     # feature stays (the Hebrew points are placed by them).
     ("FrankRuhl", "FrankRuhl.ttf", [("latin", LATIN), ("hebrew", HEBREW), ("rest", None)], 0, ["*"]),
+    # The tray clock's few Hebrew letters, a family of their own (#tray-clock in styles/pelmeni2025.css),
+    # so an English page needn't fetch all of Hebrew to tell the time. A slice of FrankRuhl itself
+    # couldn't do it: on a Hebrew page its letters would come from one file and their points from another.
+    ("FrankRuhlTray", "FrankRuhl.ttf", [("tray", TRAY)], 0, ["*"]),
 ]
 
 
