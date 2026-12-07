@@ -120,6 +120,21 @@ document.addEventListener('DOMContentLoaded', () => {
         postsToRender.forEach(post => {
             const postArticle = document.createElement('article');
             postArticle.className = 'blog-post';
+            // Version 8: the post's first picture, dithered by the build, in a square at its start (build/thumbs.mjs).
+            if (post.thumb) {
+                postArticle.classList.add('has-thumb');
+                const thumb = document.createElement('a');
+                thumb.className = 'post-thumb';
+                thumb.href = postUrl(post, currentLang());
+                if (post.slug) thumb.dataset.slug = post.slug;
+                if (Array.isArray(post.languages)) thumb.dataset.langs = post.languages.join(',');
+                thumb.tabIndex = -1;
+                thumb.setAttribute('aria-hidden', 'true');
+                const img = document.createElement('span');
+                img.style.webkitMaskImage = img.style.maskImage = `url(${post.thumb})`;
+                thumb.appendChild(img);
+                postArticle.appendChild(thumb);
+            }
             
             // --- Title and Date elements (unchanged) ---
             const titleElement = document.createElement('h3');

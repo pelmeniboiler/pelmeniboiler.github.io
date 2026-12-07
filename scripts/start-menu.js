@@ -563,7 +563,8 @@ function setupStartMenu() {
             const open = [...windows].filter(isOpen);
             if (!open.length) return;
             e.preventDefault();
-            const at = open.indexOf(currentWindow());
+            // From the window in front when nothing has focus yet, so the first W moves on instead of choosing it again.
+            const at = open.indexOf(currentWindow() || document.querySelector('.window.win-active'));
             focusWindow(open[(at + (e.shiftKey ? -1 : 1) + open.length) % open.length]);
             return;
         }

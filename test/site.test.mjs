@@ -961,8 +961,14 @@ try {
             const act = [...document.querySelectorAll('.window.win-active')].map((w) => w.id);
             const bar = (id) => getComputedStyle(document.querySelector(`#${id} > .title-bar`)).backgroundColor;
             const sh = (id) => getComputedStyle(document.getElementById(id)).boxShadow;
-            return { act, front: bar('music-window'), back: bar('about-window'), shFront: sh('music-window'), shBack: sh('about-window'), h: document.querySelector('#music-window > .title-bar').offsetHeight };
+            const sq = [...document.querySelectorAll('#blog-window .blog-post.has-thumb > .post-thumb')];
+            const ms = sq.map((t) => getComputedStyle(t.firstElementChild).maskImage || getComputedStyle(t.firstElementChild).webkitMaskImage);
+            const thumbs = { n: sq.length, size: sq[0] && sq[0].offsetWidth, masks: ms.every((m) => /\/img\/thumbs\/[^/]+\.png/.test(m)), left: sq[0] && sq[0].getBoundingClientRect().right <= sq[0].parentElement.querySelector('h3').getBoundingClientRect().left };
+            return { act, front: bar('music-window'), back: bar('about-window'), shFront: sh('music-window'), shBack: sh('about-window'), h: document.querySelector('#music-window > .title-bar').offsetHeight, thumbs };
         });
+        const thumbOk = v8.thumbs.n > 0 && v8.thumbs.masks && v8.thumbs.left && v8.thumbs.size === 100
+            && (await (await fetch(`${BASE}/img/thumbs/sunshine.png`)).arrayBuffer()).byteLength > 100;
+        ok(thumbOk, `Version 8: each post with a picture has its dithered square at its start (${JSON.stringify(v8.thumbs)})`);
         ok(v8.act.length === 1 && v8.act[0] === 'music-window' && v8.front !== v8.back && / 6px 6px 0px/.test(v8.shFront) && / 3px 3px 0px/.test(v8.shBack) && v8.h === 44,
             `Version 8: one window in front, its title bar filled and shadow deeper (${JSON.stringify(v8)})`);
 
@@ -1088,15 +1094,16 @@ try {
         const at = () => page.evaluate(() => document.activeElement?.closest('.window')?.id || null);
         const shown = (id) => page.evaluate((i) => getComputedStyle(document.getElementById(i)).display !== 'none', id);
 
+        const front0 = await page.evaluate(() => document.querySelector('.window.win-active')?.id || null);
         await page.keyboard.press('w');
         const first = await at();
-        // Version 8: the bar in front is filled already, so focus is a ring inside it (theme colours), never the browser's outline.
-        const inverted = await page.evaluate(() => { const b = document.activeElement, cs = getComputedStyle(b); return cs.outlineStyle === 'none' && /inset/.test(cs.boxShadow) && cs.backgroundColor !== getComputedStyle(document.querySelector('.window:not(:focus-within) > .title-bar')).backgroundColor; });
+        // Version 8: focus raises the window, and its filled bar is the only mark: no outline, no second ring.
+        const inverted = await page.evaluate(() => { const b = document.activeElement, cs = getComputedStyle(b); return cs.outlineStyle === 'none' && cs.boxShadow === 'none' && b.closest('.window').classList.contains('win-active') && document.querySelectorAll('.win-active').length === 1 && cs.backgroundColor !== getComputedStyle(document.querySelector('.window:not(:focus-within) > .title-bar')).backgroundColor; });
         await page.keyboard.press('w');
         const second = await at();
         await page.keyboard.press('Shift+W');
-        ok(first && second && first !== second && (await at()) === first, `Keys: W / Shift+W walk the open windows (${first} → ${second} → back)`);
-        ok(inverted, 'Keys: the focused title bar stays filled with a ring inside, not an outline');
+        ok(first && second && first !== second && first !== front0 && (await at()) === first, `Keys: W / Shift+W walk the open windows, the first W past the one in front (${front0} → ${first} → ${second} → back)`);
+        ok(inverted, 'Keys: the focused title bar is the one filled bar, with no outline or ring');
 
         const before = await page.evaluate(() => document.activeElement.closest('.window').getBoundingClientRect().left);
         await page.keyboard.press('ArrowRight');

@@ -1184,11 +1184,11 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 :root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.close-btn, .rss-btn, .share-titlebar-btn):is(:hover, :active, :focus-visible) {
     background-color: var(--text-color); color: var(--win-bg-color);
 }
-/* A title bar with keyboard focus: the window in front already has its bar filled, so focus draws a ring
-   inside it in the bar's own two colours (inverting it would look like a window behind). */
+/* A title bar with keyboard focus: its window is the one in front (focus raises it), and the filled bar
+   says so. Nothing more is drawn: inverting it would look like a window behind, and a ring inside it
+   looked like a second selection (Wendy). */
 :root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar:focus-visible {
     background-color: var(--inv-bg-color); color: var(--inv-text-color);
-    box-shadow: inset 0 0 0 3px var(--inv-bg-color), inset 0 0 0 5px var(--inv-text-color);
 }
 :root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar:focus-visible :is(.title, .title a, .close-btn, .rss-btn) { color: var(--inv-text-color); }
 /* The chrome themes keep their own buttons' sizes. */
@@ -1238,10 +1238,20 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .app-folder summary::-webkit-details-marker { display: none; }
 .app-folder summary { list-style: none; }
 .content .app-folder .app-list { padding: 0; padding-inline-start: 22px; }
+/* A folder inside a folder (article.demos → Graflect) steps in like the folder's own entries. */
+.content .app-folder .app-folder { margin-inline-start: 22px; }
 #blog-filter-container { gap: 10px; }
 .filter-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; font-size: 16px; box-sizing: border-box; }
 .filter-btn .symbol { font-size: 1.15em; }
 .blog-post h3 { font-size: 1.3em; }
+/* Each post's first picture, dithered (build/thumbs.mjs), in a square at its start, the size of Telstar's art:
+   a mask in the text colour over the window's, like that art. */
+.blog-post.has-thumb { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 16px; align-items: start; }
+.blog-post.has-thumb > * { grid-column: 2; }
+.blog-post.has-thumb > .post-thumb { grid-column: 1; grid-row: 1 / span 4; }
+.post-thumb { display: block; width: 96px; height: 96px; border: 2px solid var(--border-color); background-color: var(--win-bg-color); position: relative; }
+.post-thumb span { position: absolute; inset: 0; background-color: var(--text-color); -webkit-mask-size: 96px 96px; mask-size: 96px 96px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--win-bg-color); outline: 2px solid var(--text-color); outline-offset: 2px; }
 .blog-post p { font-size: 15px; }
 
 /* The tray: a 52px bar. Full-height lines at its two ends, beside the ShZh and the clock; between the
