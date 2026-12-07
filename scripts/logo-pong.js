@@ -1,6 +1,6 @@
 // /scripts/logo-pong.js
-// Easter egg: triple-click the ShZh in the tray and the logo.canvas window is
-// launched loose — it caroms off the screen edges and every other open window,
+// Easter egg: triple-click the ShZh in the tray and the window holding the logo
+// (user.about, since Version 8 folded logo.canvas into it) is launched loose — it caroms off the screen edges and every other open window,
 // pong/breakout style. Respects reduce-motion and e-ink (both skip the physics).
 // Pure vanilla; no dependency.
 

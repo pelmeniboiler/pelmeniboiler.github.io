@@ -19,6 +19,14 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Windows and settings pages have addresses (Wendy): /#about, /#blog, /#library, /#music, /#logo, /#keys, /#zmanim,
   /#settings and /#settings/language|appearance|information (scripts/start-menu.js), and the same without the # where
   the build writes a page that forwards there (build/build.mjs, ROUTES; not /blog or /logo, folders of their own).
+- Version 8 (Wendy, Kislev 5787): 44px title bars and window buttons, a 52px tray, blog filters as chips (emoji only on a
+  phone). The window in front has its title bar filled in the text colour and a 6px solid shadow; the others theirs in
+  the window colour, outlined, and 3px (start-menu.js marks .win-active). Program names and extensions are one size.
+  logo.canvas lives in user.about: the ShZh, bold, at the start of the name, the text running round it. Telstar's
+  dithered picture is its play button (▶, ⏸ while playing). In the tray, full-height lines beside the ShZh and the
+  clock; shorter lines between the things in the middle. Settings → Information opens on the mark, logo/shzh-8.svg:
+  her ש-Ж, italic and heavier, through the 8 from Plante by Gilang Saputra ("100% free for personal and commercial
+  use", credited there), its front and back evened from her own strokes. "Wendows 8" is a working name.
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
   cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). A flag in text is a picture
   (baked into built pages by build/emoji.mjs, drawn later by scripts/emoji.js), its theme's colours settled at build, not

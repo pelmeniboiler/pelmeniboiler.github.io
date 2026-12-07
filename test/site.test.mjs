@@ -772,7 +772,7 @@ try {
 
     // ============ TILED DESKTOP: no-JS layout + hidden developer preview ============
     {
-        const PANES = ['blog-window', 'app-library', 'music-window', 'logo-window', 'about-window'];
+        const PANES = ['blog-window', 'app-library', 'music-window', 'about-window'];
         const layout = (page) => page.evaluate((ids) => {
             const vw = innerWidth, vh = innerHeight;
             const rects = ids.map((id) => {
@@ -795,9 +795,12 @@ try {
                 closeBtns: [...document.querySelectorAll('#desktop > .window .close-btn')].filter((b) => getComputedStyle(b).display !== 'none').length,
                 rects: Object.fromEntries(rects.map((r) => [r.id, { ...r, h: r.b - r.t }])),
                 logo: (() => {
-                    const c = document.querySelector('#logo-window > .content'), i = c.querySelector('img, svg');
-                    const cr = c.getBoundingClientRect(), ir = i.getBoundingClientRect();
-                    return { slackX: Math.round(cr.width - ir.width), slackY: Math.round(cr.height - ir.height) };
+                    // Version 8: the logo sits in user.about, at the start of the name.
+                    const i = document.querySelector('#about-window > .content > .about-logo'), h = document.querySelector('#about-window > .content > h1');
+                    const rg = document.createRange(); rg.selectNodeContents(h);
+                    const ir = i.getBoundingClientRect(), line = rg.getClientRects()[0];
+                    if (!line) return null;   // user.about hidden (another pane zoomed)
+                    return { beside: line.left >= ir.right - 2 && ir.top < line.bottom, w: Math.round(ir.width) };
                 })(),
             };
         }, PANES);
@@ -807,15 +810,15 @@ try {
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         let L = await layout(page);
-        ok(L.shown === 5 && L.overlaps === 0 && L.inView, `No-JS hub: 5 tiled panes, no overlap, all on screen (${JSON.stringify({ shown: L.shown, overlaps: L.overlaps, inView: L.inView })})`);
-        ok(L.bar === 6 && L.closeBtns === 0, `No-JS hub: window bar (6 links), no dead close buttons (bar=${L.bar}, close=${L.closeBtns})`);
-        // Content-aware sizing: the blog gets the most room; logo and music hug their content.
+        ok(L.shown === 4 && L.overlaps === 0 && L.inView, `No-JS hub: 4 tiled panes, no overlap, all on screen (${JSON.stringify({ shown: L.shown, overlaps: L.overlaps, inView: L.inView })})`);
+        ok(L.bar === 5 && L.closeBtns === 0, `No-JS hub: window bar (5 links), no dead close buttons (bar=${L.bar}, close=${L.closeBtns})`);
+        // Content-aware sizing: the blog gets the most room; music hugs its content.
         const R = L.rects;
         ok(R['blog-window'].w * R['blog-window'].h > Math.max(...PANES.filter((p) => p !== 'blog-window').map((p) => R[p].w * R[p].h)) * 1.5,
             `No-JS hub: blog pane is clearly the largest (${Math.round(R['blog-window'].w)}×${Math.round(R['blog-window'].h)})`);
-        ok(L.logo.slackX < 24 || L.logo.slackY < 24, `No-JS hub: logo pane hugs the logo (slack ${L.logo.slackX}×${L.logo.slackY}px)`);
+        ok(L.logo.beside && L.logo.w > 60, `No-JS hub: the ShZh sits beside the name in user.about (${JSON.stringify(L.logo)})`);
         const music = await page.evaluate(() => {
-            const a = document.querySelector('#music-window a.normal-btn'), b = document.querySelector('#music-window button.normal-btn');
+            const a = document.querySelector('#music-window a.music-art'), b = document.querySelector('#music-window button.music-art');
             return { link: a && getComputedStyle(a).display !== 'none' ? a.getAttribute('href') : null, button: getComputedStyle(b).display, controls: document.getElementById('audio').controls };
         });
         ok(music.link === 'sounds/telstar.ogg' && music.button === 'none' && !music.controls,
@@ -827,7 +830,7 @@ try {
         ok(L.shown === 1 && L.rects['blog-window'].w > 1200, `No-JS hub: window-bar entry zooms its pane (shown=${L.shown}, width=${Math.round(L.rects['blog-window'].w)})`);
         await page.click('#tile-bar .tile-all');
         L = await layout(page);
-        ok(L.shown === 5, `No-JS hub: ▦ shows all panes again (shown=${L.shown})`);
+        ok(L.shown === 4, `No-JS hub: ▦ shows all panes again (shown=${L.shown})`);
 
         // CSS-only blog filter.
         await page.click('label[for="bf-Photos"]');
@@ -866,7 +869,7 @@ try {
             bar: getComputedStyle(document.getElementById('tile-bar')).display,
             devTabHidden: document.getElementById('settings-nav-dev')?.hidden,
         }));
-        const playJs = await fpage.evaluate(() => [...document.querySelectorAll('#music-window .normal-btn')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.tagName));
+        const playJs = await fpage.evaluate(() => [...document.querySelectorAll('#music-window .music-art')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.tagName));
         ok(JSON.stringify(playJs) === '["BUTTON"]', `JS hub: music shows exactly one ▶, the JS button (${JSON.stringify(playJs)})`);
         ok(floating.pos === 'absolute' && floating.bar === 'none' && floating.devTabHidden === true,
             `JS hub (default): floating windows, no window bar, developer tab hidden (${JSON.stringify(floating)})`);
@@ -906,7 +909,7 @@ try {
         await tpage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         await tpage.waitForTimeout(800);
         L = await layout(tpage);
-        ok(L.shown === 5 && L.overlaps === 0 && L.inView && L.bar === 6, `Dev tiles: 5 panes, no overlap, window bar (${JSON.stringify({ shown: L.shown, overlaps: L.overlaps, bar: L.bar })})`);
+        ok(L.shown === 4 && L.overlaps === 0 && L.inView && L.bar === 5, `Dev tiles: 4 panes, no overlap, window bar (${JSON.stringify({ shown: L.shown, overlaps: L.overlaps, bar: L.bar })})`);
         const before = L.rects['about-window'];
         const tb = await tpage.locator('#about-window .title-bar').boundingBox();
         await tpage.mouse.move(tb.x + 20, tb.y + 10); await tpage.mouse.down();
@@ -948,11 +951,20 @@ try {
         const a2 = await box('about-window');
         ok(a2.y >= 0 && a2.x + a2.w >= 80, `WM: dragging off-screen is clamped (title bar stays reachable: x=${a2.x}, y=${a2.y})`);
 
-        const before = await box('logo-window');
-        await page.click('#logo-window .content');
-        const after = await box('logo-window');
+        const before = await box('music-window');
+        await page.click('#music-window .music-text');
+        const after = await box('music-window');
         const maxZ = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#desktop > .window')].map((w) => +getComputedStyle(w).zIndex || 0)));
         ok(after.z === maxZ && after.z > before.z, `WM: clicking inside a window raises it (z ${before.z} → ${after.z}, max ${maxZ})`);
+        // Version 8: the window in front, and only it, has the filled title bar and the deeper shadow.
+        const v8 = await page.evaluate(() => {
+            const act = [...document.querySelectorAll('.window.win-active')].map((w) => w.id);
+            const bar = (id) => getComputedStyle(document.querySelector(`#${id} > .title-bar`)).backgroundColor;
+            const sh = (id) => getComputedStyle(document.getElementById(id)).boxShadow;
+            return { act, front: bar('music-window'), back: bar('about-window'), shFront: sh('music-window'), shBack: sh('about-window'), h: document.querySelector('#music-window > .title-bar').offsetHeight };
+        });
+        ok(v8.act.length === 1 && v8.act[0] === 'music-window' && v8.front !== v8.back && / 6px 6px 0px/.test(v8.shFront) && / 3px 3px 0px/.test(v8.shBack) && v8.h === 44,
+            `Version 8: one window in front, its title bar filled and shadow deeper (${JSON.stringify(v8)})`);
 
         await page.click('#music-window .close-btn');
         await page.reload({ waitUntil: 'load' });
@@ -1078,12 +1090,13 @@ try {
 
         await page.keyboard.press('w');
         const first = await at();
-        const inverted = await page.evaluate(() => { const b = document.activeElement, w = getComputedStyle(b.closest('.window')), cs = getComputedStyle(b); return cs.outlineStyle === 'none' && cs.backgroundColor !== getComputedStyle(document.querySelector('.window:not(:focus-within) > .title-bar')).backgroundColor; });
+        // Version 8: the bar in front is filled already, so focus is a ring inside it (theme colours), never the browser's outline.
+        const inverted = await page.evaluate(() => { const b = document.activeElement, cs = getComputedStyle(b); return cs.outlineStyle === 'none' && /inset/.test(cs.boxShadow) && cs.backgroundColor !== getComputedStyle(document.querySelector('.window:not(:focus-within) > .title-bar')).backgroundColor; });
         await page.keyboard.press('w');
         const second = await at();
         await page.keyboard.press('Shift+W');
         ok(first && second && first !== second && (await at()) === first, `Keys: W / Shift+W walk the open windows (${first} → ${second} → back)`);
-        ok(inverted, 'Keys: the focused title bar inverts its colours instead of drawing an outline');
+        ok(inverted, 'Keys: the focused title bar stays filled with a ring inside, not an outline');
 
         const before = await page.evaluate(() => document.activeElement.closest('.window').getBoundingClientRect().left);
         await page.keyboard.press('ArrowRight');
