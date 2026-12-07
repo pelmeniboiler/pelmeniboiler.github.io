@@ -67,7 +67,7 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     'ir-cyrus', 'tz-zanzibar',
     // La Serenissima: the Most Serene Republic of Venice (Commons, public domain), its six tails kept.
     'it-venice',
-    // The Israel Defense Forces' flag (Commons, CC BY-SA 3.0, the IDF Spokesperson's Unit): Gaza's, for its commenters, until a deal.
+    // The Israel Defense Forces' flag (Commons, CC BY-SA 3.0, Meronim for the IDF Spokesperson's Unit): Gaza's, for its commenters, until a deal.
     'il-idf',
     // Russia's republics (Commons' drawings), and Crimea and Sevastopol under their Russian flags (Wendy).
     'ru-ad', 'ru-al', 'ru-ba', 'ru-bu', 'ru-cu', 'ru-in', 'ru-kb', 'ru-kc', 'ru-kl', 'ru-kr', 'ru-kk', 'ru-ko', 'ru-me', 'ru-mo', 'ru-se',
@@ -85,8 +85,8 @@ const TWO_COLOURS = new Set(['us-nen', 'kp', 'lc', 'tz', 'tl', 'aw', 'cu', 'pa',
     'ru-se', 'ru-ta', 'ru-ty', 'ru-ud', 'ru-sev',
     // and its oblasts, krais, cities and okrugs (Wendy: all of them monochrome).
     ...RU_REGIONS, 'ru-zap', 'ru-khe',
-    // and Ukraine's oblasts and Kyiv, the same.
-    ...UA_REGIONS]);   // the Rif: red and green both dark, the white lozenge between
+    // and Ukraine's oblasts and Kyiv, the same; and Saint Martin's old arms.
+    ...UA_REGIONS, 'mf']);   // the Rif: red and green both dark, the white lozenge between
 // Wendy's calls on a colour: [the colour (or 'field', the flag's largest), 'dark' or 'light'].
 const COLOURS = {
     // Russia's regions, where the rule would ring an emblem with hatching or lose a stripe in its neighbour:
@@ -111,6 +111,7 @@ const COLOURS = {
     'ru-rya': [[[248, 195, 0], 'dark'], [[218, 37, 29], 'light'], [[170, 44, 42], 'light'], [[0, 146, 63], 'light'], [[245, 196, 145], 'light']],   // Ryazan: the prince light on dark, his sword too
     'ua-23': [[[229, 22, 98], 'dark']],                           // Zaporizhzhia: the crimson field dark, not looking like arms on white
     'ua-74': [[[0, 153, 51], 'dark']],                            // Chernihiv: the green stripes dark
+    mf: [[[5, 157, 231], 'dark'], [[184, 16, 28], 'dark'], [[8, 134, 53], 'light'], [[14, 74, 143], 'light']],   // Saint Martin's old arms: the sky and the island dark, so sun, sails, palm and pelican stand out
     ls: [[[0, 149, 67], 'dark']],                                // Lesotho: the bottom stripe black (Wendy)
     'ru-bu': [[[255, 240, 160], 'light'], [[255, 217, 0], 'dark']],    // Buryatia: the soyombo white on the blue (its yellow made paler in the drawing), the stripe dark
     'ru-sa': [[[17, 153, 255], 'dark'], [[255, 34, 0], 'dark'], [[0, 153, 0], 'light']],   // Sakha: the sky dark, so its white sun isn't ringed with hatching
@@ -221,7 +222,7 @@ for (const key of EXTRA) {
 // are Commons' drawings (credited in styles/flags/LICENSE.txt), in build/flags-extra/arms/<key>.svg. Places that fly another's flag
 // (France's overseas, Caribbean Netherlands) follow it.
 const ARMS_DIR = path.join(DRAWN, 'arms');
-const FOLLOW = { mf: 'fr', cp: 'fr', bq: 'nl', bv: 'no', sj: 'no' };   // Bouvet and Svalbard: Norway's arms
+const FOLLOW = { cp: 'fr', bq: 'nl', bv: 'no', sj: 'no' };   // (Saint Martin has arms of its own, the old ones with the pelican: Wendy)   // Bouvet and Svalbard: Norway's arms
 // Wendy's calls from the flag tweaker (tools/flagtweak.html, which commits build/flag-tweaks.json): they win
 // over the sets above. how: "two" (two colours), "outline", "hatch" (neither), "flag" (the flag, not its arms);
 // layers ({order, hidden}), outlineWidth, outlineColour (dark, light, text) and edgeWidth, in the drawing below;
