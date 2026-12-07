@@ -56,9 +56,35 @@ const v7 = rows.find((r) => r.v === 7).t;
 const data = { rows, years, notes: NOTES, series: SERIES, v7 };
 
 const full = [rows[0].t, rows.at(-1).t];
+
+// The toaster, drawn rather than told: the phone, the wire, the server, each with its settings.
+// What computer and browser it ran on comes from the newest result, so a rerun elsewhere says so.
+const newest = fs.readFileSync(path.join(ROOT, 'build', 'metrics', 'history.jsonl'), 'utf8').trim().split('\n')
+    .map((l) => JSON.parse(l)).sort((p, q) => Date.parse(p.date) - Date.parse(q.date)).at(-1).m.bench;
+const ghz = (newest.cpu.match(/([\d.]+)\s*GHz/i) || [])[1];
+const chip = /xeon/i.test(newest.cpu) ? 'Xeon' : /epyc/i.test(newest.cpu) ? 'EPYC' : newest.cpu.replace(/\(R\)|\(TM\)|CPU|Processor|@.*$/g, '').trim();
+const SPEC = {
+    phone: ['360 × 640 screen, 3×, touch', `¼ speed of ${newest.cores} cores of a ${ghz ? `${Number(ghz)} GHz ` : ''}${chip}`, `Chromium ${newest.chromium.split('.')[0]}, empty for each load`],
+    trip: '150 ms a round trip',
+    pipe: '↓ 1.6 Mbit/s   ↑ 750 kbit/s',
+    server: ['sends as GitHub Pages does:', 'text and TTF gzipped'],
+    timed: 'timed to the load event · median of 3',
+};
+const phoneIcon = (x, y) => `<rect class="tl-rim" x="${x}" y="${y}" width="56" height="96" rx="9"/><rect class="tl-rim" x="${x + 6}" y="${y + 10}" width="44" height="70"/><circle class="tl-ink" cx="${x + 28}" cy="${y + 88}" r="3"/>`;
+const serverIcon = (x, y) => `<rect class="tl-rim" x="${x}" y="${y}" width="60" height="60"/>${[0, 1, 2].map((i) => `<line class="tl-st" x1="${x}" y1="${y + 20 * i + 20}" x2="${x + 60}" y2="${y + 20 * i + 20}"/><circle class="tl-ink" cx="${x + 10}" cy="${y + 20 * i + 10}" r="2.5"/>`).join('')}`;
+const lines = (x, y, list, anchor = 'start') => list.map((t, i) => `<text class="tl-t" x="${x}" y="${y + i * 18}" text-anchor="${anchor}">${t}</text>`).join('');
+const toasterDesc = `A pretend phone: ${SPEC.phone.join('; ')}. Its connection: ${SPEC.trip}, ${SPEC.pipe.replace(/\s+/g, ' ')}. The server ${SPEC.server.join(' ')}. Each page ${SPEC.timed}.`;
+const toaster = (wide) => wide
+    ? `<svg class="tl-fig mx-toaster mx-wide" viewBox="0 0 640 196" role="img" aria-labelledby="mx-toaster-t mx-toaster-d"><title id="mx-toaster-t">Toasterbench</title><desc id="mx-toaster-d">${toasterDesc}</desc>
+${phoneIcon(24, 10)}<line class="tl-line" x1="80" y1="58" x2="548" y2="58"/><text class="tl-t" x="314" y="50" text-anchor="middle">${SPEC.trip}</text><text class="tl-t" x="314" y="76" text-anchor="middle" xml:space="preserve">${SPEC.pipe}</text>
+${serverIcon(556, 28)}${lines(24, 130, SPEC.phone)}${lines(616, 130, SPEC.server, 'end')}<text class="tl-t tl-small" x="616" y="184" text-anchor="end">${SPEC.timed}</text></svg>`
+    : `<svg class="tl-fig mx-toaster mx-narrow" viewBox="0 0 340 330" role="img" aria-labelledby="mx-toaster-tn mx-toaster-dn"><title id="mx-toaster-tn">Toasterbench</title><desc id="mx-toaster-dn">${toasterDesc}</desc>
+${phoneIcon(6, 8)}${lines(72, 34, SPEC.phone)}
+<line class="tl-line" x1="34" y1="104" x2="34" y2="222"/><text class="tl-t" x="50" y="156">${SPEC.trip}</text><text class="tl-t" x="50" y="176" xml:space="preserve">${SPEC.pipe}</text>
+${serverIcon(4, 222)}${lines(72, 246, SPEC.server)}<text class="tl-t tl-small" x="6" y="318">${SPEC.timed}</text></svg>`;
 const key = (dash) => `<svg class="mx-key" viewBox="0 0 34 10" aria-hidden="true"><line class="tl-line${dash ? ' tl-dash' : ''}" x1="2" y1="5" x2="32" y2="5"/><circle class="${dash ? 'tl-pt-open' : 'tl-pt'}" cx="17" cy="5" r="3"/></svg>`;
 const legend = `<p class="mx-legend">${SERIES.map((s, i) => `<span>${key(i)} ${s}</span>`).join(' ')}</p>`;
-const buttons = `<div class="mx-buttons" role="group" aria-label="Span of the charts" hidden><button type="button" class="filter-btn active" data-range="all" aria-pressed="true">Whole history</button> <button type="button" class="filter-btn" data-range="v7" aria-pressed="false">Version 7 only</button></div>`;
+const buttons = `<div class="mx-buttons" role="group" aria-label="Span of the charts" data-zine="drop" hidden><button type="button" class="filter-btn active" data-range="all" aria-pressed="true">Whole history</button> <button type="button" class="filter-btn" data-range="v7" aria-pressed="false">Version 7 only</button></div>`;
 const charts = CHARTS.map((c) => `<div class="mx-chart" data-chart='${JSON.stringify(c)}'>${draw(data, c, full)}</div>`).join('\n');
 const fmt = (v, unit) => (v == null ? '–' : unit === 's' ? `${v.toFixed(1)} s` : `${Math.round(v).toLocaleString('en')} KB`);
 const cell = (v) => `<td>${v}</td>`;
@@ -70,6 +96,6 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
 const html = fs.readFileSync(POST, 'utf8');
 const a = html.indexOf('<!--METRICS:START-->'), b = html.indexOf('<!--METRICS:END-->');
 if (a < 0 || b < a) throw new Error('No <!--METRICS:START--> … <!--METRICS:END--> in the history post');
-const block = `<!--METRICS:START-->\n${legend}\n<div id="mx-zoom" class="mx-zoom">${buttons}\n${charts}\n</div>\n<script type="application/json" id="mx-data">${json}</script>\n<script src="/scripts/metrics-chart.js" defer></script>\n${table}\n`;
+const block = `<!--METRICS:START-->\n<div class="mx-toasters">${toaster(true)}\n${toaster(false)}</div>\n${legend}\n<p class="mx-hint" data-zine="drop" hidden>Pinch a chart, or scroll on it with Ctrl held, to zoom.</p>\n<div id="mx-zoom" class="mx-zoom">${buttons}\n${charts}\n</div>\n<script type="application/json" id="mx-data">${json}</script>\n<script src="/scripts/metrics-chart.js" defer></script>\n${table}\n`;
 fs.writeFileSync(POST, html.slice(0, a) + block + html.slice(b));
 console.log(`Drew ${rows.length} days into the history post.`);

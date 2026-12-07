@@ -2662,7 +2662,7 @@ try {
     }
 
     // Toasterbench's charts (the history post): pinch, Ctrl and the wheel, or a sideways scroll move
-    // their time in the colour modes and nothing in e-ink; the buttons work in both; on a phone the
+    // their time in the colour modes and nothing in e-ink, where buttons show instead; on a phone the
     // charts are drawn at its width, so their words stay full size.
     {
         const URL = `${BASE}/blog/this-blog-used-to-look-different/en/`;
@@ -2686,10 +2686,15 @@ try {
             const from = await p.$eval('#mx-zoom', (x) => +x.dataset.from);
             await p.mouse.wheel(-200, 0);
             const moved = (await p.$eval('#mx-zoom', (x) => +x.dataset.from)) !== from;
-            await p.click('[data-range="v7"]');
-            const v7 = [await span(p), await p.$eval('[data-range="v7"]', (x) => x.getAttribute('aria-pressed'))];
-            await p.click('[data-range="all"]');
-            seen[mode] = { whole, wheeled, moved, v7, back: await span(p) };
+            const shown = { buttons: await p.isVisible('.mx-buttons'), hint: await p.isVisible('.mx-hint') };
+            let v7 = null, back = null;
+            if (shown.buttons) {
+                await p.click('[data-range="v7"]');
+                v7 = [await span(p), await p.$eval('[data-range="v7"]', (x) => x.getAttribute('aria-pressed'))];
+                await p.click('[data-range="all"]');
+                back = await span(p);
+            }
+            seen[mode] = { whole, wheeled, moved, shown, v7, back };
             await c.close();
         }
         {
@@ -2705,10 +2710,11 @@ try {
             await c.close();
         }
         const { lcd, eink, phone } = seen;
-        ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && lcd.v7[0] < 40 && lcd.v7[1] === 'true' && lcd.back === lcd.whole
-            && eink.wheeled === eink.whole && !eink.moved && eink.v7[0] === lcd.v7[0] && eink.back === eink.whole
+        ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && !lcd.shown.buttons && lcd.shown.hint
+            && eink.wheeled === eink.whole && !eink.moved && eink.shown.buttons && !eink.shown.hint
+            && eink.v7[0] < 40 && eink.v7[1] === 'true' && eink.back === eink.whole
             && phone.pinched < phone.whole / 2 && phone.text >= 12,
-        `Toasterbench charts: gestures zoom in colour, not in e-ink; the buttons in both; full-size words on a phone (${JSON.stringify(seen)})`);
+        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
     }
 
     await browser.close();

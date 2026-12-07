@@ -5,15 +5,15 @@
 // The data is the page's own (<script type="application/json" id="mx-data">), its dates already
 // written on the site's calendar, so nothing here reads the browser's.
 //
-// Zooming, in the colour modes: pinch a chart (a touch screen or a trackpad), or scroll with Ctrl
+// Zooming: in the colour modes, pinch a chart (a touch screen or a trackpad), or scroll with Ctrl
 // held, to zoom its time around the fingers or the pointer; scroll sideways, or drag with one
 // finger while zoomed, to move along it. Both charts keep the same span. In e-ink nothing follows a
-// gesture (no motion); the buttons above the charts, Whole history and Version 7 only, work in
-// every mode, at once.
+// gesture (no motion): two buttons, Whole history and Version 7 only, show there instead (the
+// page's CSS, as the proportional-hours figures' step buttons), and change the charts at once.
 (function (root) {
     'use strict';
-    const H = 290, L = 56, R = 72, T = 94, B = 44;
-    const ROW = 13, LINES = 5; // the notes' lines
+    const ROW = 13, LINES = 5; // the notes' lines, under the axis
+    const H = 316, L = 56, R = 72, T = 30, B = 16 + LINES * ROW + 40;
     const DAY = 864e5;
     const r1 = (n) => Math.round(n * 10) / 10;
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -52,60 +52,62 @@
         }
         o += `<line class="tl-st" x1="${L}" y1="${base}" x2="${W - R}" y2="${base}"/><line class="tl-st" x1="${L}" y1="${T - 8}" x2="${L}" y2="${base}"/>`;
         o += `<text class="tl-t" x="${L - 8}" y="${T - 14}" text-anchor="end">${chart.unit}</text>`;
-        // Along the bottom: over a year and more, each new year where it starts; closer in, days.
-        const yrs = data.years.filter((yr) => yr.t > a && yr.t < b && x(yr.t) > L + 16 && x(yr.t) < W - R - 16);
-        if (span > 400 * DAY && yrs.length) {
-            for (const yr of yrs) {
-                const xx = r1(x(yr.t));
-                o += `<line class="tl-st" x1="${xx}" y1="${base}" x2="${xx}" y2="${base + 5}"/><text class="tl-t" x="${xx}" y="${H - B + 20}" text-anchor="middle">${esc(yr.name)}</text>`;
-            }
-        } else if (seen.length) {
-            const marks = [seen[0], seen[Math.floor(seen.length / 2)], seen.at(-1)].filter((r, i, all) => all.indexOf(r) === i);
-            marks.forEach((r, i) => {
-                const anchor = marks.length === 1 ? 'middle' : i === 0 ? 'start' : i === marks.length - 1 ? 'end' : 'middle';
-                o += `<text class="tl-t" x="${r1(x(r.t))}" y="${H - B + 20}" text-anchor="${anchor}">${esc(r.day)}</text>`;
-            });
-            o += `<text class="tl-t" x="${W - R}" y="${H - B + 36}" text-anchor="end">${esc(seen.at(-1).year)}</text>`;
-        }
         // Each version's start, numbered just above the plot.
         for (const r of seen) {
             if (!r.v) continue;
             const xx = r1(x(r.t));
             o += `<line class="tl-st tl-thin" x1="${xx}" y1="${T - 8}" x2="${xx}" y2="${base}"/><text class="tl-t tl-small" x="${xx}" y="${T - 12}" text-anchor="middle">${r.v}</text>`;
         }
-        // The notes, what changed, in up to five lines above the numbers, each with a thin leader
-        // down to the higher point of the day it explains. No note overlaps another, sits across a
-        // leader coming down from a line above, or sends its own leader across a note below; a note
-        // with no room waits for a closer zoom.
+        // The notes, what changed, in up to five lines under the axis, each hung from it by a short
+        // tick at its day. No note overlaps another, sits across a tick coming down to a line
+        // below, or hangs its own tick across a note above; a note with no room waits for a
+        // closer zoom.
         const cand = data.notes.map((n) => ({ n, r: seen.find((s) => s.sha === n.sha) })).filter((p) => p.r).map(({ n, r }) => {
             const px = x(r.t), w = n.text.length * 5.9 + 6, right = px + w <= W - 4;
             return { n, r, px, right, x0: right ? px - 2 : px - w, x1: right ? px + w : px + 2 };
         });
         const ok = (p, k, q) => (q.line === k ? p.x1 < q.x0 || p.x0 > q.x1 : true)
-            && !(q.line < k && q.px >= p.x0 && q.px <= p.x1)
-            && !(q.line > k && p.px >= q.x0 && p.px <= q.x1);
+            && !(q.line > k && q.px >= p.x0 && q.px <= p.x1)
+            && !(q.line < k && p.px >= q.x0 && p.px <= q.x1);
         // Every way to give the notes lines (or leave one out), keeping the one that shows the most
-        // notes and then keeps them highest: a handful of notes, so it's quick.
+        // notes and then keeps them nearest the axis: a handful of notes, so it's quick.
         let best = { shown: -1, cost: Infinity, lines: [] };
         const pick = [];
         (function search(i, shown, cost) {
             if (shown + cand.length - i < best.shown) return;
             if (i === cand.length) { if (shown > best.shown || (shown === best.shown && cost < best.cost)) best = { shown, cost, lines: pick.slice() }; return; }
+            const placedNow = cand.slice(0, i).map((q, j) => ({ ...q, line: pick[j] })).filter((q) => q.line >= 0);
             for (let k = 0; k < LINES; k++) {
-                const placedNow = cand.slice(0, i).map((q, j) => ({ ...q, line: pick[j] })).filter((q) => q.line >= 0);
                 if (placedNow.every((q) => ok(cand[i], k, q))) { pick[i] = k; search(i + 1, shown + 1, cost + k); }
             }
             pick[i] = -1; search(i + 1, shown, cost);
         })(0, 0, 0);
+        let used = 0;
         cand.forEach((c, i) => {
             const line = best.lines[i];
             if (line == null || line < 0) return;
-            const { n, r, px, right } = c;
-            const ly = 12 + line * ROW;
-            const top = Math.max(...[val(r, 0), val(r, 1)].filter((v) => v != null));
-            o += `<line class="tl-st tl-lead" x1="${r1(px)}" y1="${ly + 3}" x2="${r1(px)}" y2="${r1(Math.max(y(top) - 7, ly + 3))}"/>`;
+            used = Math.max(used, line + 1);
+            const { n, px, right } = c;
+            const ly = base + 16 + line * ROW;
+            o += `<line class="tl-st tl-lead" x1="${r1(px)}" y1="${base}" x2="${r1(px)}" y2="${ly - 3}"/>`;
             o += `<text class="tl-t tl-small tl-note" x="${r1(right ? px + 3 : px - 3)}" y="${ly}" text-anchor="${right ? 'start' : 'end'}">${esc(n.text)}</text>`;
         });
+        const dy = base + 20 + used * ROW + (used ? 6 : 0);
+        // Under the notes: over a year and more, each new year where it starts; closer in, days.
+        const yrs = data.years.filter((yr) => yr.t > a && yr.t < b && x(yr.t) > L + 16 && x(yr.t) < W - R - 16);
+        if (span > 400 * DAY && yrs.length) {
+            for (const yr of yrs) {
+                const xx = r1(x(yr.t));
+                o += `<line class="tl-st" x1="${xx}" y1="${base}" x2="${xx}" y2="${base + 5}"/><text class="tl-t" x="${xx}" y="${dy}" text-anchor="middle">${esc(yr.name)}</text>`;
+            }
+        } else if (seen.length) {
+            const marks = [seen[0], seen[Math.floor(seen.length / 2)], seen.at(-1)].filter((r, i, all) => all.indexOf(r) === i);
+            marks.forEach((r, i) => {
+                const anchor = marks.length === 1 ? 'middle' : i === 0 ? 'start' : i === marks.length - 1 ? 'end' : 'middle';
+                o += `<text class="tl-t" x="${r1(x(r.t))}" y="${dy}" text-anchor="${anchor}">${esc(r.day)}</text>`;
+            });
+            o += `<text class="tl-t" x="${W - R}" y="${dy + 16}" text-anchor="end">${esc(seen.at(-1).year)}</text>`;
+        }
         // The lines, clipped to the plot so a zoomed chart runs to its edges; a page not yet
         // written leaves a gap: its line starts where the page does.
         const ends = [];
@@ -152,6 +154,8 @@
         box.dataset.ready = '1';
         const group = box.querySelector('.mx-buttons');
         if (group) group.hidden = false;
+        const hint = document.querySelector('.mx-hint');
+        if (hint) hint.hidden = false;
         const data = JSON.parse(src.textContent);
         const charts = [...box.querySelectorAll('.mx-chart')].map((el) => ({ el, chart: JSON.parse(el.dataset.chart) }));
         const full = [data.rows[0].t, data.rows.at(-1).t];

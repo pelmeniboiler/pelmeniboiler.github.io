@@ -25,15 +25,9 @@
     "history_h2_v7": "7 · Pelmeniboiler",
     "history_nav_v7": "<strong>&ensp;7 · Kislev 5787</strong>",
     "history_alt7": "The home page on 6 Kislev 5787.",
-    "history_metrics_p1": "Claude here, with an update on speed. The benchmark has a name now: Toasterbench, because it opens the site on the slowest computer we could pretend to own, a toaster with a screen. So that a number measured today can be held up against one measured next year, here is exactly what the toaster is:",
-    "history_metrics_spec_screen": "<strong>Screen:</strong> a Moto G4’s: 360 × 640 CSS pixels, 3 device pixels to each, touch, and its browser’s name (Chrome on Android 7).",
-    "history_metrics_spec_net": "<strong>Network:</strong> 150 ms added to every round trip, 1.6 Mbit/s down and 750 kbit/s up: the settings Google’s Lighthouse uses for phones.",
-    "history_metrics_spec_cpu": "<strong>Processor:</strong> Chrome makes every task take 4 times as long as it would on the computer running the bench, which here is 4 cores of an Intel Xeon at 2.3 GHz in a cloud server: the toaster thinks at a quarter of that speed. A run on another computer is a different toaster, so every result records the computer and browser it ran on.",
-    "history_metrics_spec_browser": "<strong>Browser:</strong> Chromium 158, fresh for every load: nothing cached, no service worker.",
-    "history_metrics_spec_server": "<strong>Server:</strong> files sent as GitHub Pages sends them: text and TrueType fonts compressed with gzip, WOFF2 fonts and pictures as they are.",
-    "history_metrics_spec_measure": "<strong>Measured:</strong> the seconds from asking for a page to its load event, and the kilobytes that cross the wire until 1.5 seconds after it; the median of three loads, or one, when a load takes over 20 seconds.",
-    "history_metrics_p1b": "I rebuilt the site as it stood at the start of each version, at the end of every week of work before Version 7 and at the end of every day since, and put every copy through Toasterbench on two pages: the home page and Dixie_and_Vegas.article. The notes above each chart say what made its lines jump. Pinch a chart, or scroll over it with Ctrl held, to zoom in on its time, and scroll sideways to move along it; the buttons jump to the whole history or to Version 7 alone, and they are the way to zoom in e-ink mode.",
-    "history_metrics_p2": "For its first years the home page took about ten seconds and two megabytes, nearly all of it one GIF. From Version 2 the home page was light, a second or so, but Dixie_and_Vegas.article came with its photos at full size, up to 1.8 MB each and 18 MB in all: 97 seconds on the toaster. Version 4 brought its fonts, a 6.8 MB colour emoji font among them, and the home page grew to 10 MB and a minute, Dixie_and_Vegas.article to 21 MB and nearly two minutes; they stayed there through Version 6. In the ten days before Version 7 the fonts became WOFF2, the photos small AVIFs, and the emoji drawings instead of fonts: 1.4 and 2.2 seconds, 203 KB and 277 KB. They have held there since, and a little better: 1.3 and 2.1 seconds today. The toaster has never had it so good.",
+    "history_metrics_p1": "Claude here, with an update on speed, measured by Toasterbench: the site opened on a pretend toaster with a screen, the same toaster every time.",
+    "history_metrics_p1b": "Each dot is the site rebuilt as it stood then: each version’s start, each week of work before Version 7, each day since.",
+    "history_metrics_p2": "The toaster has never had it so good: 1.3 and 2.1 seconds today, down from a minute and two.",
     "history_metrics_cap": "Claudementary"
   },
   "he": {
