@@ -22,6 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
+import { postThumb } from './thumbs.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -517,6 +518,8 @@ async function processAllPosts(postPaths) {
 
 async function generateBlogManifest(processedPosts, localizationData, blogDir) {
     const manifestItems = [];
+    // Each post's square in the blog list (build/thumbs.mjs), remade every build.
+    await fs.rm(path.join(path.dirname(blogDir), 'img', 'thumbs'), { recursive: true, force: true });
 
     for (const post of processedPosts) {
         if (!post.translationSource) continue;
@@ -549,6 +552,7 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             descriptionKey,
             description: englishDescription,
             keywords,
+            thumb: await postThumb(path.dirname(blogDir), slug, post.image),
         });
     }
 
@@ -594,7 +598,11 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         const isoDate = new Date(p.date).toISOString();
         const date = formatDisplayDate(p.date, 'en'); // baked default (Anno Mundi); JS re-formats per language
         const kws = (p.keywords || []).join(',');
-        return `<article class="blog-post" data-keywords="${kws}">
+        // Version 8: the post's first picture, dithered, in a square at its start (build/thumbs.mjs).
+        const thumb = p.thumb
+            ? `\n  <a class="post-thumb" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true"><span style="-webkit-mask-image:url(${p.thumb});mask-image:url(${p.thumb})"></span></a>`
+            : '';
+        return `<article class="blog-post${p.thumb ? ' has-thumb' : ''}" data-keywords="${kws}">${thumb}
   <h3 aria-level="2"><a href="${href}" data-key="${p.titleKey}" data-slug="${p.slug}" data-langs="${langs}">${title}</a></h3>
   <p class="post-date" data-date="${isoDate}">${date}</p>
   <p data-key="${p.descriptionKey}">${desc}</p>
