@@ -440,9 +440,11 @@ try {
     // ============ Windows are drawn once, in place (no layout shift) ============
     // pbArrange (theme-loader.js) arranges them before the first paint; they used to be drawn
     // at their CSS spots and pushed apart seconds later. The Hebrew visitor waits for the
-    // hub's translation instead. Same arrangement either way: nothing overlaps.
-    for (const [w, h, locale] of [[1366, 768, 'en-US'], [800, 600, 'en-US'], [1366, 768, 'he-IL']]) {
+    // hub's translation instead, and every visitor for web fonts still on their way (here held
+    // back 800 ms). Same arrangement either way: nothing overlaps.
+    for (const [w, h, locale, slowFonts] of [[1366, 768, 'en-US'], [800, 600, 'en-US'], [1366, 768, 'he-IL'], [1280, 800, 'en-US', true]]) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale });
+        if (slowFonts) await ctx.route(/\.woff2?(\?|$)/, async (route) => { await new Promise((res) => setTimeout(res, 800)); route.continue(); });
         const page = await ctx.newPage();
         await page.addInitScript(() => {
             window.__cls = 0;
@@ -456,7 +458,7 @@ try {
             const overlaps = open.filter((a, i) => open.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
             return { cls: +window.__cls.toFixed(4), open: open.length, overlaps };
         });
-        ok(r.cls < 0.001 && r.open >= 3 && r.overlaps === 0, `Hub at ${w}×${h} (${locale}): windows drawn once, in place (${JSON.stringify(r)})`);
+        ok(r.cls < 0.001 && r.open >= 3 && r.overlaps === 0, `Hub at ${w}×${h} (${locale}${slowFonts ? ', slow fonts' : ''}): windows drawn once, in place (${JSON.stringify(r)})`);
         await ctx.close();
     }
 

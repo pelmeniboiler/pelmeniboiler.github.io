@@ -147,6 +147,7 @@
     // land off the screen starts closed. Then the visitor's saved positions and closed
     // windows for this page, if they were saved on a screen this size. start-menu.js calls
     // it again with late=true, for windows that arrive later (it places only new ones).
+    // It waits for the web fonts if they are still loading (at most 3 s).
     // On a page that settings.js is about to translate into another language the windows
     // change size, so they wait for the translation (translationsReady), with a fallback.
     (function () {
@@ -207,14 +208,30 @@
                 w.style.top = Math.round(Math.min(Math.max(p[1], 0), vh - ((bar && bar.offsetHeight) || 32))) + 'px';
             });
         };
-        let waiting = false;
+        let waiting = false, fontsWaited = false, fontsPending = false;
         window.pbArrange = function (late) {
+            if (fontsPending) return;              // the wait for the fonts below arranges everything
             if (!late && willTranslate()) {
                 if (!waiting) { waiting = true; setTimeout(() => window.pbArrange(true), 8000); } // in case the translation never comes
                 return;
             }
+            // The windows are measured in the fonts they will be drawn in: if those are still on their
+            // way (a cold cache, a slow line), wait for them, at most 3 s. (Measuring forces the layout,
+            // which is what asks for them: until then the font set can read as loaded.)
+            if (!fontsWaited && document.fonts) {
+                fontsWaited = true;
+                void docEl.offsetHeight;
+                if (document.fonts.status === 'loading') {
+                    fontsPending = true;
+                    const go = () => { if (fontsPending) { fontsPending = false; window.pbArrange(true); } };
+                    document.fonts.ready.then(go, go);
+                    setTimeout(go, 3000);
+                    return;
+                }
+            }
             try { place(); } catch (e) { console.error('Window arrangement failed', e); }
             docEl.classList.add('pb-arranged');
+            document.dispatchEvent(new CustomEvent('pbarranged'));   // (start-menu.js reads off the closed windows)
         };
         // The tray waits for start-menu.js to fill it (pb-tray-ready); if that never comes, show it anyway.
         setTimeout(() => docEl.classList.add('pb-tray-ready'), 10000);
