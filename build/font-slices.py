@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build/font-slices.py — cut the two big fallback fonts into slices.
+"""build/font-slices.py — cut the two big fallback fonts, and the body font, into slices.
 
     npm run fonts        (runs this after build/fonts.py; needs fonttools + brotli)
 
@@ -15,6 +15,8 @@ slices whose range covers a character actually on that page:
     both       latin · latin-ext-a · latin-ext-b · ipa · marks · latin-ext-add ·
                greek · cyrillic · symbols · rest
     FairfaxHD  also graflect (U+EC70–ECEF) and cjk
+    FrankRuhl  (the body font, every page) latin · hebrew · rest: 74 KB whole, 48 KB for an
+               English page
 
 Slices follow Unicode blocks, so one stray character (an IPA ɪ, a ①) costs a
 few KB, not the hundred-odd its neighbours would add.
@@ -51,6 +53,7 @@ CYRILLIC = [R(0x0400, 0x052F), R(0x1C80, 0x1C88), R(0x2DE0, 0x2DFF), R(0xA640, 0
 SYMBOLS = [R(0x2000, 0x2BFF)]                   # arrows, enclosed numbers, shapes (what LATIN left)
 CJK = [R(0x2E80, 0x9FFF), R(0xFF00, 0xFFEF)]    # kana and the kanji Fairfax has
 GRAFLECT = [R(0xEC70, 0xECEF)]
+HEBREW = [R(0x0590, 0x05FF), R(0xFB1D, 0xFB4F)]
 
 BLOCKS = [("latin", LATIN), ("latin-ext-a", LATIN_EXT_A), ("latin-ext-b", LATIN_EXT_B), ("ipa", IPA), ("marks", MARKS),
           ("latin-ext-add", LATIN_EXT_ADD), ("greek", GREEK), ("cyrillic", CYRILLIC), ("symbols", SYMBOLS)]
@@ -63,6 +66,9 @@ PLAN = [
     # site never asks for them. Fairfax keeps everything (Graflect shaping).
     ("Garamond", "EBGaramond.ttf", BLOCKS + [("rest", None)], 0, None),
     ("FairfaxHD", "FairfaxHD.ttf", [("graflect", GRAFLECT)] + BLOCKS + [("cjk", CJK), ("rest", None)], 256, ["*"]),
+    # The body font: an English page needs only its Latin, a Hebrew page both. Every layout
+    # feature stays (the Hebrew points are placed by them).
+    ("FrankRuhl", "FrankRuhl.ttf", [("latin", LATIN), ("hebrew", HEBREW), ("rest", None)], 0, ["*"]),
 ]
 
 
