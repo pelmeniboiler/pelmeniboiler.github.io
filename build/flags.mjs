@@ -1,4 +1,5 @@
-// build/flags.mjs — every flag in the theme's two colours, for scripts/flags.js.
+// build/flags.mjs — every flag in the theme's two colours: the drawings the flag pictures in text
+// (build/flag-images.mjs), the flag font (build/flagfont.mjs) and the flag tweaker (scripts/flags.js) are made from.
 //
 //   node build/flags.mjs path/to/flag-icons [path/to/hata]
 //     flag-icons: npm pack flag-icons (MIT); hata: npm pack @johnmorrisdotca/hata (MIT code; its flags are
@@ -12,8 +13,9 @@
 // Each flag's colours are sorted by lightness: the darkest becomes var(--flag-dark), the lightest
 // var(--flag-light), and the ones between become hatching (dark lines on light) where hatching reads,
 // denser for darker, each at its own angle; otherwise every colour goes to the dark or the light (see "Hatch
-// or two colours" below). scripts/flags.js sets --flag-dark to whichever of the theme's text and background
-// is darker, so in a light theme the darkest flag colour is the text colour, and in a dark theme the lightest is.
+// or two colours" below). The stylesheet sets --flag-dark to whichever of the theme's text and background is
+// darker (build/flag-images.mjs colours the pictures the same way), so in a light theme the darkest flag colour is
+// the text colour, and in a dark theme the lightest is.
 import { chromium } from 'playwright';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';

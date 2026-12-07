@@ -198,7 +198,8 @@
 }
 /* --- THEME DEFINITIONS --- */
 :root {
-  /* A flag's two colours until scripts/flags.js matches them to the theme (and for readers without it). */
+  /* A flag's two colours: the darker of the theme's text and window colours is its dark. The text is, but in
+     dark mode and where settings.js marks :root.flag-inv (a Funky or Zikit palette with light text). */
   --flag-dark: var(--text-color);
   --flag-light: var(--win-bg-color, var(--bg-color));
   --font-body: 'FrankRuhl', Garamond, serif, FairfaxHD;
@@ -239,6 +240,10 @@
   --inv-bg-color: #ffffff; 
   --inv-text-color: #000000; 
   --win-bg-color: #000000;
+}
+:root.dark-mode, :root.flag-inv {
+  --flag-dark: var(--win-bg-color, var(--bg-color));
+  --flag-light: var(--text-color);
 }
 
 :root.champagne-mode {
@@ -379,6 +384,35 @@ html.emoji-pending .symbol { font-family: sans-serif; }
    .symbol, or the browser downloads megabytes of emoji fonts to draw a
    glyph nobody sees. */
 .emoji-t { font-family: sans-serif; position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Flags in text (build/flag-images.mjs): a picture per theme, coloured at build, named by the page's rule
+   for each flag (--fl-<theme>); Funky and Zikit, whose colours the browser picks, paint a stencil
+   (--fl-st: the shape, then the dark with the edge dark, then with the edge light) in --flag-light and
+   --flag-dark. A theme added here needs its pictures there (FLAG_THEMES). */
+.fl { display: inline-block; position: relative; height: 1em; vertical-align: -0.125em; background: var(--fl-light) 0 0 / 100% 100% no-repeat; }
+:root.dark-mode .fl { background-image: var(--fl-dark); }
+:root.champagne-mode .fl { background-image: var(--fl-champagne); }
+:root.bubblegum-mode .fl { background-image: var(--fl-bubblegum); }
+:root.techelet-mode .fl { background-image: var(--fl-techelet); }
+:root.zelyonny-mode .fl { background-image: var(--fl-zelyonny); }
+:root.akai-mode .fl { background-image: var(--fl-akai); }
+:root.rindswurst-mode .fl { background-image: var(--fl-rindswurst); }
+:root.tapuz-mode .fl { background-image: var(--fl-tapuz); }
+:root.moroz-mode .fl { background-image: var(--fl-moroz); }
+:root.plastilin-mode .fl { background-image: var(--fl-plastilin); }
+:root.win98-mode .fl { background-image: var(--fl-win98); }
+:root.glass-mode .fl { background-image: var(--fl-glass); }
+:root.y2k-mode .fl { background-image: var(--fl-y2k); }
+:root.wordart-mode .fl { background-image: var(--fl-wordart); }
+:root.funky-mode .fl { background: none; }
+:root.funky-mode .fl::before, :root.funky-mode .fl::after { content: ''; position: absolute; inset: 0; -webkit-mask: var(--fl-st) 0 0 / 100% 300% no-repeat; mask: var(--fl-st) 0 0 / 100% 300% no-repeat; }
+:root.funky-mode .fl::before { background: var(--flag-light); }
+:root.funky-mode .fl::after { background: var(--flag-dark); -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+:root.funky-mode.flag-inv .fl::after { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+:root.zikit-mode .fl { background: none; }
+:root.zikit-mode .fl::before, :root.zikit-mode .fl::after { content: ''; position: absolute; inset: 0; -webkit-mask: var(--fl-st) 0 0 / 100% 300% no-repeat; mask: var(--fl-st) 0 0 / 100% 300% no-repeat; }
+:root.zikit-mode .fl::before { background: var(--flag-light); }
+:root.zikit-mode .fl::after { background: var(--flag-dark); -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+:root.zikit-mode.flag-inv .fl::after { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .logo-image-container svg, .start-button svg {
     object-fit: contain;
 }

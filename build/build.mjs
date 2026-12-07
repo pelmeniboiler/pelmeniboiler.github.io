@@ -14,7 +14,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { processImages, pictureize } from './images.mjs';
-import { buildEmoji, emojifyDocument, emojifySourceFiles, splitSprites } from './emoji.mjs';
+import { buildEmoji, emojifyDocument, emojifySourceFiles, splitSprites, setFlagImages, flagStyles } from './emoji.mjs';
+import { flagImages, FLAG_DIR } from './flag-images.mjs';
 import { ariaDocument, ariaSourceFiles } from './aria.mjs';
 import { splitThemeCss } from './css-split.mjs';
 import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
@@ -48,8 +49,8 @@ const NOT_SITE = new Set(['_site', 'node_modules', 'build', 'test', 'vault', 'pa
 // tree. Never copy it: the build regenerates all of it in /_site.
 const STALE_OUTPUT = [/^sitemap\.xml$/, /^rss$/, /^zine$/, /^img$/, /^styles\/emoji$/, /^blog\/blog-manifest\.json$/,
     /^blog\/[^/]+$/ /* per-language page folders; real posts are blog/<name>.html */];
-// Kept between builds: encoded photos are slow to make and cached by content hash.
-const KEEP_IN_OUT = new Set(['img']);
+// Kept between builds: encoded photos and flag pictures are slow to make and cached by content hash.
+const KEEP_IN_OUT = new Set(['img', FLAG_DIR]);
 
 async function stageSources() {
     await fs.mkdir(OUT_DIR, { recursive: true });
@@ -94,7 +95,7 @@ const SITE_URL = 'https://pelmeniboiler.github.io/';
  */
 async function generateFolderIndexes(rootDir, manifestItems, localizationData) {
     const SKIP = new Set(['node_modules', '.git', '.github', 'build', 'test', 'scripts',
-        'styles', 'localization', 'logo', 'rss', 'modules', 'inprogress', 'img']);
+        'styles', 'localization', 'logo', 'rss', 'modules', 'inprogress', 'img', FLAG_DIR]);
     const stripHtml = (s) => s.replace(/<[^>]+>/g, '').trim();
     const titleOf = async (fp, fallback) => {
         try {
@@ -328,6 +329,11 @@ async function main() {
     console.log('Extracting emoji glyphs from our fonts...');
     // Scan the SOURCES for emoji (incl. the icons named in build/*.mjs).
     EMOJI_MAP = await buildEmoji(ROOT_DIR, { scanRoot: SRC_DIR });
+    console.log('Colouring the flags for text, theme by theme...');
+    // Each flag's version and the themes go in map.json too, for the flags scripts/emoji.js draws.
+    EMOJI_MAP.flags = await flagImages(SRC_DIR, ROOT_DIR);
+    setFlagImages(EMOJI_MAP.flags);
+    await fs.writeFile(path.join(ROOT_DIR, 'styles', 'emoji', 'map.json'), JSON.stringify(EMOJI_MAP));
 
     // After the sprite is written: its content is part of the version, so a
     // new emoji retires the old cached sprite + map like any other asset.
@@ -404,6 +410,9 @@ async function main() {
 
     console.log('Splitting the emoji sprite per page...');
     await splitSprites(ROOT_DIR);
+
+    console.log('Naming each page\'s flag pictures...');
+    await flagStyles(ROOT_DIR);
 
     console.log('Inlining the theme loader into every page...');
     await inlineThemeLoader(ROOT_DIR);
@@ -930,7 +939,7 @@ async function inlineThemeLoader(rootDir) {
     const walk = async (dir) => {
         for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
             const full = path.join(dir, ent.name);
-            if (ent.isDirectory()) { if (ent.name !== 'img' && ent.name !== 'photos') await walk(full); continue; }
+            if (ent.isDirectory()) { if (ent.name !== 'img' && ent.name !== FLAG_DIR && ent.name !== 'photos') await walk(full); continue; }
             if (!ent.name.endsWith('.html')) continue;
             const html = await fs.readFile(full, 'utf-8');
             if (!TAG.test(html)) continue;

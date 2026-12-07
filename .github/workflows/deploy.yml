@@ -52,6 +52,12 @@ jobs:
           path: _site/img
           key: img-${{ hashFiles('photos/**', 'build/images.mjs') }}
           restore-keys: img-
+      - name: Restore flag pictures from cache
+        uses: actions/cache@v4
+        with:
+          path: _site/img-flags
+          key: img-flags-${{ hashFiles('styles/flags/*.svg', 'styles/pelmeni2025.css', 'build/flag-images.mjs') }}
+          restore-keys: img-flags-
       - name: Build site
         run: npm run build
       # The build writes only to /_site. If it ever touches a source file again,
@@ -94,6 +100,19 @@ jobs:
           path: _site/img
           key: img-${{ hashFiles('photos/**', 'build/images.mjs') }}
           restore-keys: img-
+
+      # Flags in text are pictures in each theme's colours (build/flag-images.mjs), drawn by Chromium only when
+      # a flag, a palette or the script changed: Chromium is installed only then.
+      - name: Restore flag pictures from cache
+        id: flagpics
+        uses: actions/cache@v4
+        with:
+          path: _site/img-flags
+          key: img-flags-${{ hashFiles('styles/flags/*.svg', 'styles/pelmeni2025.css', 'build/flag-images.mjs') }}
+          restore-keys: img-flags-
+      - name: Install Playwright Chromium (to draw flag pictures)
+        if: steps.flagpics.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
 
       - name: Build site (manifest, feeds, per-language pages, sitemap)
         run: npm run build

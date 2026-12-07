@@ -16,12 +16,15 @@ These are Wendy's standing rules. They apply to every change, in every file.
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
-  cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). Flags are baked into built pages
-  (build/emoji.mjs: <use> of the flag's file) and are also a font anyone can install, Standard (Standard Typeface
+  cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). A flag in text is a picture
+  (baked into built pages by build/emoji.mjs, drawn later by scripts/emoji.js), its theme's colours settled at build, not
+  on the reader's machine (build/flag-images.mjs: a copy per fixed theme; Funky and Zikit, whose colours the browser picks,
+  a stencil the stylesheet paints in --flag-dark and --flag-light). The emoji viewer types each flag in the font, as it
+  is before any of that. Flags are also a font anyone can install, Standard (Standard Typeface
   Alternative Non-color Display Approach for Regional Designators: build/flagfont.mjs after build/flags.mjs →
   styles/fonts/Standard.*; its licence styles/fonts/Standard-LICENSE.txt, kept by hand; credited in the settings
-  window's Information tab). Each flag's full drawing (styles/flags/<key>.svg) is for screens that show it (and the
-  editor); a heavy one (seals, fine arms) also has lighter traced copies, 480, 240 and 120 pixels high
+  window's Information tab). Each flag's full drawing (styles/flags/<key>.svg) is what the pictures and the font are
+  made from, and what the editor shows; a heavy one (seals, fine arms) also has lighter traced copies, 480, 240 and 120 pixels high
   (styles/flags/<height>/, tiers.json, build/flag-tiers.mjs, build/trace.mjs), and scripts/flags.js takes the smallest
   at least twice as high as the flag is drawn on the screen. A hatched flag's patterns don't paint through <use> of its file (they come out
   black), so it always has every copy, 960 high too, its hatching traced, and a page draws it from those

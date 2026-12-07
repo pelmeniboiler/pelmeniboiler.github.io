@@ -908,7 +908,7 @@ try {
                 for (const v of [cs.color, cs.backgroundColor, cs.borderTopColor]) if (!allowed.has(v)) offTheme.add(v);
                 if (cs.boxShadow !== 'none' || parseFloat(cs.borderTopLeftRadius) > 0) offTheme.add('shadow/radius on ' + el.className);
             }
-            return { family: getComputedStyle(document.querySelector('.symbol-item .glyph')).fontFamily, shown: cps.length, missing,
+            return { family: getComputedStyle([...document.querySelectorAll('.symbol-item .glyph')].find((g) => !g.dataset.flag && !/CLAUDE/.test(g.style.fontFamily))).fontFamily, shown: cps.length, missing,
                 layers: document.querySelectorAll('.symbol-item .stack span').length, distinct: new Set(fams).size === fams.length && fams.length >= 3, offTheme: [...offTheme].slice(0, 5) };
         });
         ok(!/Color Emoji|Segoe UI Emoji/i.test(ev.family) && /SymbolaNoRI/.test(ev.family) && ev.shown > 2000 && ev.missing.length === 0,
@@ -2261,37 +2261,66 @@ try {
             `Flag tweaker editor: layers top first, hidden and moved, outline thinner and recoloured, kept and downloaded (${JSON.stringify({ rows, before, thinner, stroke, hid, top, mine, saved, unmarked: unmarked.slice(0, 5), errs })})`);
     }
 
-    // Flags baked at build (build/emoji.mjs): each points at its own file and draws from it, with no script, the
-    // emoji kept for copying. And the flag font: a flag emoji typed in it is one flag (Regional Indicators, or
-    // the black flag and tag letters), the width of a 4:3 flag, not two boxes.
+    // Flags baked at build (build/emoji.mjs): each a picture in the theme's colours, coloured at build for every fixed
+    // theme (build/flag-images.mjs), painted from a stencil in Funky's and Zikit's; no script and no flag drawing
+    // fetched, the emoji kept for copying. And the flag font: a flag emoji typed in it is one flag (Regional
+    // Indicators, or the black flag and tag letters), the width of a 4:3 flag, not two boxes.
     {
         const { JSDOM } = await import('jsdom');
-        const { emojifyDocument } = await import(new URL('../build/emoji.mjs', import.meta.url));
+        const { emojifyDocument, setFlagImages } = await import(new URL('../build/emoji.mjs', import.meta.url));
         const map = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/emoji/map.json'), 'utf8'));
+        setFlagImages(map.flags);
         const tag = (k) => '\u{1F3F4}' + [...k.replace('-', '')].map((c) => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join('') + '\u{E007F}';
         const dom = new JSDOM('<!doctype html><p>🇺🇸 ' + tag('cz-prague') + ' 🇿🇿 ' + tag('us-id') + '</p>');
         emojifyDocument(dom.window.document, map);
-        const baked = [...dom.window.document.querySelectorAll('.emoji-flag[data-baked]')].map((e) => e.dataset.baked);
+        const baked = [...dom.window.document.querySelectorAll('.emoji-flag[data-baked] > .fl')].map((e) => e.parentElement.dataset.baked + ':' + e.className);
         const kept = dom.window.document.querySelector('p').textContent;
-        const c = await browser.newContext({ viewport: { width: 900, height: 300 } });
-        const p = await c.newPage();
-        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
-        await p.evaluate((html) => { document.body.innerHTML = `<p id="baked" style="font-size:96px;margin:0;color:#000;background:#fff">${html}</p>`; }, dom.window.document.querySelector('p').innerHTML);
-        await p.waitForTimeout(800);
-        // Idaho's seal, baked as its lightest copy, swaps to its full drawing when drawn 300 pixels high.
-        const idahoBaked = dom.window.document.querySelector('[data-baked="us-id"] use').getAttribute('href');
-        await p.addScriptTag({ url: '/scripts/flags.js' });
-        const idahoFit = await p.evaluate(async () => { document.getElementById('baked').style.fontSize = '300px'; await window.pbFlags.fit(document.querySelector('#baked [data-baked="us-id"]')); const h = document.querySelector('#baked [data-baked="us-id"] use').getAttribute('href'); document.getElementById('baked').style.fontSize = '96px'; return h; });
-        const box = await p.$eval('#baked .emoji-flag[data-baked="us"] > svg', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
         const { default: sharp } = await import('sharp');
-        const { data, info } = await sharp(await p.screenshot({ clip: box })).raw().toBuffer({ resolveWithObject: true });
-        let darkPx = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] < 100) darkPx++;
-        const darkShare = +(darkPx / (info.width * info.height)).toFixed(2);
-        const widths = await p.evaluate(async (seqs) => {
-            const f = new FontFace('PBFlags', 'url(/styles/fonts/Standard.woff2)'); await f.load(); document.fonts.add(f);
-            return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
-        }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
-        await c.close();
+        const page = '/blog/the-glyphs-no-monochrome-emoji-font-dare-touch/en/';
+        const themes = {};
+        for (const theme of ['light', 'dark', 'bubblegum', 'win98', 'funky', 'zikit']) {
+            const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+            await c.addInitScript((t) => { localStorage.setItem('pelmeniboiler-theme', t); localStorage.setItem('pelmeniboiler-mode', 'lcd'); }, theme);
+            const p = await c.newPage(); const errs = [], fetched = []; p.on('pageerror', (e) => errs.push(e.message));
+            p.on('request', (r) => { if (/\/scripts\/flags\.js|\/styles\/flags\//.test(r.url())) fetched.push(r.url()); });
+            await p.goto(`${BASE}${page}`, { waitUntil: 'load' });
+            await p.waitForFunction((t) => document.documentElement.classList.contains(`${t}-mode`), theme, { timeout: 10000 }).catch(() => {});
+            await p.waitForTimeout(800);
+            const info = await p.evaluate(() => {
+                const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color.match(/[\d.]+/g).slice(0, 3).map(Number); s.remove(); return c; };
+                const lum = (c) => c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+                const text = rgb('var(--text-color)'), paper = rgb('var(--win-bg-color, var(--bg-color))');
+                const [dark, light] = lum(text) <= lum(paper) ? [text, paper] : [paper, text];
+                return { dark, light, flagDark: rgb('var(--flag-dark)'), n: document.querySelectorAll('.emoji-flag[data-baked] > .fl').length, rules: (document.querySelector('style[data-flags]')?.textContent.match(/\.fl-/g) || []).length };
+            });
+            // Plain rectangles, so nothing of the page shows through: every pixel is the theme's dark, its light, or between.
+            const shots = [];
+            for (const k of ['de', 'jp', 'ua', 'il', 'us-ny']) {
+                const el = await p.$(`.emoji-flag[data-baked="${k}"] > .fl`); if (!el) continue;
+                await el.scrollIntoViewIfNeeded(); const r = await el.boundingBox();
+                shots.push(await p.screenshot({ clip: { x: r.x + 1, y: r.y + 1, width: r.width - 2, height: r.height - 2 } }));
+            }
+            let off = 0, nDark = 0, nLight = 0, all = 0;
+            const A = info.dark, AB = info.light.map((v, j) => v - A[j]), L = AB.reduce((t, v) => t + v * v, 0) || 1;
+            for (const png of shots) {
+                const { data, info: im } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+                for (let i = 0; i < data.length; i += im.channels) {
+                    const P = [data[i], data[i + 1], data[i + 2]], u = Math.max(0, Math.min(1, P.reduce((t, v, j) => t + (v - A[j]) * AB[j], 0) / L));
+                    if (Math.hypot(...P.map((v, j) => v - (A[j] + u * AB[j]))) > 40) off++;
+                    if (u < 0.15) nDark++; else if (u > 0.85) nLight++; all++;
+                }
+            }
+            themes[theme] = { shots: shots.length, n: info.n, rules: info.rules, off: +(off / (all || 1)).toFixed(3), dark: +(nDark / (all || 1)).toFixed(2), light: +(nLight / (all || 1)).toFixed(2), flagDarkOk: info.flagDark.join() === info.dark.join(), fetched, errs };
+            await c.close();
+        }
+        const widths = await (async () => {
+            const c = await browser.newContext(); const p = await c.newPage(); await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
+            const w = await p.evaluate(async (seqs) => {
+                const f = new FontFace('PBFlags', 'url(/styles/fonts/Standard.woff2)'); await f.load(); document.fonts.add(f);
+                return seqs.map((t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px PBFlags;white-space:pre'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return +w.toFixed(1); });
+            }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
+            await c.close(); return w;
+        })();
         // The lightest copy of every flag together, as served (gzipped), stays under a megabyte (Wendy's budget); the
         // full drawings are there for screens that show them.
         const { gzipSync } = await import('node:zlib');
@@ -2301,12 +2330,13 @@ try {
         // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
         const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
         const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
-        ok(flagBytes < 1e6 && idahoBaked.includes(`/${tiers['us-id'][0]}/us-id.svg`) && idahoFit.startsWith('/styles/flags/us-id.svg') && !viewerBaked && baked.join() === 'us,cz-prague,us-id' && kept.includes('🇺🇸') && darkShare > 0.3 && darkShare < 0.9 && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
-            `Flags baked into pages draw from their lightest copies with no script; those copies under 1 MB gzipped all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, idahoBaked, idahoFit, darkShare, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
+        const good = Object.values(themes).every((t) => t.shots === 5 && t.n > 40 && t.rules > 40 && t.off < 0.01 && t.dark > 0.05 && t.light > 0.05 && t.flagDarkOk && !t.fetched.length && !t.errs.length);
+        ok(good && flagBytes < 1e6 && !viewerBaked && baked.join() === 'us:fl fl-us,cz-prague:fl fl-cz-prague,us-id:fl fl-us-id' && kept.includes('🇺🇸') && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
+            `Flags baked into pages are pictures in the theme's two colours, every theme, with no script; the lightest flag drawings under 1 MB gzipped all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, themes, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
     }
 
-    // Drawn as a page draws a baked flag (<use> of its file), every flag a page can point at is the theme's two colours
-    // and nothing else: no black from a pattern the page can't find (Wendy: Slovakia's hatched shield came out black).
+    // Drawn by <use> of its file, every flag drawing is the theme's two colours and nothing else: no black from a
+    // pattern the page can't find (Wendy: Slovakia's hatched shield came out black).
     {
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
         const p = await c.newPage(); await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
@@ -2461,9 +2491,10 @@ try {
             `Daylight leaders never touch the earth or cross, all year; ⌂← is one size everywhere (${JSON.stringify({ problems: problems.slice(0, 6), sizes })})`);
     }
 
-    // Flags in the theme's two colours (build/flags.mjs, scripts/flags.js): the emoji viewer draws every
-    // flag that way, a flag emoji anywhere becomes one, and --flag-dark is whichever of the theme's text
-    // and background is darker (the text in a light theme, the background in a dark one).
+    // Flags in the theme's two colours (build/flags.mjs, build/flag-images.mjs): a flag emoji anywhere becomes a
+    // picture in them (scripts/emoji.js), and --flag-dark is whichever of the theme's text and background is darker
+    // (the text in a light theme, the background in a dark one). The emoji viewer types every flag in the flag
+    // font, Standard, as it is before anything the build does.
     {
         const res = {};
         for (const theme of ['light', 'dark']) {
@@ -2471,20 +2502,24 @@ try {
             await c.addInitScript((t) => { localStorage.setItem('pelmeniboiler-theme', t); localStorage.setItem('pelmeniboiler-mode', 'lcd'); }, theme);
             const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
             await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
-            await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.emoji-flag'), null, { timeout: 20000 });
-            // Flags come as they near the screen: scroll past them all.
-            await p.evaluate(async () => { const gs = [...document.querySelectorAll('.glyph[data-flag]')]; for (let i = 0; i < gs.length; i += 12) { gs[i].scrollIntoView(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); } });
-            await p.waitForFunction(() => document.querySelectorAll('.glyph[data-flag]').length === document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length, null, { timeout: 30000 }).catch(() => {});
-            const viewer = await p.evaluate(() => ({ flags: document.querySelectorAll('.glyph[data-flag]').length, drawn: document.querySelectorAll('.glyph[data-flag] .emoji-flag > svg > svg').length }));
+            await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.glyph[data-flag]'), null, { timeout: 20000 });
+            const viewer = await p.evaluate(() => {
+                const gs = [...document.querySelectorAll('.glyph[data-flag]')];
+                return { flags: gs.length, drawn: gs.filter((g) => /^'?Standard'?$/.test(getComputedStyle(g).fontFamily) && g.textContent.length >= 4).length,
+                    font: document.fonts.check('40px Standard', '\u{1F1EB}\u{1F1F7}'), pictures: document.querySelectorAll('#symbol-container .emoji-flag, #symbol-container .fl').length, pbFlags: !!window.pbFlags };
+            });
             await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
             // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
             await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱, Japan 🇯🇵, Scotland \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F} California \u{1F3F4}\u{E0075}\u{E0073}\u{E0063}\u{E0061}\u{E007F} and the Gadsden flag \u{1F3F4}\u{E0075}\u{E0073}\u{E0067}\u{E0061}\u{E0064}\u{E007F}'; document.querySelector('.window .content').append(q); });
-            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > svg > svg').length === 5, null, { timeout: 15000 }).catch(() => {});
+            await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > .fl').length === 5, null, { timeout: 15000 }).catch(() => {});
+            await p.waitForTimeout(300);
             const page = await p.evaluate(() => {
                 const cs = getComputedStyle(document.documentElement), q = document.getElementById('flag-test');
                 const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
-                const ratio = [...q.querySelectorAll('.emoji-flag > svg')].map((s) => +(s.getBoundingClientRect().width / s.getBoundingClientRect().height).toFixed(2));
-                return { inText: q.querySelectorAll('.emoji-flag > svg > svg').length, ratio, copy: q.textContent.includes('🇮🇱') && q.textContent.includes('\u{E0063}\u{E0061}'), dark: rgb('var(--flag-dark)'), text: rgb('var(--text-color)'), bg: rgb('var(--win-bg-color)') };
+                const ratio = [...q.querySelectorAll('.emoji-flag > .fl')].map((s) => +(s.getBoundingClientRect().width / s.getBoundingClientRect().height).toFixed(2));
+                // Each with its pictures named (a rule added for a flag that turned up later), its picture this theme's.
+                const pic = [...q.querySelectorAll('.emoji-flag > .fl')].every((s) => { const b = getComputedStyle(s).backgroundImage; return /\/img-flags\/(light|dark)\//.test(b) && b.includes(document.documentElement.classList.contains('dark-mode') ? '/dark/' : '/light/'); });
+                return { inText: q.querySelectorAll('.emoji-flag > .fl').length, ratio, pic, noScript: !window.pbFlags, copy: q.textContent.includes('🇮🇱') && q.textContent.includes('\u{E0063}\u{E0061}'), dark: rgb('var(--flag-dark)'), text: rgb('var(--text-color)'), bg: rgb('var(--win-bg-color)') };
             });
             res[theme] = { ...viewer, ...page, errs }; await c.close();
         }
@@ -2506,8 +2541,8 @@ try {
             gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-tx.svg'), 'utf8')).match(/<svg x=/g) || []).length };
         res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape, badKeys };
         const L = res.light, D = res.dark;
-        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
-            `Flags in the theme's two colours: every flag in the viewer, flag emoji anywhere, dark and light swapped by theme, hatching only where it reads (${JSON.stringify(res)})`);
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.font && !L.pictures && !L.pbFlags && L.pic && D.pic && L.noScript && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
+            `Flags in the theme's two colours: flag emoji anywhere as pictures, dark and light swapped by theme, hatching only where it reads; the viewer's flags in Standard (${JSON.stringify(res)})`);
     }
 
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
