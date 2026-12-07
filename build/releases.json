@@ -12,7 +12,7 @@
   },
   "standard-flags": {
     "repo": "pelmeniboiler/standard-flags",
-    "tag": "v1.0.0",
+    "tag": "v1.0.1",
     "via": "jsdelivr",
     "take": {
       "dist/flags/": "styles/flags",
@@ -22,6 +22,6 @@
       "dist/Standard-Mini.woff2": "styles/fonts",
       "dist/Standard-LICENSE.txt": "styles/fonts"
     },
-    "digest": "PENDING"
+    "digest": "1ac9dfac725dd3f4013ab86a3c737e40559299be8f72c20d686824ef5b35a5bd"
   }
 }
