@@ -20,6 +20,7 @@ import { splitThemeCss } from './css-split.mjs';
 import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
+import { fetchReleases } from './releases.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -304,6 +305,8 @@ async function main() {
     console.log('Staging sources into /_site...');
     await stageSources();
     await vendorPdfJs();
+    // Her other projects' releases (build/releases.json): CLAUDE's font into /styles/fonts/.
+    await fetchReleases(OUT_DIR);
 
     console.log('Splitting the stylesheet per theme...');
     THEME_CSS = await splitThemeCss(ROOT_DIR);
