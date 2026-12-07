@@ -48,9 +48,10 @@
         wrap.append(svg, t);
         return wrap;
     }
-    // Flags (two Regional Indicator letters) are drawn in the theme's two colours by scripts/flags.js,
-    // fetched only by a page that has one. Until it's in, a flag waits as a placeholder (its emoji
-    // kept for copying); a country it has no flag for gets our font's glyph, as before.
+    // Flags are pictures in the theme's colours, made at build (build/flag-images.mjs; map.flags: each flag's
+    // version, width and the themes): a flag is a <span class="fl fl-KEY">, and a rule naming its pictures. Baked pages
+    // carry the rules for their own flags (<style data-flags>); a flag that turns up later gets its rule here.
+    // A flag this site has no picture for gets our font's glyph, as before.
     // A country: two Regional Indicator letters (🇫🇷 → fr). A subdivision: the black flag, its code in tag
     // letters, and a cancel tag (🏴 g b e n g → gb-eng, 🏴 u s c a → us-ca).
     const RI = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
@@ -59,39 +60,28 @@
         if (cps[0] === 0x1F3F4) { const t = cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''); return `${t.slice(0, 2)}-${t.slice(2)}`; }
         return cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
     };
-    // flags.js once; then, every time flags wait, the files their keys need (the states' only for a state).
-    let script = null, queued = false;
-    function needFlags() {
-        script = script || (window.pbFlags ? Promise.resolve() : new Promise((done) => {
-            const sc = document.createElement('script'); sc.src = '/scripts/flags.js'; sc.onload = done; sc.onerror = done; document.head.append(sc);
-        }));
-        if (queued) return; queued = true;
-        script.then(() => new Promise((r) => setTimeout(r))).then(() => {
-            queued = false;
-            const waiting = [...document.querySelectorAll('.emoji-flag[data-flag]')];
-            if (!window.pbFlags) return [waiting, null];
-            // Each the copy its size on the screen wants (the largest any of a flag's placeholders is drawn).
-            const size = {}; for (const ph of waiting) { const k = ccOf(ph.dataset.flag); size[k] = Math.max(size[k] || 0, window.pbFlags.px(ph)); }
-            return Promise.all(Object.keys(size).map((k) => window.pbFlags.load(k, size[k]))).then(() => [waiting, window.pbFlags]);
-        }).then(([waiting, F]) => waiting.forEach((ph) => {
-            if (!ph.isConnected) return;
-            const seq = ph.dataset.flag, cc = ccOf(seq);
-            if (F && F.has(cc)) { ph.replaceWith(F.element(cc, seq, F.px(ph))); return; }
-            const g = glyphsFor(seq);
-            ph.replaceWith(...(g ? g.map((p) => (typeof p === 'string' ? p : element(p.g, p.text))) : [seq]));
-        }));
+    let ruled = null, sheet = null;
+    function rule(key) {
+        if (!ruled) { ruled = new Set(); document.querySelectorAll('style[data-flags]').forEach((st) => { for (const m of st.textContent.matchAll(/\.fl-([a-z0-9-]+)\{/g)) ruled.add(m[1]); }); }
+        const v = map.flags && map.flags.v[key];
+        if (!v || ruled.has(key)) return; ruled.add(key);
+        if (!sheet) { sheet = document.createElement('style'); sheet.dataset.flags = ''; document.head.append(sheet); }
+        const url = (dir) => `url(/img-flags/${dir}/${key}.webp?v=${v})`;
+        sheet.append(`.fl-${key}{${map.flags.themes.map((t) => `--fl-${t}:${url(t)}`).join(';')};--fl-st:${url('stencil')}}\n`);
     }
+    // A baked flag in content that arrived without its page's rule (a fragment, a JSON file's HTML).
+    const ruleBaked = (root) => { if (root.querySelectorAll) root.querySelectorAll('.emoji-flag[data-baked]').forEach((e) => rule(e.dataset.baked)); };
     function flagOf(seq) {
         const cc = ccOf(seq);
-        if (window.pbFlags && window.pbFlags.has(cc)) {   // drawn from the copy already here, then a fuller one if it's drawn large
-            const el = window.pbFlags.element(cc, seq); setTimeout(() => window.pbFlags.fit(el)); return el;
-        }
-        const ph = document.createElement('span');
-        ph.className = 'emoji emoji-flag'; ph.dataset.flag = seq;
-        ph.style.cssText = 'display:inline-block;width:1.333em;height:1em;vertical-align:-0.125em';
-        const t = document.createElement('span'); t.className = 'emoji-t'; t.textContent = seq; ph.append(t);
-        needFlags();
-        return ph;
+        if (!map.flags || !map.flags.v[cc]) return null;
+        rule(cc);
+        const wrap = document.createElement('span');
+        wrap.className = 'emoji emoji-flag'; wrap.dataset.baked = cc;
+        const pic = document.createElement('span');
+        pic.className = `fl fl-${cc}`; pic.setAttribute('aria-hidden', 'true'); pic.style.width = `${map.flags.w[cc]}em`;
+        const t = document.createElement('span'); t.className = 'emoji-t'; t.textContent = seq;
+        wrap.append(pic, t);
+        return wrap;
     }
     function skipped(node) {
         for (let el = node.parentElement; el; el = el.parentElement) {
@@ -106,9 +96,10 @@
         const frag = document.createDocumentFragment();
         let last = 0;
         for (const m of text.matchAll(RE)) {
-            if (RI.test(m[0])) {
+            const flag = RI.test(m[0]) && flagOf(m[0]);
+            if (flag) {
                 if (m.index > last) frag.append(text.slice(last, m.index));
-                frag.append(flagOf(m[0])); last = m.index + m[0].length; continue;
+                frag.append(flag); last = m.index + m[0].length; continue;
             }
             const parts = glyphsFor(m[0]);
             if (!parts) continue;
@@ -124,6 +115,7 @@
         if (!root) return;
         if (root.nodeType === Node.TEXT_NODE) { convertText(root); return; }
         if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+        ruleBaked(root);
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         const nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -156,8 +148,6 @@
         // Synchronous entry point for scripts that insert text and want it
         // drawn before the next layout (the observer above runs a tick later).
         window.pbEmoji = { convert };
-        // Flags baked into the page at build: flags.js sets their two colours to the theme's.
-        if (document.querySelector('.emoji-flag[data-baked]')) needFlags();
         document.documentElement.classList.add('emoji-svg');
         document.documentElement.classList.remove('emoji-pending');
     }

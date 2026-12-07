@@ -6,7 +6,9 @@
 // The thread is any short name of lowercase letters, digits and dashes (a post's slug). The server is
 // comments-worker/worker.mjs; data-endpoint on the section (or the script) points at it, else ENDPOINT below.
 // A commenter's name is their IP address and their flag is where that is, both decided by the server. On this site
-// the strings follow the page's language, dates the site's calendar, and flags are drawn by scripts/emoji.js.
+// the strings follow the page's language, dates the site's calendar, and flags are drawn by scripts/emoji.js (the
+// theme's picture). On any other site a flag is the site's picture of it too (/img-flags/, made at build from
+// Standard), its stencil painted in the text colour.
 (function () {
     const ENDPOINT = '';   // the worker's address once it's deployed, e.g. https://comments.<account>.workers.dev
     const me = document.currentScript;
@@ -37,6 +39,22 @@
         return '\u{1F3F4}' + [...key.replace('-', '')].map((c) => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join('') + '\u{E007F}';
     };
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    // Off this site: each flag's picture from the site (styles/emoji/map.json: its version and width), the emoji kept
+    // under it for copying. On it, scripts/emoji.js draws the flag emoji as it draws every one.
+    const home = me && me.src ? new URL('..', new URL('.', me.src)).href : '';
+    const offSite = !!home && new URL(home).origin !== location.origin;
+    let flagMap = null;
+    const flags = () => flagMap || (flagMap = fetch(new URL('styles/emoji/map.json', home)).then((r) => (r.ok ? r.json() : {})).then((m) => m.flags || null).catch(() => null));
+    const flagOf = (key) => {
+        const s = el('span', 'cm-flag'); s.append(el('span', 'cm-emoji', flagEmoji(key)));
+        if (offSite) flags().then((f) => {
+            if (!f || !f.v[key]) return;
+            const pic = el('span', 'cm-fl'); pic.setAttribute('aria-hidden', 'true'); pic.style.width = `${f.w[key]}em`;
+            pic.style.setProperty('--cm-fl', `url(${new URL(`img-flags/stencil/${key}.webp?v=${f.v[key]}`, home).href})`);
+            s.classList.add('cm-pic'); s.prepend(pic);
+        });
+        return s;
+    };
 
     // Its stylesheet, from wherever this script came from.
     if (me && me.src && !document.querySelector('link[data-comments-css]')) {
@@ -63,7 +81,7 @@
         let comments = [], said = '', mine = null, replyTo = null;
 
         // An address and its flag, as the note and every comment show them: "203.0.113.7 🇺🇸".
-        const who = (ip, flag) => { const s = el('span', 'cm-who-is'); s.append(el('span', 'cm-ip', ip)); if (flag) s.append(' ', el('span', 'cm-flag', flagEmoji(flag))); return s; };
+        const who = (ip, flag) => { const s = el('span', 'cm-who-is'); s.append(el('span', 'cm-ip', ip)); if (flag) s.append(' ', flagOf(flag)); return s; };
         const fill = (tpl, node) => { const [a, b = ''] = tpl.split('{who}'); return [a, node, b].filter((x) => x !== ''); };
 
         const draw = () => {

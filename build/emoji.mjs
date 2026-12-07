@@ -30,35 +30,23 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as fontkit from 'fontkit';
 import { JSDOM } from 'jsdom';
-import { readFileSync } from 'node:fs';
+import { FLAG_THEMES, flagRule } from './flag-images.mjs';
 
-// Flags, baked too: each points at its own file (styles/flags/<key>.svg, by build/flags.mjs), kept once and
-// cached, in the theme's two colours (--flag-dark and --flag-light: the stylesheet's defaults, then
-// scripts/flags.js's, which follow the theme). The emoji stays beside it, for copying.
+// Flags, baked too: each a picture in the theme's colours (build/flag-images.mjs, from Standard's drawings: one per
+// fixed theme, coloured at build, and a stencil Funky and Zikit paint), named by a rule in the page's head (flagStyles below). The emoji
+// stays beside it, for copying.
 const FLAG_RE = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
-let FLAGS = null, TIERS = {};
+// { v: { key: version }, w: { key: width in em }, themes }, from flagImages(); until it is set, flags are left as text.
+let FLAG_IMAGES = { v: {}, w: {}, themes: FLAG_THEMES };
+export const setFlagImages = (info) => { FLAG_IMAGES = info; };
 function flagOf(seq) {
-    if (!FLAGS) {
-        FLAGS = new Map();
-        const dir = new URL('../styles/flags/', import.meta.url);
-        try { TIERS = JSON.parse(readFileSync(new URL('tiers.json', dir), 'utf8')); } catch { /* no lighter copies */ }
-        try {
-            for (const k of JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))) {
-                const head = readFileSync(new URL(`${k}.svg`, dir), 'utf8').slice(0, 300);
-                const vb = (head.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) || [0, 640, 480]).slice(1).map(Number);
-                FLAGS.set(k, vb);
-            }
-        } catch { /* no flags built */ }
-    }
     const cps = [...seq].map((c) => c.codePointAt(0));
     const key = cps[0] === 0x1F3F4
         ? ((t) => `${t.slice(0, 2)}-${t.slice(2)}`)(cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''))
         : cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
-    const vb = FLAGS.get(key);
-    return vb ? { key, w: vb[0], h: vb[1], tier: (TIERS[key] || [])[0] } : null;
+    return FLAG_IMAGES.v[key] ? { key, ratio: FLAG_IMAGES.w[key] } : null;
 }
-// The lightest copy, as a flag in text is drawn small; scripts/flags.js swaps in a fuller one where it's drawn larger.
-const flagSvg = ({ key, w, h, tier }) => `<svg aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${h}" style="width:${(w / h).toFixed(3)}em;height:1em;vertical-align:-0.125em"><use href="/styles/flags/${tier ? `${tier}/` : ''}${key}.svg#f-${key}" width="${w}" height="${h}"></use></svg>`;
+const flagPic = ({ key, ratio }) => `<span class="fl fl-${key}" aria-hidden="true" style="width:${ratio}em"></span>`;
 
 // CSS family name of each STACK entry (styles/pelmeni2025.css, --font-emoji).
 export const FAMILIES = [
@@ -164,7 +152,7 @@ function simplifyHeavy(d, upm) {
 export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDir } = {}) {
     const fonts = STACK.map((f) => fontkit.openSync(path.join(rootDir, 'styles/fonts', f)));
     // The Claude sun wearing a face (🌞 or ✻, ZWJ, a face): CLAUDE draws it, before the stack. It's built in its own
-    // repo (pelmeniboiler/claude-emoji); build.mjs puts its pinned release here (build/releases.mjs).
+    // repo (pelmeniboiler/claude-emoji); build.mjs puts its latest release here (build/releases.mjs).
     const claude = fontkit.openSync(path.join(rootDir, 'styles/fonts', 'CLAUDE.otf'));
 
     // 1. Collect sequences used anywhere in the site's sources.
@@ -277,7 +265,7 @@ export function emojifyDocument(doc, map) {
                 const f = flagOf(m[0]); if (!f) continue;
                 if (m.index > last) frag.append(text.slice(last, m.index));
                 const wrap = doc.createElement('span'); wrap.className = 'emoji emoji-flag'; wrap.dataset.baked = f.key;
-                wrap.innerHTML = flagSvg(f); const t = doc.createElement('span'); t.className = 'emoji-t'; t.textContent = m[0]; wrap.append(t);
+                wrap.innerHTML = flagPic(f); const t = doc.createElement('span'); t.className = 'emoji-t'; t.textContent = m[0]; wrap.append(t);
                 frag.append(wrap); n++; last = m.index + m[0].length; continue;
             }
             const parts = glyphsFor(m[0], map.glyphs);
@@ -366,7 +354,7 @@ export function emojifySource(html, map) {
         for (const m of text.matchAll(EMOJI_RE)) {
             if (FLAG_RE.test(m[0])) {   // a flag: its own file, baked
                 const f = flagOf(m[0]); if (!f) continue;
-                out += text.slice(last, m.index) + `<span class="emoji emoji-flag" data-baked="${f.key}">${flagSvg(f)}<span class="emoji-t">${escText(m[0])}</span></span>`;
+                out += text.slice(last, m.index) + `<span class="emoji emoji-flag" data-baked="${f.key}">${flagPic(f)}<span class="emoji-t">${escText(m[0])}</span></span>`;
                 last = m.index + m[0].length; continue;
             }
             const parts = glyphsFor(m[0], map.glyphs);
@@ -484,4 +472,29 @@ export async function splitSprites(rootDir, { log = console.log } = {}) {
     const avg = (list) => kb(list.reduce((a, [, n]) => a + n, 0) / (list.length || 1));
     log(`  → ${pages.length} pages: core ${core.size} glyphs (${kb(of('core-')[0]?.[1] || 0)} KB), ${of('set-').length} page set(s) ~${avg(of('set-'))} KB, ` +
         `${of('lazy-').length} lazy set(s) ~${avg(of('lazy-'))} KB; full sprite ${kb(full.length)} KB.`);
+}
+
+// --- Flags' rules, per page -----------------------------------------------------------------------------
+//
+// A baked flag (<span class="fl fl-KEY">) finds its pictures through a rule naming them (flagRule in
+// build/flag-images.mjs). Each page gets the rules for the flags it shows, in its head; a flag that turns up
+// later (or in a page without a head) gets its rule from scripts/emoji.js.
+export async function flagStyles(rootDir, { log = console.log } = {}) {
+    const FL = /class=\\?"fl fl-([a-z0-9-]+)\\?"/g;
+    let pages = 0;
+    const walk = async (d) => {
+        for (const ent of await fs.readdir(d, { withFileTypes: true })) {
+            const p = path.join(d, ent.name);
+            if (ent.isDirectory()) { if (!['img', 'img-flags', 'photos', 'styles', 'scripts', 'sounds', 'logo'].includes(ent.name)) await walk(p); continue; }
+            if (!ent.name.endsWith('.html')) continue;
+            const html = await fs.readFile(p, 'utf8');
+            const keys = [...new Set([...html.matchAll(FL)].map((m) => m[1]))].filter((k) => FLAG_IMAGES.v[k]).sort();
+            if (!keys.length || !html.includes('</head>')) continue;
+            const css = keys.map((k) => flagRule(k, FLAG_IMAGES.v[k], FLAG_IMAGES.themes)).join('\n');
+            await fs.writeFile(p, html.replace(/<style data-flags>[\s\S]*?<\/style>/, '').replace('</head>', `<style data-flags>\n${css}\n</style>\n</head>`));
+            pages++;
+        }
+    };
+    await walk(rootDir);
+    log(`  → flags' pictures named in ${pages} page(s).`);
 }

@@ -151,6 +151,12 @@
   font-display: swap;
   unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-165, U+16A-17E, U+192, U+1CD-1CE, U+218-21B, U+237, U+2C7, U+2D8-2D9, U+2DB, U+2DD, U+300-304, U+306-308, U+30A-30C, U+312, U+326-328, U+335, U+338, U+3C0, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2070, U+2074-2079, U+2080-2089, U+20AA, U+20BA, U+20BD, U+2113, U+2126, U+212E, U+2150-215F, U+2189, U+2202, U+2206, U+2211, U+221A, U+222B, U+2260, U+2264-2265, U+25CA, U+3000, U+FB01-FB02;
 }
+@font-face {
+  font-family: 'FrankRuhlTray';
+  src: url('fonts/slices/FrankRuhl-tray.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+5D0-5D9, U+5F3;
+}
 /*FONT-SLICES:END*/
 @font-face {
   font-family: 'Selyodka';
@@ -212,7 +218,8 @@
 }
 /* --- THEME DEFINITIONS --- */
 :root {
-  /* A flag's two colours until scripts/flags.js matches them to the theme (and for readers without it). */
+  /* A flag's two colours: the darker of the theme's text and window colours is its dark. The text is, but in
+     dark mode and where settings.js marks :root.flag-inv (a Funky or Zikit palette with light text). */
   --flag-dark: var(--text-color);
   --flag-light: var(--win-bg-color, var(--bg-color));
   --font-body: 'FrankRuhl', Garamond, serif, FairfaxHD;
@@ -253,6 +260,10 @@
   --inv-bg-color: #ffffff; 
   --inv-text-color: #000000; 
   --win-bg-color: #000000;
+}
+:root.dark-mode, :root.flag-inv {
+  --flag-dark: var(--win-bg-color, var(--bg-color));
+  --flag-light: var(--text-color);
 }
 
 :root.champagne-mode {
@@ -393,6 +404,35 @@ html.emoji-pending .symbol { font-family: sans-serif; }
    .symbol, or the browser downloads megabytes of emoji fonts to draw a
    glyph nobody sees. */
 .emoji-t { font-family: sans-serif; position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Flags in text (build/flag-images.mjs): a picture per theme, coloured at build, named by the page's rule
+   for each flag (--fl-<theme>); Funky and Zikit, whose colours the browser picks, paint a stencil
+   (--fl-st: the shape, then the dark with the edge dark, then with the edge light) in --flag-light and
+   --flag-dark. A theme added here needs its pictures there (FLAG_THEMES). */
+.fl { display: inline-block; position: relative; height: 1em; vertical-align: -0.125em; background: var(--fl-light) 0 0 / 100% 100% no-repeat; }
+:root.dark-mode .fl { background-image: var(--fl-dark); }
+:root.champagne-mode .fl { background-image: var(--fl-champagne); }
+:root.bubblegum-mode .fl { background-image: var(--fl-bubblegum); }
+:root.techelet-mode .fl { background-image: var(--fl-techelet); }
+:root.zelyonny-mode .fl { background-image: var(--fl-zelyonny); }
+:root.akai-mode .fl { background-image: var(--fl-akai); }
+:root.rindswurst-mode .fl { background-image: var(--fl-rindswurst); }
+:root.tapuz-mode .fl { background-image: var(--fl-tapuz); }
+:root.moroz-mode .fl { background-image: var(--fl-moroz); }
+:root.plastilin-mode .fl { background-image: var(--fl-plastilin); }
+:root.win98-mode .fl { background-image: var(--fl-win98); }
+:root.glass-mode .fl { background-image: var(--fl-glass); }
+:root.y2k-mode .fl { background-image: var(--fl-y2k); }
+:root.wordart-mode .fl { background-image: var(--fl-wordart); }
+:root.funky-mode .fl { background: none; }
+:root.funky-mode .fl::before, :root.funky-mode .fl::after { content: ''; position: absolute; inset: 0; -webkit-mask: var(--fl-st) 0 0 / 100% 300% no-repeat; mask: var(--fl-st) 0 0 / 100% 300% no-repeat; }
+:root.funky-mode .fl::before { background: var(--flag-light); }
+:root.funky-mode .fl::after { background: var(--flag-dark); -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+:root.funky-mode.flag-inv .fl::after { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+:root.zikit-mode .fl { background: none; }
+:root.zikit-mode .fl::before, :root.zikit-mode .fl::after { content: ''; position: absolute; inset: 0; -webkit-mask: var(--fl-st) 0 0 / 100% 300% no-repeat; mask: var(--fl-st) 0 0 / 100% 300% no-repeat; }
+:root.zikit-mode .fl::before { background: var(--flag-light); }
+:root.zikit-mode .fl::after { background: var(--flag-dark); -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+:root.zikit-mode.flag-inv .fl::after { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 .logo-image-container svg, .start-button svg {
     object-fit: contain;
 }
@@ -463,8 +503,11 @@ h1.title { font-size: inherit; line-height: inherit; margin: 0; cursor: inherit;
 #tray-clock {
     font-size: 13px; white-space: nowrap; color: var(--text-color);
     background: none; border: 1px solid transparent; cursor: var(--cur-pointer);
-    font-family: inherit; padding: 2px 6px;
+    font-family: 'FrankRuhlTray', var(--font-body); padding: 2px 6px;
 }
+/* FrankRuhlTray is the few Hebrew letters the clock writes on a page in another language (see
+   build/font-slices.py). A Hebrew page has all of FrankRuhl already, and Win98 and WordArt draw their own. */
+:root[lang="he"] #tray-clock, :root.win98-mode #tray-clock, :root.wordart-mode #tray-clock { font-family: inherit; }
 #tray-clock:hover, #tray-clock:focus-visible {
     background-color: var(--inv-bg-color); color: var(--inv-text-color);
     border-color: var(--border-color);

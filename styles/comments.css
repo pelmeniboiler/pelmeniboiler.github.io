@@ -1,6 +1,5 @@
 /* styles/comments.css — the comment list (scripts/comments.js loads it). On this site, the theme's two colours,
    cursors and fonts; on any other, the colours and fonts of the page around it. No motion. */
-@font-face { font-family: 'Standard'; src: url('fonts/Standard.woff2') format('woff2'); unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0020-E007F; }
 @font-face { font-family: 'CLAUDE'; src: url('fonts/CLAUDE.woff2') format('woff2');
     unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F600-1F644, U+1F910-1F927; }
 
@@ -8,7 +7,11 @@
 .comments .cm-list { margin: 0 0 1.2em; padding: 0; }
 .comments .cm-item { border-top: 2px dashed var(--border-color, currentColor); padding: 0.6em 0; }
 .comments .cm-who { font-family: monospace; font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; }
-.comments .cm-flag { font-family: 'Standard', sans-serif; }
+.comments .cm-flag { position: relative; white-space: nowrap; }
+/* Off this site, a flag is its stencil (scripts/comments.js): its dark in the text colour, its light the page. */
+.comments .cm-fl { display: inline-block; height: 1em; vertical-align: -0.125em; background: currentColor;
+    -webkit-mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; }
+.comments .cm-pic .cm-emoji { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .comments .cm-ip { font-family: monospace; }
 .comments .cm-text { margin: 0.3em 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comments .cm-form { display: flex; flex-direction: column; gap: 0.5em; }

@@ -472,8 +472,8 @@ function setupSettings() {
         }
         const [, , avgL] = rgbToHsl(sr / cnt, sg / cnt, sb / cnt);
         const dh = dom[0], sat = Math.min(0.6, Math.max(0.16, dom[1]));
-        if (avgL < 0.5) {
-            return { bg: hsl(dh, sat * 0.55, 0.14), text: hsl(dh, 0.22, 0.9),
+        if (avgL < 0.5) {   // light text on a dark ground: the flags' dark is the ground (inv)
+            return { inv: true, bg: hsl(dh, sat * 0.55, 0.14), text: hsl(dh, 0.22, 0.9),
                 border: hsl(dh, Math.max(0.4, sat), 0.62), accent: hsl((dh + 32) % 360, Math.max(0.5, sat), 0.6) };
         }
         return { bg: hsl(dh, sat * 0.5, 0.92), text: hsl(dh, 0.35, 0.16),
@@ -501,6 +501,7 @@ function setupSettings() {
             docEl.style.setProperty('--theme-text-color', pal.text);
             docEl.style.setProperty('--theme-border-color', pal.border);
             docEl.style.setProperty('--theme-accent-color', pal.accent);
+            docEl.classList.toggle('flag-inv', !!pal.inv && docEl.classList.contains('zikit-mode'));
             applyDynamicCursors(pal.text, pal.bg);
             updateFavicon();
             if (docEl.classList.contains('eink-mode') && body.classList.contains('gallery-mode')) galleryRender();
@@ -540,6 +541,9 @@ function setupSettings() {
         // **FIX:** Add the new theme class to both <html> and <body>.
         docEl.classList.add(`${theme}-mode`);
         body.classList.add(`${theme}-mode`);
+        // Flags in text take their dark from the darker of text and ground (styles/pelmeni2025.css, .fl): the text,
+        // unless a palette picked below has light text.
+        docEl.classList.remove('flag-inv');
         
         // Special handling for the 'funky' theme to generate random colors.
         if (theme === 'funky') {
@@ -571,6 +575,7 @@ function setupSettings() {
             docEl.style.setProperty('--theme-text-color', `hsl(${baseHue}, 15%, ${textLightness}%)`);
             docEl.style.setProperty('--theme-border-color', `hsl(${accentHue}, 80%, ${barLightness}%)`);
             docEl.style.setProperty('--theme-accent-color', `hsl(${accentHue}, 70%, ${accentLightness}%)`);
+            docEl.classList.toggle('flag-inv', !light);
             applyDynamicCursors(`hsl(${baseHue}, 15%, ${textLightness}%)`, `hsl(${baseHue}, 50%, ${bgLightness}%)`);
             localStorage.setItem(LAST_COLOR_THEME_KEY, theme);
         } else if (theme === 'zikit') {

@@ -3,7 +3,7 @@
 // solid), and the fonts under that one, which have it too, are covered (their glyph in outline). The last row is the
 // page itself: plain characters, which the build draws as it draws every emoji on the site.
 //
-//   node build/font-sandwich.mjs     (prints the figure; it goes in blog/the-glyphs-no-monochrome-emoji-font-dare-touch.html)
+//   node build/font-sandwich.mjs     (after a build, which fetches Standard into _site; prints the figure; it goes in blog/the-glyphs-no-monochrome-emoji-font-dare-touch.html)
 import * as fontkit from 'fontkit';
 import path from 'node:path';
 
@@ -22,7 +22,9 @@ const SLICES = [
 ];
 const CHARS = ['🇯🇵', '⛄', '♇', '🥺', '🝿', '⯾', '🄯'];
 
-const fonts = SLICES.map(([name, files]) => [name, files.map((f) => fontkit.openSync(path.join(ROOT, 'styles/fonts', f)))]);
+// Standard comes from its release (pelmeniboiler/standard-flags), which the build puts in _site/styles/fonts.
+const fontFile = (f) => path.join(ROOT, /^Standard/.test(f) ? '_site' : '', 'styles/fonts', f);
+const fonts = SLICES.map(([name, files]) => [name, files.map((f) => fontkit.openSync(fontFile(f)))]);
 const glyphOf = (list, ch) => {
     for (const f of list) {
         let run; try { run = f.layout(ch); } catch { continue; }

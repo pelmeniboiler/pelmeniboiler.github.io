@@ -5,7 +5,6 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="preload" href="/styles/fonts/slices/FrankRuhl-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="/scripts/theme-loader.js"></script>
-    <script src="/scripts/flags.js"></script>
     <link rel="stylesheet" href="/styles/pelmeni2025.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -106,10 +105,12 @@
         #copy-notification:not(.show) { display: none; }
         /* CLAUDE (pelmeniboiler/claude-emoji, copied in by the build): the Claude sun wearing a face, 🌞 ZWJ the face. */
         @font-face { font-family: 'CLAUDE'; src: url('/styles/fonts/CLAUDE.woff2') format('woff2'); }
+        /* Standard (build/flagfont.mjs): the flags as a font; the viewer shows each flag emoji typed in it. */
+        @font-face { font-family: 'Standard'; src: url('/styles/fonts/Standard.woff2') format('woff2'); }
     </style>
 </head>
 <!-- no-emoji: this page shows how this machine draws each character, so the build bakes nothing here and
-     scripts/emoji.js converts nothing (its flags alone are drawn by scripts/flags.js, as the site's). -->
+     scripts/emoji.js converts nothing. Flags too: each is its emoji typed in the flag font, Standard. -->
 <body class="no-emoji">
 
     <div class="container">
@@ -247,14 +248,14 @@
                             createSymbolItem(gridDiv, `\u{1F31E}\u200D${String.fromCodePoint(cp)}`, `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`, [{ family: 'CLAUDE', name: 'CLAUDE' }]);
                         }
                     } else if (block.type === 'flags') {
-                        // A flag is a sequence a font joins into one glyph; which fonts do that isn't in the per-codepoint
-                        // data, so flags show no layers.
+                        // A flag is a sequence a font joins into one glyph: typed in the flag font, Standard, as anyone who
+                        // installs it sees it.
                         block.codes.forEach(([code, name]) => {
                             const text = /^[a-z]{2}$/.test(code) ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1F1E6 + c.charCodeAt(0) - 65))
                                 : '\u{1F3F4}' + [...code.replace('-', '')].map((c) => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join('') + '\u{E007F}';
-                            createSymbolItem(gridDiv, text, code.toUpperCase(), null);
+                            createSymbolItem(gridDiv, text, code.toUpperCase(), [{ family: 'Standard', name: 'Standard' }]);
                             const item = gridDiv.lastElementChild; if (name) item.title = name;
-                            item.querySelector('.glyph').dataset.flag = code;   // drawn in the theme's colours below
+                            item.querySelector('.glyph').dataset.flag = code;
                         });
                     } else {
                         for (let i = block.start; i <= block.end; i++) {
@@ -285,19 +286,7 @@
                     claudeFaces = (claude && claude.faces) || [];
                     render(stack);
                     void mainContainer.offsetHeight;   // lay it out, so the browser asks for the fonts it needs
-                    // Flags in the theme's two colours (scripts/flags.js), in place of the fonts' flags.
-                    // Each flag is fetched as it comes near the screen; the page shows when the ones in view are in.
-                    const glyphs = [...mainContainer.querySelectorAll('.glyph[data-flag]')];
-                    const flagsIn = !window.pbFlags || !glyphs.length ? Promise.resolve() : new Promise((first) => {
-                        const io = new IntersectionObserver((es) => {
-                            Promise.all(es.filter((e) => e.isIntersecting).map(({ target: g }) => {
-                                io.unobserve(g);
-                                const size = pbFlags.px(g); return pbFlags.load(g.dataset.flag, size).then(() => { if (pbFlags.has(g.dataset.flag)) g.replaceChildren(pbFlags.element(g.dataset.flag, g.textContent, size)); });
-                            })).then(first);
-                        }, { rootMargin: '100% 0px' });
-                        glyphs.forEach((g) => io.observe(g));
-                    });
-                    return Promise.race([Promise.all([document.fonts.ready, flagsIn]), new Promise((r) => setTimeout(r, 8000))]);
+                    return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]);
                 })
                 .then(() => {
                     mainContainer.style.visibility = ''; mainContainer.removeAttribute('aria-busy');
