@@ -27,6 +27,7 @@ what gets deployed. A push to `main` builds, checks links and deploys.
 ## Written by scripts, not by hand
 
 - The `CURSORS` block in the stylesheet: `npm run cursors`
+- CLAUDE (`/styles/fonts/CLAUDE.*`): not here at all; built in pelmeniboiler/claude-emoji and copied in by the build from `node_modules/claude-emoji/dist/` (see CLAUDE.md)
 - The `FONT-SLICES` block and `styles/fonts/slices/`: `npm run fonts` (needs Python `fonttools`, `brotli`)
 - Anything under `_site/`
 

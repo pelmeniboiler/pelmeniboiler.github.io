@@ -1,0 +1,74 @@
+name: Bump CLAUDE
+
+# CLAUDE (the Claude sun wearing any face) is built in its own repo, pelmeniboiler/claude-emoji, and pinned here in
+# package.json. When it releases a new version (it sends a repository_dispatch; a daily check catches it if not),
+# this builds and tests the site with it and opens a pull request bumping the pin. Nothing reaches the live site
+# until that pull request is merged.
+#
+# A pull request opened with this workflow's token doesn't start other workflows, so the tests are run here, before
+# the PR is opened, and their result is in its description. Needs Settings → Actions → General → "Allow GitHub
+# Actions to create and approve pull requests".
+
+on:
+  repository_dispatch:
+    types: [claude-emoji-release]
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-claude-emoji
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Is there a newer release?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api repos/pelmeniboiler/claude-emoji/releases/latest --jq .tag_name)
+          current=$(node -p "(require('./package.json').dependencies['claude-emoji'] || '').split('#')[1] || ''")
+          echo "latest=$latest current=$current"
+          if [ "$latest" = "$current" ]; then echo "Up to date."; exit 0; fi
+          if gh api "repos/$GITHUB_REPOSITORY/branches/bump/claude-emoji-$latest" >/dev/null 2>&1; then
+            echo "A bump to $latest is already open."; exit 0
+          fi
+          echo "TAG=$latest" >> "$GITHUB_ENV"
+      - if: env.TAG != ''
+        run: npm install --save "claude-emoji@github:pelmeniboiler/claude-emoji#$TAG"
+      - if: env.TAG != ''
+        run: npx playwright install --with-deps chromium
+      - name: Build and test with it
+        id: test
+        if: env.TAG != ''
+        continue-on-error: true
+        run: npm run -s build && npm run -s check:links && npm test
+      - name: Open the pull request
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          branch="bump/claude-emoji-$TAG"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add package.json package-lock.json
+          git commit -m "CLAUDE: $TAG from pelmeniboiler/claude-emoji"
+          git push origin "$branch"
+          if [ "$OUTCOME" = success ]; then result="Build, link check and tests passed with it."; else result="**The build, link check or tests failed with it**: see ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."; fi
+          body="Bumps CLAUDE to [$TAG](https://github.com/pelmeniboiler/claude-emoji/releases/tag/$TAG).
+
+          $result"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="CLAUDE: $TAG" -f head="$branch" -f base=main -f body="$body" --jq .html_url
