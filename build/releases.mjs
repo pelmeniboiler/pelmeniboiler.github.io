@@ -11,7 +11,8 @@
 //
 // Files are kept in .cache/releases/<repo>/<tag>/ (gitignored), so they're downloaded once. A file whose hash isn't
 // the pinned one fails the build. With GH_TOKEN or GITHUB_TOKEN set, GitHub's API is used (a private repo works, and
-// the rate limit is higher); without, the public download links.
+// the rate limit is higher), falling back to the public download links if GitHub refuses the token; without one,
+// the public links.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -30,10 +31,15 @@ async function api(p, accept = 'application/vnd.github+json') {
 
 async function download(repo, tag, name) {
     if (TOKEN) {
-        const rel = await api(`/repos/${repo}/releases/tags/${tag}`);
-        const asset = rel.assets.find((a) => a.name === name);
-        if (!asset) throw new Error(`${repo} ${tag} has no ${name}`);
-        return api(`/repos/${repo}/releases/assets/${asset.id}`, 'application/octet-stream');
+        try {
+            const rel = await api(`/repos/${repo}/releases/tags/${tag}`);
+            const asset = rel.assets.find((a) => a.name === name);
+            if (!asset) throw new Error(`${repo} ${tag} has no ${name}`);
+            return await api(`/repos/${repo}/releases/assets/${asset.id}`, 'application/octet-stream');
+        } catch (e) {
+            // A token GitHub won't take (stale, or a placeholder) mustn't stop a public download.
+            if (!/: (401|403|404) /.test(e.message)) throw e;
+        }
     }
     const url = `https://github.com/${repo}/releases/download/${tag}/${name}`;
     const r = await fetch(url);
