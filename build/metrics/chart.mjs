@@ -70,16 +70,19 @@ const SPEC = {
     server: ['sends as GitHub Pages does:', 'text and TTF gzipped'],
     timed: 'timed to the load event · median of 3',
 };
-const phoneIcon = (x, y) => `<rect class="tl-rim" x="${x}" y="${y}" width="56" height="96" rx="9"/><rect class="tl-rim" x="${x + 6}" y="${y + 10}" width="44" height="70"/><circle class="tl-ink" cx="${x + 28}" cy="${y + 88}" r="3"/>`;
+// The toaster itself: Toasterbench's logo, Symbola's 🍞 with 📱's face and antenna (build/metrics/logo.py).
+const LOGO = fs.readFileSync(path.join(ROOT, 'build', 'metrics', 'logo.svg'), 'utf8').trim();
+const [, LW, LH] = LOGO.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+const logoAt = (x, y, h, id) => LOGO.replace(/^<svg [^>]*>/, `<svg x="${x}" y="${y}" width="${Math.round(h * LW / LH)}" height="${h}" viewBox="0 0 ${LW} ${LH}" aria-hidden="true">`).replace(/ID-/g, `${id}-`);
 const serverIcon = (x, y) => `<rect class="tl-rim" x="${x}" y="${y}" width="60" height="60"/>${[0, 1, 2].map((i) => `<line class="tl-st" x1="${x}" y1="${y + 20 * i + 20}" x2="${x + 60}" y2="${y + 20 * i + 20}"/><circle class="tl-ink" cx="${x + 10}" cy="${y + 20 * i + 10}" r="2.5"/>`).join('')}`;
 const lines = (x, y, list, anchor = 'start') => list.map((t, i) => `<text class="tl-t" x="${x}" y="${y + i * 18}" text-anchor="${anchor}">${t}</text>`).join('');
 const toasterDesc = `A pretend phone: ${SPEC.phone.join('; ')}. Its connection: ${SPEC.trip}, ${SPEC.pipe.replace(/\s+/g, ' ')}. The server ${SPEC.server.join(' ')}. Each page ${SPEC.timed}.`;
 const toaster = (wide) => wide
     ? `<svg class="tl-fig mx-toaster mx-wide" viewBox="0 0 640 196" role="img" aria-labelledby="mx-toaster-t mx-toaster-d"><title id="mx-toaster-t">Toasterbench</title><desc id="mx-toaster-d">${toasterDesc}</desc>
-${phoneIcon(24, 10)}<line class="tl-line" x1="80" y1="58" x2="548" y2="58"/><text class="tl-t" x="314" y="50" text-anchor="middle">${SPEC.trip}</text><text class="tl-t" x="314" y="76" text-anchor="middle" xml:space="preserve">${SPEC.pipe}</text>
+${logoAt(16, 6, 100, 'mx-tb-w')}<line class="tl-line" x1="108" y1="58" x2="548" y2="58"/><text class="tl-t" x="314" y="50" text-anchor="middle">${SPEC.trip}</text><text class="tl-t" x="314" y="76" text-anchor="middle" xml:space="preserve">${SPEC.pipe}</text>
 ${serverIcon(556, 28)}${lines(24, 130, SPEC.phone)}${lines(616, 130, SPEC.server, 'end')}<text class="tl-t tl-small" x="616" y="184" text-anchor="end">${SPEC.timed}</text></svg>`
     : `<svg class="tl-fig mx-toaster mx-narrow" viewBox="0 0 340 330" role="img" aria-labelledby="mx-toaster-tn mx-toaster-dn"><title id="mx-toaster-tn">Toasterbench</title><desc id="mx-toaster-dn">${toasterDesc}</desc>
-${phoneIcon(6, 8)}${lines(72, 34, SPEC.phone)}
+${logoAt(4, 6, 96, 'mx-tb-n')}${lines(96, 34, SPEC.phone)}
 <line class="tl-line" x1="34" y1="104" x2="34" y2="222"/><text class="tl-t" x="50" y="156">${SPEC.trip}</text><text class="tl-t" x="50" y="176" xml:space="preserve">${SPEC.pipe}</text>
 ${serverIcon(4, 222)}${lines(72, 246, SPEC.server)}<text class="tl-t tl-small" x="6" y="318">${SPEC.timed}</text></svg>`;
 const key = (dash) => `<svg class="mx-key" viewBox="0 0 34 10" aria-hidden="true"><line class="tl-line${dash ? ' tl-dash' : ''}" x1="2" y1="5" x2="32" y2="5"/><circle class="${dash ? 'tl-pt-open' : 'tl-pt'}" cx="17" cy="5" r="3"/></svg>`;
