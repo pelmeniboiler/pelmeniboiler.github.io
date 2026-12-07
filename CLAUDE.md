@@ -44,7 +44,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   outline is thinner; VE's red stripe is white; letters are never squeezed apart; MQ is the snake flag; the Rif is two colours.
   Her historical flags (EXTRA in build/flags.mjs, the emoji viewer's Historical flags) are Commons' drawings she chose,
   or traced and drawn here from her pictures; SPQR is square, the aquila atop, no ground (SHAPED_SQUARE); gone countries go by their old ISO codes (SU, RH);
-  SU and Sulu are cut at the fly, not squeezed (CUT_RIGHT); Zanzibar's ends are cut, its disc round (CUT_ALL);
+  SU and Sulu are cut at the fly, not squeezed (CUT_RIGHT); Zanzibar's ends are cut, its disc round (CUT_ALL), and Donetsk's and Zaporizhzhia's (UA-14, UA-23: not squished at the left); Belgorod's fields outside the cross are white;
   Navarre is squeezed evenly; Rhodesia is redrawn at 4:3, three even bands; the Islands of Refreshment are two colours. Her calls in /tools/flagtweak.html (build/flag-tweaks.json) win over the sets in build/flags.mjs,
   her layer order, hidden layers, outline width and colour and edge width included (the build marks layers data-l,
   outlines data-o and the edge data-edge for its editor).

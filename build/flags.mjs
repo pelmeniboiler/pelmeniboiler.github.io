@@ -154,7 +154,9 @@ const SQUARE = new Set(['ch', 'va']);
 // Flags whose ends may be cut to reach 4:3 where nothing plain can give (Arizona's star was squeezed).
 const CUT = new Set(['us-az']);
 // Cut to 4:3 at the ends entirely, nothing squeezed: a disc in a plain field (Zanzibar's would come out an oval).
-const CUT_ALL = new Set(['tz-zanzibar', 'ru-ud', 'ru-sa']);   // and Udmurtia: its bands shorter, its sun sign whole; Sakha's sun round
+const CUT_ALL = new Set(['tz-zanzibar', 'ru-ud', 'ru-sa', 'ua-14', 'ua-23']);   // and Udmurtia: its bands shorter, its sun sign whole; Sakha's sun round;
+// Donetsk's rays straight (they're flattest at the ends, so a squeeze took them there and bent them); Zaporizhzhia's arms
+// centred (a ribbon reaches into its right margin, so only the left one counted as plain and gave)
 // Cut at the fly only, nothing squeezed (Wendy: the Soviet flag's crop from the right; Sulu's too).
 const CUT_RIGHT = new Set(['su', 'ph-sulu', 'ru-bu', 'ru-ty']);   // and Buryatia: its soyombo whole; Tuva's chevron unbent
 // Flags squeezed evenly instead: Ohio's swallowtail is see-through, and the windows' overlaps showed through it.
