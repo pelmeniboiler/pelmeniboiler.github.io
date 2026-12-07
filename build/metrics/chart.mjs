@@ -1,118 +1,75 @@
-// build/metrics/chart.mjs — draw build/metrics/history.jsonl as line charts in the history post
-// (blog/this-blog-used-to-look-different.html, between <!--METRICS:START--> and <!--METRICS:END-->):
-// seconds on a slow phone and kilobytes a first visit downloads, over the whole history, each
-// version's start marked; then the seconds again since Version 7, day by day.
+// build/metrics/chart.mjs — draw Toasterbench's results (build/metrics/history.jsonl) in the history
+// post (blog/this-blog-used-to-look-different.html, between <!--METRICS:START--> and <!--METRICS:END-->):
+// seconds to load and kilobytes downloaded over the whole history, each version's start numbered and
+// the big changes noted, with buttons and gestures to zoom (scripts/metrics-chart.js, which also
+// draws them here), and a table of every number.
 //
 //   node build/metrics/chart.mjs
 //
-// The theme's two colours only: lines in ink, told apart by solid and dashed and named at their
-// ends; no grid. Dates on the Hebrew calendar. Each day has a hover target whose <title> the site's
-// tooltip (scripts/tooltip.js) shows; the <desc> and the table under the charts give every number.
+// The theme's two colours only: lines in ink, told apart by solid and dashed; no grid. Dates on the
+// Hebrew calendar, written here so the page never asks the browser for one.
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POST = path.join(ROOT, 'blog', 'this-blog-used-to-look-different.html');
 const VERSIONS = { '1a77ffb': 1, c82dd40: 2, '190b263': 3, '0cce3ef': 4, '02559ad': 5, '97c4142': 6, '520f8d9': 7 };
-
-const all = fs.readFileSync(path.join(ROOT, 'build', 'metrics', 'history.jsonl'), 'utf8').trim().split('\n')
-    .map((l) => JSON.parse(l)).filter((r) => r.m).map((r) => ({ ...r, t: Date.parse(r.date) })).sort((a, b) => a.t - b.t);
-
-const V7 = all.find((r) => VERSIONS[r.sha] === 7).t;
-const heb = (t, opts = { day: 'numeric', month: 'long' }) => new Intl.DateTimeFormat('en-u-ca-hebrew', { ...opts, timeZone: 'UTC' }).format(new Date(t));
-const fmt = (v, unit) => (unit === 's' ? `${v.toFixed(1)} s` : unit === 'KB' ? `${Math.round(v).toLocaleString('en')} KB` : `${v}`);
-const r1 = (n) => Math.round(n * 10) / 10;
-// A round step (1, 2, 2.5 or 5 × a power of ten), at most four intervals: every tick a round number.
-const axis = (top) => {
-    const raw = top / 4, p = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= raw);
-    const n = Math.ceil(top / step);
-    return { max: n * step, ticks: n };
-};
-
-function chart({ id, title, unit, series, rows, marks, long }) {
-    const W = 640, H = 220, L = 52, R = 92, T = 30, B = 44;
-    const t0 = rows[0].t, t1 = rows.at(-1).t;
-    const { max, ticks } = axis(Math.max(...series.flatMap((s) => rows.map(s.get).filter((v) => v != null))) * 1.05);
-    const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R);
-    const y = (v) => T + (1 - v / max) * (H - T - B);
-    const base = r1(y(0));
-    let o = '';
-    for (let i = 0; i <= ticks; i++) {
-        const v = (max / ticks) * i, yy = r1(y(v));
-        o += `<line class="tl-st" x1="${L - 5}" y1="${yy}" x2="${L}" y2="${yy}"/><text class="tl-t" x="${L - 8}" y="${yy + 4}" text-anchor="end">${Math.round(v).toLocaleString('en')}</text>`;
-    }
-    o += `<line class="tl-st" x1="${L}" y1="${base}" x2="${W - R}" y2="${base}"/><line class="tl-st" x1="${L}" y1="${T - 6}" x2="${L}" y2="${base}"/>`;
-    o += `<text class="tl-t" x="${L - 8}" y="${T - 14}" text-anchor="end">${unit}</text>`;
-    if (long) {
-        // A tick at each new year (Rosh Hashanah), named by the year.
-        let yr = null;
-        for (let d = t0; d <= t1; d += 864e5) {
-            const n = heb(d, { year: 'numeric' });
-            if (yr && n !== yr && x(d) > L + 16 && x(d) < W - R - 16) {
-                o += `<line class="tl-st" x1="${r1(x(d))}" y1="${base}" x2="${r1(x(d))}" y2="${base + 5}"/><text class="tl-t" x="${r1(x(d))}" y="${H - B + 20}" text-anchor="middle">${n}</text>`;
-            }
-            yr = n;
-        }
-    } else {
-        [t0, rows[Math.floor(rows.length / 2)].t, t1].forEach((t, i) => {
-            o += `<text class="tl-t" x="${r1(x(t))}" y="${H - B + 20}" text-anchor="${['start', 'middle', 'end'][i]}">${heb(t)}</text>`;
-        });
-        o += `<text class="tl-t" x="${W - R}" y="${H - B + 36}" text-anchor="end">${heb(t1, { year: 'numeric' })}</text>`;
-    }
-    for (const [t, label, anchor] of marks) {
-        const xm = r1(x(t));
-        o += `<line class="tl-st tl-thin" x1="${xm}" y1="${T - 6}" x2="${xm}" y2="${base}"/><text class="tl-t tl-small" x="${anchor === 'end' ? xm - 4 : xm}" y="${anchor === 'end' ? T + 6 : T - 10}" text-anchor="${anchor}">${label}</text>`;
-    }
-    const ends = [];
-    for (const s of series) {
-        const pts = rows.map((r) => (s.get(r) == null ? null : [r1(x(r.t)), r1(y(s.get(r)))]));
-        // A page that didn't exist yet leaves a gap: the line starts where the page does.
-        const runs = [[]];
-        for (const p of pts) if (p) runs.at(-1).push(p); else if (runs.at(-1).length) runs.push([]);
-        for (const run of runs) if (run.length) o += `<polyline class="tl-line${s.dash ? ' tl-dash' : ''}" points="${run.map((p) => p.join(',')).join(' ')}"/>`;
-        for (const p of pts) if (p) o += `<circle class="${s.dash ? 'tl-pt-open' : 'tl-pt'}" cx="${p[0]}" cy="${p[1]}" r="${long ? 3 : 4}"/>`;
-        ends.push({ s, x: pts.at(-1)[0], y: pts.at(-1)[1] });
-    }
-    // Each line's name and last value at its end; where ends crowd, the labels spread apart (a
-    // two-line label needs 30px) and a thin leader joins each to its line.
-    ends.sort((p, q) => p.y - q.y);
-    ends.forEach((e, i) => { e.ly = Math.max(e.y - 8, i ? ends[i - 1].ly + 30 : -Infinity); });
-    const over = ends.length ? ends.at(-1).ly + 18 - (H - B + 4) : 0;
-    if (over > 0) ends.forEach((e) => { e.ly -= over; });
-    for (const e of ends) {
-        const lx = e.x + 22;
-        o += `<line class="tl-st tl-lead" x1="${e.x + 6}" y1="${e.y}" x2="${lx - 3}" y2="${r1(e.ly - 4)}"/>`;
-        o += `<text class="tl-t" x="${lx}" y="${r1(e.ly)}">${e.s.name}</text><text class="tl-t tl-small" x="${lx}" y="${r1(e.ly + 14)}">${fmt(e.s.get(rows.at(-1)), unit)}</text>`;
-    }
-    rows.forEach((r, i) => {
-        const a = i ? (x(rows[i - 1].t) + x(r.t)) / 2 : L, b = i < rows.length - 1 ? (x(r.t) + x(rows[i + 1].t)) / 2 : W - R;
-        const tip = `${heb(r.t, { day: 'numeric', month: 'long', year: 'numeric' })} · ${r.sha}${VERSIONS[r.sha] ? ` · Version ${VERSIONS[r.sha]}` : ''}\n${series.map((s) => `${s.name}: ${s.get(r) == null ? 'not written yet' : fmt(s.get(r), unit)}`).join('\n')}`;
-        o += `<rect class="tl-hit" x="${r1(a)}" y="${T - 6}" width="${r1(b - a)}" height="${r1(base - T + 6)}"><title>${tip}</title></rect>`;
-    });
-    const desc = rows.map((r) => `${heb(r.t, long ? { day: 'numeric', month: 'long', year: 'numeric' } : undefined)}: ${series.filter((s) => s.get(r) != null).map((s) => `${s.name} ${fmt(s.get(r), unit)}`).join(', ')}`).join('. ');
-    return `<svg class="tl-fig" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t ${id}-d"><title id="${id}-t">${title}</title><desc id="${id}-d">${desc}.</desc>${o}</svg>`;
-}
-
-const get = (page, f) => (r) => r.m[page]?.[f] ?? null;
-const both = (f) => [{ name: 'article', get: get('article', f) }, { name: 'home', get: get('home', f), dash: true }];
-const vmarks = all.filter((r) => VERSIONS[r.sha]).map((r) => [r.t, String(VERSIONS[r.sha]), 'middle']);
-const recent = all.filter((r) => r.t >= V7);
-const svgs = [
-    chart({ id: 'mx-s', title: 'Seconds to load on a slow phone, each version’s start numbered', unit: 's', series: both('s'), rows: all, marks: vmarks, long: true }),
-    chart({ id: 'mx-kb', title: 'Kilobytes a first visit downloads, each version’s start numbered', unit: 'KB', series: both('kb'), rows: all, marks: vmarks, long: true }),
-    chart({ id: 'mx-v7', title: 'Seconds to load on a slow phone, day by day since Version 7', unit: 's', series: both('s'), rows: recent, marks: [] }),
+// What changed, at the commits where the lines jump (found by listing each copy's biggest downloads).
+const NOTES = [
+    { sha: '850e33c', text: 'a 2 MB GIF on the home page' },
+    { sha: 'c82dd40', text: 'GIF gone; the article’s 18 MB of photos' },
+    { sha: 'ce56c0f', text: 'two text fonts, 2.4 MB' },
+    { sha: '1584d3c', text: 'a 6.8 MB emoji font' },
+    { sha: 'afe1885', text: 'WOFF2 fonts, AVIF photos' },
+    { sha: 'abc2a26', text: 'emoji drawn, not fonts' },
 ];
+const SERIES = ['Dixie_and_Vegas.article', 'home page'];
+const CHARTS = [
+    { id: 'mx-s', key: 's', unit: 's', title: 'Toasterbench: seconds to load' },
+    { id: 'mx-kb', key: 'kb', unit: 'KB', title: 'Toasterbench: kilobytes downloaded' },
+];
+
+const sandbox = {};
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'scripts', 'metrics-chart.js'), 'utf8'), sandbox);
+const { draw } = sandbox.pbMetricsChart;
+
+const heb = (t, opts) => new Intl.DateTimeFormat('en-u-ca-hebrew', { ...opts, timeZone: 'UTC' }).format(new Date(t));
+const rows = fs.readFileSync(path.join(ROOT, 'build', 'metrics', 'history.jsonl'), 'utf8').trim().split('\n')
+    .map((l) => JSON.parse(l)).filter((r) => r.m).map((r) => ({ ...r, t: Date.parse(r.date) })).sort((a, b) => a.t - b.t)
+    .map((r) => ({
+        t: r.t, sha: r.sha, v: VERSIONS[r.sha] || 0,
+        day: heb(r.t, { day: 'numeric', month: 'long' }), year: heb(r.t, { year: 'numeric' }),
+        date: heb(r.t, { day: 'numeric', month: 'long', year: 'numeric' }),
+        s: [r.m.article?.s ?? null, r.m.home?.s ?? null], kb: [r.m.article?.kb ?? null, r.m.home?.kb ?? null],
+    }));
+// Each new year (Rosh Hashanah) in the span, for the bottom of the whole history.
+const years = [];
+for (let d = Date.UTC(...(() => { const x = new Date(rows[0].t); return [x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()]; })()), prev = null; d <= rows.at(-1).t; d += 864e5) {
+    const n = heb(d, { year: 'numeric' });
+    if (prev && n !== prev) years.push({ t: d, name: n });
+    prev = n;
+}
+for (const n of NOTES) if (!rows.some((r) => r.sha === n.sha)) throw new Error(`A note for ${n.sha}, which wasn't measured`);
+const v7 = rows.find((r) => r.v === 7).t;
+const data = { rows, years, notes: NOTES, series: SERIES, v7 };
+
+const full = [rows[0].t, rows.at(-1).t];
+const key = (dash) => `<svg class="mx-key" viewBox="0 0 34 10" aria-hidden="true"><line class="tl-line${dash ? ' tl-dash' : ''}" x1="2" y1="5" x2="32" y2="5"/><circle class="${dash ? 'tl-pt-open' : 'tl-pt'}" cx="17" cy="5" r="3"/></svg>`;
+const legend = `<p class="mx-legend">${SERIES.map((s, i) => `<span>${key(i)} ${s}</span>`).join(' ')}</p>`;
+const buttons = `<div class="mx-buttons" role="group" aria-label="Span of the charts" hidden><button type="button" class="filter-btn active" data-range="all" aria-pressed="true">Whole history</button> <button type="button" class="filter-btn" data-range="v7" aria-pressed="false">Version 7 only</button></div>`;
+const charts = CHARTS.map((c) => `<div class="mx-chart" data-chart='${JSON.stringify(c)}'>${draw(data, c, full)}</div>`).join('\n');
+const fmt = (v, unit) => (v == null ? '–' : unit === 's' ? `${v.toFixed(1)} s` : `${Math.round(v).toLocaleString('en')} KB`);
 const cell = (v) => `<td>${v}</td>`;
-const or = (v, unit) => (v == null ? '–' : fmt(v, unit));
-const table = `<details><summary>The numbers</summary><div class="tl-scroll" tabindex="0"><table><thead><tr><th>Day</th><th>Commit</th><th>Article, slow phone</th><th>Home, slow phone</th><th>Article, download</th><th>Home, download</th></tr></thead><tbody>${
-    all.map((r) => `<tr>${cell(heb(r.t, { day: 'numeric', month: 'long', year: 'numeric' }))}${cell(`<code>${r.sha}</code>${VERSIONS[r.sha] ? ` (Version ${VERSIONS[r.sha]})` : ''}`)}${cell(or(r.m.article?.s, 's'))}${cell(or(r.m.home?.s, 's'))}${cell(or(r.m.article?.kb, 'KB'))}${cell(or(r.m.home?.kb, 'KB'))}</tr>`).join('')
+const table = `<details><summary>The numbers</summary><div class="tl-scroll" tabindex="0"><table><thead><tr><th>Day</th><th>Commit</th><th>${SERIES[0]}, seconds</th><th>Home page, seconds</th><th>${SERIES[0]}, download</th><th>Home page, download</th></tr></thead><tbody>${
+    rows.map((r) => `<tr>${cell(r.date)}${cell(`<code>${r.sha}</code>${r.v ? ` (Version ${r.v})` : ''}`)}${cell(fmt(r.s[0], 's'))}${cell(fmt(r.s[1], 's'))}${cell(fmt(r.kb[0], 'KB'))}${cell(fmt(r.kb[1], 'KB'))}</tr>`).join('')
 }</tbody></table></div></details>`;
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
 
 const html = fs.readFileSync(POST, 'utf8');
 const a = html.indexOf('<!--METRICS:START-->'), b = html.indexOf('<!--METRICS:END-->');
 if (a < 0 || b < a) throw new Error('No <!--METRICS:START--> … <!--METRICS:END--> in the history post');
-const block = `<!--METRICS:START-->\n${svgs.join('\n')}\n${table}\n`;
+const block = `<!--METRICS:START-->\n${legend}\n<div id="mx-zoom" class="mx-zoom">${buttons}\n${charts}\n</div>\n<script type="application/json" id="mx-data">${json}</script>\n<script src="/scripts/metrics-chart.js" defer></script>\n${table}\n`;
 fs.writeFileSync(POST, html.slice(0, a) + block + html.slice(b));
-console.log(`Drew ${all.length} days into the history post.`);
+console.log(`Drew ${rows.length} days into the history post.`);

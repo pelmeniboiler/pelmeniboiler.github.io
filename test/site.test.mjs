@@ -2661,6 +2661,56 @@ try {
         ok(got.includes('blog-list') && !articles.length && he > 0, `Blog list: one gathered translation file, titles in Hebrew (${JSON.stringify({ got, he })})`);
     }
 
+    // Toasterbench's charts (the history post): pinch, Ctrl and the wheel, or a sideways scroll move
+    // their time in the colour modes and nothing in e-ink; the buttons work in both; on a phone the
+    // charts are drawn at its width, so their words stay full size.
+    {
+        const URL = `${BASE}/blog/this-blog-used-to-look-different/en/`;
+        const span = (p) => p.$eval('#mx-zoom', (b) => Math.round((b.dataset.to - b.dataset.from) / 864e5));
+        const open = async (opts, mode) => {
+            const c = await browser.newContext(opts);
+            await c.addInitScript((m) => localStorage.setItem('pelmeniboiler-mode', m), mode);
+            const p = await c.newPage();
+            await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(1200);
+            await p.locator('.mx-chart').first().scrollIntoViewIfNeeded();
+            return { c, p };
+        };
+        const seen = {};
+        for (const mode of ['lcd', 'eink']) {
+            const { c, p } = await open({ viewport: { width: 1200, height: 900 } }, mode);
+            const b = await p.locator('.mx-chart').first().boundingBox();
+            const whole = await span(p);
+            await p.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.6);
+            await p.keyboard.down('Control'); for (let i = 0; i < 5; i++) await p.mouse.wheel(0, -100); await p.keyboard.up('Control');
+            const wheeled = await span(p);
+            const from = await p.$eval('#mx-zoom', (x) => +x.dataset.from);
+            await p.mouse.wheel(-200, 0);
+            const moved = (await p.$eval('#mx-zoom', (x) => +x.dataset.from)) !== from;
+            await p.click('[data-range="v7"]');
+            const v7 = [await span(p), await p.$eval('[data-range="v7"]', (x) => x.getAttribute('aria-pressed'))];
+            await p.click('[data-range="all"]');
+            seen[mode] = { whole, wheeled, moved, v7, back: await span(p) };
+            await c.close();
+        }
+        {
+            const { c, p } = await open({ ...devices['Pixel 5'] }, 'lcd');
+            const cdp = await c.newCDPSession(p);
+            const b = await p.locator('.mx-chart').first().boundingBox();
+            const at = (d) => [{ x: b.x + b.width * 0.7 - d, y: b.y + b.height * 0.6, id: 1 }, { x: b.x + b.width * 0.7 + d, y: b.y + b.height * 0.6, id: 2 }];
+            const whole = await span(p);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(20) });
+            for (let d = 25; d <= 120; d += 5) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(d) });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            seen.phone = { whole, pinched: await span(p), text: await p.$eval('.mx-chart text.tl-t', (t) => Math.round(t.getBoundingClientRect().height)) };
+            await c.close();
+        }
+        const { lcd, eink, phone } = seen;
+        ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && lcd.v7[0] < 40 && lcd.v7[1] === 'true' && lcd.back === lcd.whole
+            && eink.wheeled === eink.whole && !eink.moved && eink.v7[0] === lcd.v7[0] && eink.back === eink.whole
+            && phone.pinched < phone.whole / 2 && phone.text >= 12,
+        `Toasterbench charts: gestures zoom in colour, not in e-ink; the buttons in both; full-size words on a phone (${JSON.stringify(seen)})`);
+    }
+
     await browser.close();
     server.close();
 }

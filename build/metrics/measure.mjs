@@ -1,14 +1,19 @@
-// build/metrics/measure.mjs — measure one built copy of the site, as the 27 Kislev 5787 review did.
+// build/metrics/measure.mjs — Toasterbench: measure one built copy of the site on a pretend toaster.
 //
 //   node build/metrics/measure.mjs http://localhost:8790     → one line of JSON
 //
-// The home page and Dixie and Vegas on a slow phone (Moto G4, slow 3G: 150 ms, 1.6 Mbit/s down;
-// its processor slowed 4×), no service worker: seconds to the load event and kilobytes over the
-// wire, the median of three loads (one, when a load takes over 20 s). Dixie and Vegas has lived
-// at three addresses; the first that answers is measured, and before 2024 it wasn't written yet.
+// The toaster: a Moto G4's screen and browser name (Playwright's 'Moto G4'); 150 ms added to every
+// round trip, 1.6 Mbit/s down, 750 kbit/s up (Lighthouse's phone settings); every task 4 times as
+// slow as on the computer running this, which each result records (bench: its processor, cores and
+// Chromium), since a faster computer makes a faster toaster; a fresh browser for every load, no
+// service worker. For the home page and Dixie_and_Vegas.article: seconds to the load event and
+// kilobytes over the wire until 1.5 s after it, the median of three loads (one, when a load takes
+// over 20 s). Dixie_and_Vegas.article has lived at three addresses; the first that answers is
+// measured, and before 2024 it wasn't written yet.
 // Serve the copy with serve.mjs, which compresses as GitHub Pages does.
 // build/metrics/history.sh runs this on past days; chart.mjs draws it.
 import { createRequire } from 'node:module';
+import os from 'node:os';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.argv[2];
@@ -37,7 +42,7 @@ async function exists(path) {
     return r?.status === 200;
 }
 
-const out = {};
+const out = { bench: { cpu: os.cpus()[0].model, cores: os.cpus().length, chromium: browser.version() } };
 for (const [key, paths] of [['home', ['/']], ['article', ['/blog/dixie_and_vegas/en/', '/blog/dixie_and_vegas.html', '/dixie_and_vegas.html']]]) {
     let path = null;
     for (const p of paths) if (await exists(p)) { path = p; break; }

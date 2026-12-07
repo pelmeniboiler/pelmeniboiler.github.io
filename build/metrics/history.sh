@@ -1,5 +1,6 @@
 #!/bin/bash
-# build/metrics/history.sh — build the site as it stood at each commit and measure it.
+# build/metrics/history.sh — Toasterbench over the site's history: build the site as it stood at each
+# commit and measure it (npm run toasterbench does this, then redraws the charts).
 #
 #   build/metrics/history.sh                 the whole history: each version's first commit, the last commit
 #                                            of every week with work before Version 7, of every day since
