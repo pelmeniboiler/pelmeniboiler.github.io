@@ -770,7 +770,8 @@ function setupSettings() {
         await Promise.all([
             injectSVG(getElement('logo-img'), '/logo/shzh.svg'),
             injectSVG(getElement('start-menu-logo'), '/logo/shzh.svg'),
-            injectSVG(getElement('tray-logo-img'), '/logo/shzh.svg')
+            injectSVG(getElement('tray-logo-img'), '/logo/shzh.svg'),
+            injectSVG(getElement('info-mark-img'), '/logo/shzh-8.svg')
         ]);
         
         // Sync UI controls to match the state already set by theme-loader.js.
@@ -897,12 +898,26 @@ function setupSettings() {
     initialize();
 
     // Make the playAudio function globally available if the music player exists.
+    // Version 8: the album art is the button, and its ▶ turns to ⏸ while Telstar plays (and back when it stops).
     if(getElement('music-play-btn')) {
+        const audioPlayer = getElement("audio");
+        const art = getElement('music-art');
+        const glyph = art?.querySelector('.music-glyph');
+        const show = (playing) => {
+            if (!glyph) return;
+            glyph.textContent = playing ? '⏸' : '▶';
+            if (window.pbEmoji) window.pbEmoji.convert(glyph);
+            art.setAttribute('aria-label', `${playing ? '⏸' : '▶'} Telstar`);
+        };
+        if (audioPlayer) {
+            audioPlayer.addEventListener('play', () => show(true));
+            audioPlayer.addEventListener('pause', () => show(false));
+            audioPlayer.addEventListener('ended', () => show(false));
+        }
         window.playAudio = function() {
-            const audioPlayer = getElement("audio");
-            if (audioPlayer) {
-                audioPlayer.play().catch(e => console.error("Audio play failed:", e));
-            }
+            if (!audioPlayer) return;
+            if (audioPlayer.paused) audioPlayer.play().catch(e => console.error("Audio play failed:", e));
+            else audioPlayer.pause();
         }
     }
 }

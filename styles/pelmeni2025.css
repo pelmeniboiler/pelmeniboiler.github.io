@@ -518,7 +518,6 @@ h1.title { font-size: inherit; line-height: inherit; margin: 0; cursor: inherit;
 .tray-logo:hover, .tray-logo:focus-visible { background-color: var(--text-color); }
 .tray-logo:hover svg path, .tray-logo:focus-visible svg path { fill: var(--bg-color); }
 #tray-settings { border-inline-start: 1px solid var(--border-color); border-radius: 0; }
-@media (max-width: 768px) { .tray { display: none; } }
 /* Wide screens: the tray IS the program launcher; retire the start-menu box. */
 @media (min-width: 769px) { .start-menu { display: none; } }
 
@@ -1157,6 +1156,143 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
     color: var(--inv-bg-color);
 }
 
+/* --- VERSION 8 (Wendy, Kislev 5787) ---
+   Bigger things to press: 44px title bars and window buttons, a taller tray, blog filters as chips.
+   The window in front (.win-active, start-menu.js) has the title bar filled in the text colour and
+   a deep solid shadow; the others have theirs in the window colour, outlined, and a thinner shadow
+   (only with JavaScript, which knows which window is in front: without it every bar is filled).
+   Themes that draw their own chrome (Plastilin, Win98, Glass, Y2K, WordArt) keep it: everything
+   that would fight it is behind :root:not(…) below. */
+.title-bar { height: 44px; padding: 0; padding-inline-start: 12px; font-size: 17px; }
+.title { min-width: 0; }
+.title > .symbol, .title > .emoji { display: inline-block; min-width: 1em; text-align: center; font-size: 1.4em; line-height: 1; margin-inline-end: 4px; }
+.close-btn, .rss-btn, .share-titlebar-btn {
+    align-self: stretch; min-width: 44px; min-height: 0; padding: 0 10px; margin: 0; line-height: 1;
+    border: 0; border-inline-start: 2px solid currentColor; border-radius: 0;
+}
+.close-btn { width: 44px; padding: 0; font-size: 26px; font-weight: normal; }
+.rss-btn, .share-titlebar-btn { font-size: 22px; }
+.rss-dropdown-container { display: flex; align-self: stretch; }
+.share-titlebar-btn { margin-inline-start: auto; }
+.share-titlebar-btn::after { display: none; }
+:root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window { box-shadow: 3px 3px 0 var(--border-color); }
+:root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window.win-active { box-shadow: 6px 6px 0 var(--border-color); }
+:root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar {
+    background-color: var(--win-bg-color); color: var(--text-color);
+}
+:root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.title, .title a, .close-btn, .rss-btn, .share-titlebar-btn) { color: var(--text-color); }
+:root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.close-btn, .rss-btn, .share-titlebar-btn):is(:hover, :active, :focus-visible) {
+    background-color: var(--text-color); color: var(--win-bg-color);
+}
+/* A title bar with keyboard focus: the window in front already has its bar filled, so focus draws a ring
+   inside it in the bar's own two colours (inverting it would look like a window behind). */
+:root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar:focus-visible {
+    background-color: var(--inv-bg-color); color: var(--inv-text-color);
+    box-shadow: inset 0 0 0 3px var(--inv-bg-color), inset 0 0 0 5px var(--inv-text-color);
+}
+:root:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar:focus-visible :is(.title, .title a, .close-btn, .rss-btn) { color: var(--inv-text-color); }
+/* The chrome themes keep their own buttons' sizes. */
+:root:is(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) :is(.close-btn, .rss-btn, .share-titlebar-btn) { border-inline-start: 0; align-self: center; }
+:root:is(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar { padding-inline-end: 6px; }
+:root:is(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .close-btn { width: auto; }
+
+/* user.about holds the ShZh now (logo.canvas folded in): set in bold, at the start of the name, the text running round it. */
+#about-window { width: 400px; }
+#about-window .content { width: auto; max-width: none; padding: 14px 18px 16px; display: flow-root; }
+#about-window .content h1 { white-space: normal; font-size: 1.55em; line-height: 1.2; margin-top: 4px; }
+#about-window .content p { width: auto; min-width: 0; font-size: 15px; margin-bottom: 0; }
+.about-logo { float: inline-start; width: 104px; height: 104px; margin-block: -2px 4px; margin-inline: -6px 14px; overflow: visible; }
+.about-logo path { fill: var(--text-color); stroke: var(--text-color); stroke-width: 24px; stroke-linejoin: round; paint-order: stroke; }
+
+/* music.ogg: Telstar is the play button. The dithered picture is a mask: the text colour where it's dark, the window's where it's light. */
+.music-content { display: flex; align-items: center; gap: 16px; padding: 14px 18px; text-align: start; }
+.music-art {
+    position: relative; flex: none; width: 96px; height: 96px; padding: 0; box-sizing: content-box;
+    border: 2px solid var(--border-color); background-color: var(--win-bg-color); color: var(--win-bg-color);
+    cursor: var(--cur-pointer); display: block;
+}
+.music-art-img {
+    position: absolute; inset: 0; background-color: var(--text-color);
+    -webkit-mask: url(/sounds/telstar-art.png) 0 0 / 96px 96px no-repeat; mask: url(/sounds/telstar-art.png) 0 0 / 96px 96px no-repeat;
+    image-rendering: pixelated;
+}
+.music-glyph {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 46px; line-height: 1; color: var(--win-bg-color);
+    -webkit-text-stroke: 3px var(--text-color); paint-order: stroke;
+}
+.music-glyph svg { stroke: var(--text-color); stroke-width: 90px; stroke-linejoin: round; paint-order: stroke; }
+.music-art:hover, .music-art:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+.music-text h3 { margin: 0 0 4px; font-size: 1.3em; }
+.music-text h4 { margin: 0; font-size: 14px; font-weight: normal; }
+.music-text h5 { margin: 0; font-size: 14px; font-weight: normal; }
+
+/* The app library and the blog: rows and chips you can hit. */
+.content .app-list { margin: 0; padding: 0; }
+.content .app-list li { padding: 0; }
+.content .app-list a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; font-size: 16px; }
+.app-folder { margin: 0; }
+.app-folder summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; font-size: 16px; }
+.app-folder summary::before { content: ''; flex: none; width: 0; height: 0; border-block: 5px solid transparent; border-inline-start: 7px solid currentColor; }
+.app-folder[open] > summary::before { border-block: 7px solid transparent; border-block-start-color: currentColor; border-block-end-width: 0; border-inline: 5px solid transparent; }
+.app-folder summary::-webkit-details-marker { display: none; }
+.app-folder summary { list-style: none; }
+.content .app-folder .app-list { padding: 0; padding-inline-start: 22px; }
+#blog-filter-container { gap: 10px; }
+.filter-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; font-size: 16px; box-sizing: border-box; }
+.filter-btn .symbol { font-size: 1.15em; }
+.blog-post h3 { font-size: 1.3em; }
+.blog-post p { font-size: 15px; }
+
+/* The tray: a 52px bar. Full-height lines at its two ends, beside the ShZh and the clock; between the
+   windows and buttons in the middle, shorter lines that leave the top and bottom open. */
+.tray { height: 52px; padding: 0; gap: 0; align-items: stretch; box-sizing: border-box; }
+.tray-logo { padding: 0 11px; margin: 0; border-inline-end: 2px solid var(--border-color); }
+.tray-logo img, .tray-logo svg { width: 32px; height: 32px; }
+.tray-logo svg path { stroke: var(--text-color); stroke-width: 24px; stroke-linejoin: round; paint-order: stroke; }
+.tray-logo:hover svg path, .tray-logo:focus-visible svg path { stroke: var(--bg-color); }
+#tray-icons { gap: 0; }
+#tray-icons li { display: flex; }
+.tray-icon { position: relative; width: 52px; padding: 0; font-size: 24px; border: 0; }
+#tray-icons li + li .tray-icon::before,
+#tray-icons:not(:empty) ~ #tray-keys::before,
+#tray-keys ~ #tray-settings::before {
+    content: ''; position: absolute; inset-inline-start: 0; top: 13px; bottom: 13px; width: 2px; background-color: var(--border-color);
+}
+#tray-settings { border-inline-start: 0; }
+#tray-clock { font-size: 16px; padding: 0 16px; border: 0; border-inline-start: 2px solid var(--border-color); }
+
+/* Phones: the launcher, settings and the clock along the bottom; the title bars a little bigger still. */
+@media (max-width: 768px) {
+    body { padding-bottom: 76px; }
+    .title-bar { height: 48px; font-size: 19px; }
+    .close-btn { width: 48px; }
+    #about-window { width: auto; }
+    .start-menu { height: 62px; display: flex; align-items: stretch; z-index: var(--z-start-menu); }
+    .start-button { height: auto; padding: 0 14px; gap: 10px; font-size: 16px; background-color: var(--inv-bg-color); color: var(--inv-text-color); }
+    .start-button img, .start-button svg { width: 34px; height: 34px; }
+    .start-button svg path { fill: var(--inv-text-color); stroke: var(--inv-text-color); stroke-width: 24px; stroke-linejoin: round; paint-order: stroke; }
+    .window-list { bottom: 62px; }
+    .tray { display: flex; height: 62px; border-left: 0; background: none; border-top: 0; z-index: calc(var(--z-start-menu) + 1); }
+    .tray-logo, #tray-icons, #tray-keys { display: none; }
+    #tray-settings { width: 62px; font-size: 26px; border-inline-start: 2px solid var(--border-color); background-color: var(--win-bg-color); }
+    #tray-settings::before { display: none; }
+    #tray-clock { background-color: var(--win-bg-color); font-size: 14px; line-height: 1.25; white-space: normal; max-width: 8.5em; padding: 0 10px; }
+    #blog-filter-container { gap: 8px; }
+    .filter-btn { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; }
+    .filter-btn .symbol { font-size: 1em; }
+    .filter-btn .fb-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 360px) { .start-button [data-key="start_menu_btn"] { display: none; } }
+
+/* The Information tab opens on the mark, in the theme's two colours. */
+.settings-page > .info-mark { display: flex; align-items: center; gap: 20px; padding: 0 0 16px; margin-bottom: 16px; border-bottom: 2px solid var(--border-color); }
+.info-mark-img { width: 112px; height: 112px; flex: none; overflow: visible; }
+.info-mark .shzh8-ink { fill: var(--text-color); stroke: var(--text-color); }
+.info-mark .shzh8-halo { fill: var(--win-bg-color); stroke: var(--win-bg-color); }
+.info-mark .shzh8-eight { fill: var(--win-bg-color); stroke: var(--text-color); }
+.info-os { font-size: 34px; font-weight: 900; line-height: 1.1; }
+
 /* --- MOROZ THEME: frosted glass ---
    The Moroz theme keeps the usual window chrome (square, bordered, themed title
    bars) but makes the surfaces translucent and blurs whatever sits behind them,
@@ -1455,7 +1591,7 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
    The floating window manager is a JavaScript enhancement. Without JS
    (html:not(.js)) the hub renders as tiles instead: one viewport-high grid
    whose areas are sized to their content (the blog takes the flexible space,
-   the logo and music panes hug what they hold), each pane scrolling on its
+   the music pane hugs what it holds), each pane scrolling on its
    own, plus a window bar whose entries zoom a pane via :target.
    html.dev-tiles shows the same layout with JS on, for testing only: it's
    switched from the hidden developer tab (triple-click the tray's settings
@@ -1471,7 +1607,7 @@ html:not(.js) .close-btn { display: none; }
 html:not(.js) .tray, html:not(.js) .start-menu { display: none; } /* baked chrome that needs JS to do anything */
 /* Music: the native <audio> player can't be styled, so without JS the ▶ is a
    link that plays the file in its own tab — same button, same look. */
-html:not(.js) #music-window button.normal-btn { display: none; }
+html:not(.js) #music-window button.music-art { display: none; }
 a.normal-btn { display: inline-block; text-decoration: none; }
 html:not(.js) .rss-dropdown-container:hover .rss-dropdown-content,
 html:not(.js) .rss-dropdown-container:focus-within .rss-dropdown-content { display: block; }
@@ -1511,7 +1647,6 @@ html.dev-tiles #tile-bar {
 #desktop:has(#blog-window:target) #tile-bar a[href="#blog-window"],
 #desktop:has(#app-library:target) #tile-bar a[href="#app-library"],
 #desktop:has(#music-window:target) #tile-bar a[href="#music-window"],
-#desktop:has(#logo-window:target) #tile-bar a[href="#logo-window"],
 #desktop:has(#about-window:target) #tile-bar a[href="#about-window"] { background-color: var(--text-color); color: var(--win-bg-color); font-weight: bold; }
 html:not(.js) body#desktop { padding-bottom: 36px; }
 
@@ -1521,7 +1656,7 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
        DOM (and with it the floating layout and phone stacking) is untouched:
          left:   about
          middle: blog (full height, which is what forces the column breaks)
-         right:  app library, logo, music
+         right:  app library, music
        Each pane takes its content's height; only the last pane in a column
        stretches into what's left, and anything too tall scrolls inside. */
     html:not(.js) body#desktop,
@@ -1553,8 +1688,6 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
     html.dev-tiles #desktop > #blog-window { width: calc(46% - 4px) !important; }
     html:not(.js) #desktop > #app-library,
     html.dev-tiles #desktop > #app-library,
-    html:not(.js) #desktop > #logo-window,
-    html.dev-tiles #desktop > #logo-window,
     html:not(.js) #desktop > #music-window,
     html.dev-tiles #desktop > #music-window { width: calc(28% - 4px) !important; }
     /* Order and fit. Caps keep a column's panes from overflowing into a
@@ -1567,8 +1700,6 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
     html.dev-tiles #desktop > #blog-window { order: 3; flex: 0 0 100%; }
     html:not(.js) #desktop > #app-library,
     html.dev-tiles #desktop > #app-library { order: 4; max-height: 42% !important; }
-    html:not(.js) #desktop > #logo-window,
-    html.dev-tiles #desktop > #logo-window { order: 5; }
     html:not(.js) #desktop > #music-window,
     html.dev-tiles #desktop > #music-window { order: 6; flex-grow: 1; }
     html:not(.js) #desktop > #about-window h1,
@@ -1576,16 +1707,9 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
     /* Floating, the about window sizes itself to the name (max-content); as a tile it takes the column. */
     html:not(.js) #desktop > #about-window > .content,
     html.dev-tiles #desktop > #about-window > .content { width: auto; max-width: none; }
-    /* The logo pane hugs the logo. */
-    html:not(.js) #desktop > #logo-window > .content,
-    html.dev-tiles #desktop > #logo-window > .content { flex: 0 0 auto; padding: 2px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
-    html:not(.js) #desktop > #logo-window > .content > img,
-    html.dev-tiles #desktop > #logo-window > .content > img,
-    html:not(.js) #desktop > #logo-window > .content > svg,
-    html.dev-tiles #desktop > #logo-window > .content > svg { height: 120px; width: auto; max-width: 100%; }
     /* Extra windows (settings, clock; developer preview only) dock along the
        bottom at a real height instead of squeezing into a column. */
-    html.dev-tiles #desktop > .window:not(.init-closed):not(#welcome-window):not(#about-window):not(#blog-window):not(#app-library):not(#logo-window):not(#music-window) {
+    html.dev-tiles #desktop > .window:not(.init-closed):not(#welcome-window):not(#about-window):not(#blog-window):not(#app-library):not(#music-window) {
         position: fixed !important; left: 6px !important; right: 6px !important; bottom: 38px !important; top: auto !important;
         z-index: var(--z-window-active) !important;
     }

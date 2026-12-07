@@ -571,13 +571,13 @@ function buildBlogListMarkup(manifestItems, localizationData) {
 
     const keywords = [...new Set(manifestItems.flatMap((p) => p.keywords || []))];
     const filterBtn = (kw, icon, active) =>
-        `<button class="filter-btn${active ? ' active' : ''}" data-keyword="${kw}"><span class="symbol">${icon}</span> ${kw}</button>`;
+        `<button class="filter-btn${active ? ' active' : ''}" data-keyword="${kw}"><span class="symbol">${icon}</span> <span class="fb-name">${kw}</span></button>`;
     // No-JS twin of the buttons: radio + label pairs and one :has() rule per
     // keyword (styles/pelmeni2025.css shows these only under html:not(.js)).
     const slugKw = (kw) => kw.replace(/[^A-Za-z0-9_-]/g, '_');
     const filterRadio = (kw, icon, checked) =>
         `<input type="radio" class="bf-radio" name="blog-filter" id="bf-${slugKw(kw)}"${checked ? ' checked' : ''}>` +
-        `<label class="filter-btn filter-label" for="bf-${slugKw(kw)}"><span class="symbol">${icon}</span> ${kw}</label>`;
+        `<label class="filter-btn filter-label" for="bf-${slugKw(kw)}"><span class="symbol">${icon}</span> <span class="fb-name">${kw}</span></label>`;
     const noJsRules = keywords.map((kw) =>
         `html:not(.js) .window:has(#bf-${slugKw(kw)}:checked) .blog-post:not([data-keywords*="${kw}"]){display:none}`).join('\n');
     const filtersHtml = [filterBtn('All', '✧', true),

@@ -206,6 +206,7 @@ function setupStartMenu() {
         closedWindows = closedWindows.filter((win) => win !== windowToOpen);
         updateWindowList(translations, lang);
         saveLayout();
+        markActive(windowToOpen);
     }
 
     function closeWindow(windowToClose, translations, lang) {
@@ -223,6 +224,7 @@ function setupStartMenu() {
         }
         updateWindowList(translations, lang);
         saveLayout();
+        markActive();
     }
 
     /**
@@ -314,10 +316,25 @@ function setupStartMenu() {
     // --- Window manager helpers -------------------------------------------
 
     function raise(win) {
+        markActive(win);
         if (isMobile() || isTiled()) return;
         if (String(win.style.zIndex) === String(highestZIndex)) return;
         highestZIndex++;
         win.style.zIndex = highestZIndex;
+        markActive(win);
+    }
+
+    // Version 8 (Wendy): the window in front has its title bar filled and the deeper shadow (.win-active,
+    // styles/pelmeni2025.css): the open window with the highest z-index, or, on a phone or the tiled
+    // desktop, where nothing is in front of anything, the one last used.
+    let lastUsed = null;
+    function markActive(win) {
+        if (win) lastUsed = win;
+        const open = [...windows].filter((w) => getComputedStyle(w).display !== 'none');
+        const front = (isMobile() || isTiled())
+            ? (open.includes(lastUsed) ? lastUsed : open[0])
+            : open.reduce((a, w) => (!a || (parseInt(w.style.zIndex) || 0) > (parseInt(a.style.zIndex) || 0) ? w : a), null);
+        windows.forEach((w) => w.classList.toggle('win-active', w === front));
     }
 
     /** Keep at least 80px of a window and its whole title bar on screen. */
@@ -415,6 +432,7 @@ function setupStartMenu() {
         // Every script has loaded by now (zman-clock.js's date and time too): the
         // tray is complete, so it can be drawn (see .pb-tray-ready).
         updateTrayClock();
+        markActive();
         if (arranged) document.documentElement.classList.add('pb-tray-ready');
     }
 
@@ -455,8 +473,8 @@ function setupStartMenu() {
     });
     // Addresses for windows and settings pages (Wendy): /#about, /#settings/information… and the same without the #
     // (/settings/information), whose page the build writes to send the reader here (build/build.mjs, ROUTES).
-    // Keep the names in step with ROUTES there.
-    const ROUTE_WINDOWS = { about: 'about-window', blog: 'blog-window', library: 'app-library', music: 'music-window', logo: 'logo-window',
+    // Keep the names in step with ROUTES there. /#logo opens user.about, which holds the logo since Version 8.
+    const ROUTE_WINDOWS = { about: 'about-window', blog: 'blog-window', library: 'app-library', music: 'music-window', logo: 'about-window',
         keys: 'keys-window', zmanim: 'zman-clock-window', settings: 'settings-main-window' };
     const SETTINGS_TABS = { language: 'language', appearance: 'theme', information: 'info' };
     const showSettingsTab = (target) => {

@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const allButton = document.createElement('button');
         allButton.className = 'filter-btn active';
-        allButton.innerHTML = `<span class="symbol" aria-hidden="true">✧</span> All`;
+        allButton.innerHTML = `<span class="symbol" aria-hidden="true">✧</span> <span class="fb-name">All</span>`;
         allButton.dataset.keyword = 'All';
         allButton.setAttribute('aria-pressed', 'true');
         filterContainer.appendChild(allButton);
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const button = document.createElement('button');
             button.className = 'filter-btn';
             const icon = keywordIconMap[keyword] || '◆';
-            button.innerHTML = `<span class="symbol" aria-hidden="true">${icon}</span> ${keyword}`;
+            button.innerHTML = `<span class="symbol" aria-hidden="true">${icon}</span> <span class="fb-name">${keyword}</span>`;
             button.dataset.keyword = keyword;
             button.setAttribute('aria-pressed', 'false');
             filterContainer.appendChild(button);
