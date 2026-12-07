@@ -239,6 +239,68 @@ try {
         await ctx.close();
     }
 
+    // Share's heavy half (share-tools.js) waits until it's wanted: not fetched with the page, fetched
+    // when the share button is pointed at; the button then copies the page link, and a #highlight=
+    // link still draws its highlight on arrival.
+    {
+        const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+        const page = await ctx.newPage();
+        const got = [];
+        page.on('request', (r) => { if (/share-tools\.js/.test(r.url())) got.push(r.url()); });
+        await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
+        await page.waitForTimeout(800);
+        const atLoad = got.length;
+        await page.hover('#gallery-window .share-titlebar-btn');
+        await page.waitForTimeout(400);
+        const onHover = got.length;
+        await page.click('#gallery-window .share-titlebar-btn');
+        await page.waitForTimeout(500);
+        const clip = await page.evaluate(() => navigator.clipboard.readText());
+        const key = await page.$eval('article.content p[data-key]', (p) => p.dataset.key);
+        await ctx.close();
+        const c2 = await browser.newContext();
+        const p2 = await c2.newPage();
+        await p2.goto(`${BASE}/blog/sunshine/en/#highlight=${key},0,12`, { waitUntil: 'load' });
+        await p2.waitForSelector('.shared-highlight', { timeout: 5000 }).catch(() => {});
+        const lit = await p2.$$eval('.shared-highlight', (s) => s.map((x) => x.textContent.length));
+        await c2.close();
+        ok(atLoad === 0 && onHover === 1 && /\?l=en$/.test(clip) && lit.length === 1 && lit[0] === 12,
+            `Share: its tools load when wanted, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
+    }
+
+    // The body font comes in slices: an English page fetches the Latin one (and the Hebrew one, for
+    // the clock's Hebrew date), never the whole font or the rest; a Hebrew page preloads both and
+    // draws its Hebrew in FrankRuhl. A saved theme and mode still take hold with the settings
+    // window shut.
+    {
+        const c = await browser.newContext();
+        await c.addInitScript(() => { localStorage.setItem('pelmeniboiler-mode', 'lcd'); localStorage.setItem('pelmeniboiler-theme', 'techelet'); });
+        const p = await c.newPage();
+        const fonts = [];
+        p.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) fonts.push(m[0]); });
+        await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
+        await p.waitForTimeout(1200);
+        const state = await p.evaluate(() => ({
+            theme: document.documentElement.classList.contains('techelet-mode'),
+            lcd: document.documentElement.classList.contains('lcd-mode'),
+            settingsShut: !document.getElementById('settings-window') || getComputedStyle(document.getElementById('settings-window')).display === 'none',
+        }));
+        await c.close();
+        const c2 = await browser.newContext();
+        const p2 = await c2.newPage();
+        await p2.goto(`${BASE}/blog/dixie_and_vegas/he/`, { waitUntil: 'load' });
+        await p2.waitForTimeout(1200);
+        const he = await p2.evaluate(() => ({
+            preloads: [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => l.getAttribute('href').split('/').pop()),
+            drawn: document.fonts.check('16px FrankRuhl', 'שלום') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'FrankRuhl' && f.status === 'loaded' && /5D0/.test(f.unicodeRange)),
+        }));
+        await c2.close();
+        ok(fonts.includes('FrankRuhl-latin.woff2') && !fonts.includes('FrankRuhl.woff2') && !fonts.includes('FrankRuhl-rest.woff2')
+            && he.preloads.includes('FrankRuhl-latin.woff2') && he.preloads.includes('FrankRuhl-hebrew.woff2') && he.drawn
+            && state.theme && state.lcd && state.settingsShut,
+        `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, he, state })})`);
+    }
+
     // ============ ZINE ============
     {
         const ctx = await browser.newContext();

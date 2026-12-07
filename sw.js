@@ -18,6 +18,7 @@ const PRECACHE = [
     '/scripts/settings.js',
     '/scripts/start-menu.js',
     '/scripts/share.js',
+    '/scripts/share-tools.js',
     '/scripts/eink-dither.js',
     '/scripts/notify-bell.js',
     '/scripts/zman-clock.js',

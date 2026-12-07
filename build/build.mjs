@@ -1065,6 +1065,11 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
             // Language + direction.
             root.setAttribute('lang', lang);
             root.setAttribute('dir', RTL_LANGS.has(lang) ? 'rtl' : 'ltr');
+            // A Hebrew page draws its words from the body font's Hebrew slice too: fetch it with the Latin one.
+            const latinFont = doc.querySelector('link[rel="preload"][href$="FrankRuhl-latin.woff2"]');
+            if (lang === 'he' && latinFont && !doc.querySelector('link[href$="FrankRuhl-hebrew.woff2"]')) {
+                latinFont.insertAdjacentHTML('afterend', '\n    <link rel="preload" href="/styles/fonts/slices/FrankRuhl-hebrew.woff2" as="font" type="font/woff2" crossorigin>');
+            }
 
             // Localized <title> and <meta description>.
             const titleText = stripHtml(titleKey && lookup(lang, titleKey));
