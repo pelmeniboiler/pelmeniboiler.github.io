@@ -916,8 +916,9 @@ ${rows(missing, '∅')}
 /**
  * theme-loader.js must run before first paint (it sets the theme classes), so
  * as an external file it is a render-blocking request on every page. It is
- * 3 KB: put it in the page instead. The file itself stays for anything that
- * still references it.
+ * small: put it in the page instead. The file itself stays for anything that
+ * still references it. It also arranges the windows before they are drawn: the
+ * call to that goes at the end of each page's <body>.
  */
 async function inlineThemeLoader(rootDir) {
     const loaderPath = path.join(rootDir, 'scripts/theme-loader.js');
@@ -938,8 +939,13 @@ async function inlineThemeLoader(rootDir) {
             const html = await fs.readFile(full, 'utf-8');
             if (!TAG.test(html)) continue;
             TAG.lastIndex = 0;
-            await fs.writeFile(full, html.replace(TAG, () => `<script>${code}</script>`)
-                .replace(MAIN_CSS, (m, script) => (script ? m : `${m}<script>window.pbThemeLink&&pbThemeLink()</script>`)));
+            let out = html.replace(TAG, () => `<script>${code}</script>`)
+                .replace(MAIN_CSS, (m, script) => (script ? m : `${m}<script>window.pbThemeLink&&pbThemeLink()</script>`));
+            // ...and arrange the windows as the last thing in <body>, once they are all parsed and
+            // before they are first drawn (pbArrange in theme-loader.js; until then they are invisible).
+            const end = out.lastIndexOf('</body>');
+            if (end >= 0) out = `${out.slice(0, end)}<script>window.pbArrange&&pbArrange()</script>${out.slice(end)}`;
+            await fs.writeFile(full, out);
             n += 1;
         }
     };

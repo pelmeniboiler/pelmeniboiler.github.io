@@ -415,6 +415,12 @@ html.emoji-pending .symbol { font-family: sans-serif; }
     flex-direction: column;
 }
 .window.init-closed { display: none; }
+/* Drawn once, in place: the windows stay invisible until theme-loader.js's pbArrange has moved them
+   out of each other's way (called at the end of <body>, before the first paint), and the tray until
+   start-menu.js has filled in its icons and clock (it grows to the left as they arrive). Without
+   JavaScript nothing waits. */
+html.js:not(.pb-arranged) .window,
+html.js:not(.pb-tray-ready) #tray { visibility: hidden; }
 .title-bar { background-color: var(--inv-bg-color); color: var(--inv-text-color); border-bottom: 2px solid var(--border-color); cursor: var(--cur-move); padding: 0 6px; display: flex; align-items: center; flex-shrink: 0; height: 28px; box-sizing: border-box; }
 .title { color: var(--inv-text-color); font-weight: bold; flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A page whose only heading is its window's title (the folder pages, /blog/) has it as an h1, drawn like any title. */

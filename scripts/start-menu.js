@@ -332,11 +332,9 @@ function setupStartMenu() {
     }
 
     // Positions and closed windows persist per page (localStorage; the reset
-    // button in settings clears every pelmeniboiler-* key).
+    // button in settings clears every pelmeniboiler-* key). theme-loader.js
+    // restores them, before the windows are first drawn.
     const LAYOUT_KEY = `pelmeniboiler-layout:${location.pathname}`;
-    function loadLayout() {
-        try { return JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}; } catch (_) { return {}; }
-    }
     function saveLayout() {
         if (isMobile() || isTiled()) return;
         const pos = {};
@@ -349,30 +347,6 @@ function setupStartMenu() {
         const view = [document.documentElement.clientWidth, document.documentElement.clientHeight];
         try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ pos, closed, view })); } catch (_) { /* storage unavailable */ }
     }
-    // Positions are only worth restoring on a screen like the one they were arranged on: moved on a wide
-    // screen, they would hang off a narrower one. Then the windows keep the fresh arrangement (closed
-    // windows stay closed either way). A layout saved before the size was kept counts if it all fits.
-    function layoutFits(pos, view) {
-        const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-        if (view) return Math.abs(view[0] - vw) <= 40 && Math.abs(view[1] - vh) <= 120;
-        return [...windows].every((w) => !pos[w.id] || pos[w.id][0] + w.offsetWidth <= vw);
-    }
-    function applySavedLayout() {
-        const { pos: saved = {}, closed = [], view } = loadLayout();
-        const pos = layoutFits(saved, view) ? saved : {};
-        windows.forEach((w) => {
-            if (!w.id) return;
-            if (closed.includes(w.id) && w.dataset.startedOpen === '1') {
-                w.style.display = 'none';
-                if (!closedWindows.includes(w)) closedWindows.push(w);
-            } else if (pos[w.id]) {
-                const p = clampPosition(w, pos[w.id][0], pos[w.id][1]);
-                w.style.left = `${p.x}px`;
-                w.style.top = `${p.y}px`;
-            }
-        });
-    }
-
     /** Accessible names and roles; decorative icon glyphs hidden from screen readers. */
     function labelWindows() {
         windows.forEach((w, i) => {
@@ -409,6 +383,11 @@ function setupStartMenu() {
     }
 
     function initialize(translations, lang) {
+        // The windows were arranged before they were first drawn (pbArrange, in
+        // theme-loader.js), or were waiting for this page's translation: arrange
+        // whatever is still unplaced now, then read off which windows are closed.
+        if (window.pbArrange) window.pbArrange(true);
+        else document.documentElement.classList.add('pb-arranged');
         windows.forEach(win => {
             const isExplicitlyClosed = win.classList.contains('init-closed');
             const isVisuallyHidden = getComputedStyle(win).display === 'none';
@@ -417,62 +396,15 @@ function setupStartMenu() {
             }
         });
 
-        if (!isMobile() && !isTiled()) {
-            const openWindows = Array.from(windows).filter(win => !closedWindows.includes(win));
-            const placedRects = [];
-            const margin = 15;
-
-            const doRectsOverlap = (r1, r2) => !(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom);
-
-            openWindows.forEach(win => {
-                win.style.position = 'absolute';
-                win.style.visibility = 'hidden';
-                win.style.display = 'flex';
-
-                let currentRect = win.getBoundingClientRect();
-                let newRect = { left: currentRect.left, top: currentRect.top, width: currentRect.width, height: currentRect.height };
-                let hasCollision;
-
-                do {
-                    hasCollision = false;
-                    for (const placedRect of placedRects) {
-                        const potentialRect = { left: newRect.left, top: newRect.top, right: newRect.left + newRect.width, bottom: newRect.top + newRect.height };
-                        if (doRectsOverlap(potentialRect, placedRect)) {
-                            hasCollision = true;
-                            newRect.top = placedRect.bottom + margin;
-                            break;
-                        }
-                    }
-                } while (hasCollision);
-
-                const viewportHeight = window.innerHeight;
-                const viewportWidth = window.innerWidth;
-
-                if (newRect.top + 50 > viewportHeight || newRect.left + 50 > viewportWidth) {
-                    win.style.display = 'none';
-                    win.style.visibility = 'visible';
-                    closedWindows.push(win);
-                } else {
-                    win.style.left = `${newRect.left}px`;
-                    win.style.top = `${newRect.top}px`;
-                    win.style.visibility = 'visible';
-
-                    placedRects.push({
-                        left: newRect.left,
-                        top: newRect.top,
-                        right: newRect.left + newRect.width,
-                        bottom: newRect.top + newRect.height
-                    });
-                }
-            });
-        }
-
-        if (!isMobile() && !isTiled()) applySavedLayout();
         labelWindows();
         setupWindowInteractions(translations, lang);
         setupMobileMenu();
         setupMobileNav();
         updateWindowList(translations, lang);
+        // Every script has loaded by now (zman-clock.js's date and time too): the
+        // tray is complete, so it can be drawn (see .pb-tray-ready).
+        updateTrayClock();
+        document.documentElement.classList.add('pb-tray-ready');
     }
 
     // --- Keyboard ----------------------------------------------------------
