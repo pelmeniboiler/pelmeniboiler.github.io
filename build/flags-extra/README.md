@@ -56,16 +56,16 @@ ru-ad … ru-ud, ru-cr, ru-sev: Russia's republics, and Crimea and Sevastopol un
 (credits in styles/flags/LICENSE.txt), made smaller by svgo with every transform baked into the coordinates (<use>
 inlined, shapes made paths). Buryatia's soyombo is a paler yellow than its stripe, so the two can take different colours.
 
-ru-alt … ru-zab, ru-zap: Russia's oblasts, krais, federal cities and okrugs, and Russia's flag for Zaporozhye, from the
-@russian-flags/regions npm package (credits in styles/flags/LICENSE.txt), made smaller by svgo with every transform baked
+ru-alt … ru-zab: Russia's oblasts, krais, federal cities and okrugs, from the @russian-flags/regions npm package (credits in styles/flags/LICENSE.txt), made smaller by svgo with every transform baked
 into the coordinates (inside clip paths too: Voronezh's hill is clipped). Belgorod's black corner is white (Wendy), and
 Khanty-Mansi's white stripe at the fly is gone (Wendy). Its ru-khe was Ukraine's Kherson flag (Wendy spotted it).
 
-ru-khe, ua-05 … ua-77: Russia's flag for Kherson, and Ukraine's oblasts and Kyiv, Commons' drawings Wendy downloaded,
+ru-khe, ru-zap, ua-05 … ua-77: Russia's flags for Kherson and Zaporozhye (the official drawing; the package's was the
+same), and Ukraine's oblasts and Kyiv, Commons' drawings Wendy downloaded,
 prepared the same way (Illustrator's private data dropped). Ternopil's gradients are flat gold: the build read their
 shading as dark.
 
-arms/ru-al … arms/ru-zab: Russian regions whose flags are only stripes, triangles or waves in two colours, drawn as
+arms/ru-al … arms/ru-zab, arms/ru-ko: Russian regions whose flags are only stripes, triangles or waves in two colours, drawn as
 their arms on white (Wendy), Commons' drawings, prepared the same way.
 
 sh, ac, ta, arms/jm: Saint Helena's, Ascension's and Tristan da Cunha's flags and Jamaica's arms, Commons' drawings Wendy

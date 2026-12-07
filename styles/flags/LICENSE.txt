@@ -171,14 +171,15 @@ Tatarstan.svg", Urmas), Tuva ("Flag of Tuva.svg", Mysid), Udmurtia ("Flag of Udm
 of Crimea.svg", after A. Malgin and V. Trusov's design, vectorised by Madden) and Sevastopol ("Flag of Sevastopol.svg",
 Leonid 2). Under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), changed the same way: Khakassia ("Flag
 of Khakassia.svg", Fibonacci).
-Russia's oblasts, krais, federal cities, autonomous okrugs and the Jewish Autonomous Oblast, and Russia's flag for
-Zaporozhye Oblast (ru-alt … ru-zab, ru-zap): from the @russian-flags/regions npm package, version
+Russia's oblasts, krais, federal cities, autonomous okrugs and the Jewish Autonomous Oblast (ru-alt … ru-zab): from
+the @russian-flags/regions npm package, version
 1.0.2 (https://github.com/russian-flags/regions; its code MIT, its drawings "keep their original licenses", their makers
 not named there). The flags are official symbols of Russia's regions, outside copyright under article 1259(6) of the
 Civil Code of the Russian Federation. Changed: recoloured, made smaller by svgo, their transforms baked into their
 coordinates.
-Russia's flag for Kherson Oblast (ru-khe), from Commons ("Flag of Kherson Oblast (Russia).svg", author unknown), public
-domain as a state symbol (PD-RU-exempt), changed the same way.
+Russia's flags for Kherson and Zaporozhye oblasts (ru-khe, ru-zap), from Commons ("Flag of Kherson Oblast (Russia).svg",
+author unknown; "Flag of the Russian administered Zaporizhzhia Oblast.svg", Perksport), public domain as state symbols
+(PD-RU-exempt), changed the same way.
 Russian regions' arms on white in place of their flags (build/flags-extra/arms), from Commons, public domain as state
 symbols (PD-RU-exempt), recoloured: the Altai Republic ("Coat of arms of Altai Republic.svg", vectorised by Perhelion),
 Amur ("Coat of Arms of Amur Oblast.svg"), Chechnya ("Coat of arms of Chechnya.svg"), Khabarovsk ("Coat of arms of
@@ -190,7 +191,7 @@ of Tatarstan.svg", after I. Zagitov, N. Khanzafarov, E. Saginov and R. Fakhrutdi
 Tyumen Oblast.svg", the Government of Tyumen Oblast), the Jewish Autonomous Oblast ("Coat of arms of the Jewish
 Autonomous Oblast.svg", Hellerick) and Zabaykalsky ("Coat of arms of Zabaykalsky Krai.svg"). Under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0), changed the same way: Kaliningrad ("Coat of Arms of Kaliningrad
-Oblast (Latest version).svg", Katuni5).
+Oblast (Latest version).svg", Katuni5) and Komi ("Coat of arms of Komi (large).svg", Vichycombo).
 Ukraine's oblasts and Kyiv (ua-05 … ua-77), from Commons, public domain as state symbols (changed: recoloured, made
 smaller by svgo, their transforms baked into their coordinates; Ternopil's gradients made flat gold): Vinnytsia Oblast ("Prapor Vinnytskoyi oblasti.svg", Alex K); Volyn Oblast ("Flag of Volyn Oblast (3-2).svg", Бондаренко Геннадій Васильович); Luhansk Oblast ("Flag of Luhansk Oblast.svg", Leonid 2); Dnipropetrovsk Oblast ("Flag of Dnipropetrovsk Oblast.svg", О.Ю.Потап (flag design), user:Hellerick (SVG)); Donetsk Oblast ("Flag of Donetsk Oblast.svg", Mysid); Zhytomyr Oblast ("Flag of Zhytomyr Oblast (2003).svg", О. Руденко); Zakarpattia Oblast ("Flag of Zakarpattia Oblast.svg", YoungstownToast); Zaporizhzhia Oblast ("Flag of Zaporizhia Oblast.svg", V. Pilipenko); Ivano-Frankivsk Oblast ("Flag of Ivano-Frankivsk Oblast.svg", flag design:A.Grechylo; SVG: User:Shakal07); Kyiv ("Flag of Kyiv Kurovskyi.svg", Leonid76); Kyiv Oblast ("Flag of Kyiv Oblast.svg", author unknown); Kirovohrad Oblast ("Flag of Kirovohrad Oblast.svg", flag design: В. Є. Кривенко, К. В. Шляховий; SVG version: Mysid, Perhelion); Lviv Oblast ("Flag of Lviv Oblast (2001).svg", Орест Гнатів, Іван Сварник); Mykolaiv Oblast ("Flag of Mykolaiv Oblast (2026).svg", author unknown); Odesa Oblast ("Flag of Odesa Oblast.svg", Leonid 2); Poltava Oblast ("Flag of Poltava Oblast.svg", Original: Y.Shyriai Vector: Eugeniy, Permjak); Rivne Oblast ("Flag of Rivne Oblast.svg", UP9 and NikNaks, from the oblast's arms); Sumy Oblast ("Flag of Sumy Oblast.svg", Ю. Н. Шелковников. Svg - Leonid 2); Ternopil Oblast ("Flag of Ternopil Oblast.svg", Ahnode); Kharkiv Oblast ("Flag of Kharkiv Oblast Original.svg", Лобачев Владимир.); Kherson Oblast ("Flag of Kherson Oblast.svg", Сергей Сазонов, Юрий Щепелев. Svg - Leonid 2); Khmelnytskyi Oblast ("Flag of Khmelnytskyi Oblast.svg", Leonid 2); Cherkasy Oblast ("Flag of Cherkasy Oblast.svg", Olexandra and Mykola Telizhenko. Svg - Leonid 2); Chernihiv Oblast ("Flag of Chernihiv Oblast.svg", Alex K); Chernivtsi Oblast ("Flag of Chernivtsi Oblast.svg", Leonid 2).
 Saint Helena, Ascension and Tristan da Cunha, Commons' drawings Wendy sent (changed: recoloured, made smaller by svgo,
