@@ -45,9 +45,9 @@ phone, bread = contours(0x1F4F1), contours(0x1F35E)
 # notch it doubles the rim), the rest the screen, its shadow and the keys. bread: 0 the outline, 2 the front slice.
 
 # The phone's body inside its rim (font units) → the slice: sides at XL and XR; the bottom along the slice's bottom
-# edge, (264,-132) to (874,-313); the top tilted two thirds as much, so the face opens out a little to the right.
+# edge, (264,-132) to (874,-313); the top tilted half as much, so the face opens out a little to the right.
 PX0, PY0, PX1, PY1 = 113, -287, 865, 1253
-XL, XR, B0, T0, KB, KT = 250, 980, -20, 860, -0.297, -0.20
+XL, XR, B0, T0, KB, KT = 250, 980, -20, 860, -0.297, -0.15
 
 
 def fan(x, y):
