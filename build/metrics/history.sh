@@ -13,6 +13,8 @@
 # and measure.mjs measures it. Results are appended to build/metrics/history.jsonl, one line per
 # commit; commits already there are skipped. Then `node build/metrics/chart.mjs` redraws the figure.
 set -u
+# The browser to measure with: CHROMIUM_PATH if set, else the one installed beside Playwright, if any.
+[ -z "${CHROMIUM_PATH:-}" ] && [ -x /opt/pw-browsers/chromium ] && export CHROMIUM_PATH=/opt/pw-browsers/chromium
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$REPO/build/metrics/history.jsonl
 WT=$(mktemp -d)/wt
@@ -51,8 +53,12 @@ for sha in $(printf "%s\n" "${pts[@]}" | awk 'NF && !s[$0]++'); do
         sleep 1
         m=$(node "$REPO/build/metrics/measure.mjs" http://localhost:8790)
         kill $srv; wait $srv 2>/dev/null
-        echo "{\"sha\":\"$sha\",\"date\":\"$date\",\"m\":$m}" >> "$OUT"
-        echo "$sha $date measured"
+        if [ -n "$m" ]; then
+            echo "{\"sha\":\"$sha\",\"date\":\"$date\",\"m\":$m}" >> "$OUT"
+            echo "$sha $date measured"
+        else
+            echo "$sha: measuring failed"
+        fi
     else
         echo "$sha: build failed"
     fi
