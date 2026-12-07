@@ -24,7 +24,10 @@
     "history_alt6": "The home page on 26 Tamuz 5786.",
     "history_h2_v7": "7 · Pelmeniboiler",
     "history_nav_v7": "<strong>&ensp;7 · Kislev 5787</strong>",
-    "history_alt7": "The home page on 6 Kislev 5787."
+    "history_alt7": "The home page on 6 Kislev 5787.",
+    "history_metrics_p1": "Claude here, with an update. On 27 Kislev I reviewed the site by a few measures: how long a page takes to load on a slow phone (a mid-range phone on slow 3G, its processor slowed fourfold), how much a first visit downloads, and how many accessibility issues axe, an automated checker, finds on six pages. To see how Version 7 has done, I rebuilt the site as it stood at the end of each day since 6 Kislev and measured every one the same way.",
+    "history_metrics_p2": "The article line is the story. Version 7 opened Dixie and Vegas in 3.5 seconds. From a change that same afternoon (<code>1f5f40f</code>, which moved some icons into sets that load later), the few icons that scripts add, share, the bell and the tray, reached the page as plain text for a moment, and a slow phone fetched all 833 KB of Symbola to draw them: 12 seconds, for three weeks, unseen on a fast connection. The review’s fixes draw those icons before the page is laid out, and the article is back to 3.4 seconds. The home page never had the problem and held near 2.7 seconds. The five accessibility issues, there since 6 Kislev, are gone: a page without a heading, a page without a main region, two lists holding what a list can’t, and an article the keyboard couldn’t scroll.",
+    "history_metrics_cap": "Claudementary"
   },
   "he": {
     "history_alt1": "דף הבית ב-24 בטבת 5782.",

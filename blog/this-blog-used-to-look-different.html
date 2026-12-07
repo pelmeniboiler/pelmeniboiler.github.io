@@ -22,6 +22,16 @@
         .tl-st { stroke: var(--text-color); stroke-width: 1; }
         .tl-rim { fill: none; stroke: var(--text-color); stroke-width: 1.5; }
         .tl-t { fill: var(--text-color); font-size: 13px; } .tl-n { fill: var(--text-color); font-size: 14px; font-weight: bold; }
+        /* The metrics' line charts (build/metrics/chart.mjs): lines in ink, solid or dashed; the hover targets invisible. */
+        .tl-line { fill: none; stroke: var(--text-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .tl-dash { stroke-dasharray: 6 5; }
+        .tl-pt { fill: var(--text-color); stroke: var(--win-bg-color); stroke-width: 2; }
+        .tl-pt-open { fill: var(--win-bg-color); stroke: var(--text-color); stroke-width: 2; }
+        .tl-thin { stroke-dasharray: 2 3; }
+        .tl-small { font-size: 11px; }
+        .tl-hit { fill: transparent; }
+        .tl-lead { stroke-width: 0.75; }
+        .tl-scroll { overflow-x: auto; }   /* the numbers, sideways on a narrow screen */
         .tl-meta { font-family: monospace; font-size: 13px; margin: 4px 0; }
         .tl-meta code { border: 1px solid var(--text-color); padding: 0 4px; }
     </style>
@@ -88,6 +98,103 @@
             <p class="tl-meta"><time datetime="2026-11-16">6 Kislev 5787</time> → … · <code>520f8d9</code> · 423 commits · 249 files</p>
             <img src="/photos/timeline/07-2026-11-16.png" alt="The home page on 6 Kislev 5787." data-alt-key="history_alt7" class="article-image">
             <p class="tl-meta">480 KB · 22 requests — scripts 145 · images 123 · fonts 74 · page 67 · styles 65 · data 6</p>
+            <!-- Claudementary: what Claude writes, in a dashed box, with a Claudemoji Claude picks for it in the corner. -->
+            <figure class="claude-box" id="metrics">
+                <p data-key="history_metrics_p1"></p>
+                <!--METRICS:START-->
+<svg class="tl-fig" viewBox="0 0 640 220" role="img" aria-labelledby="mx-s-t mx-s-d"><title id="mx-s-t">Seconds to load on a slow phone, since 6 Kislev</title><desc id="mx-s-d">6 Kislev: article 3.5 s, home 2.8 s. 6 Kislev: article 11.9 s, home 2.5 s. 7 Kislev: article 11.9 s, home 2.5 s. 8 Kislev: article 11.9 s, home 2.5 s. 9 Kislev: article 11.9 s, home 2.5 s. 10 Kislev: article 11.9 s, home 2.5 s. 12 Kislev: article 11.9 s, home 2.5 s. 19 Kislev: article 12.1 s, home 2.7 s. 20 Kislev: article 12.1 s, home 2.7 s. 21 Kislev: article 12.2 s, home 2.7 s. 22 Kislev: article 12.1 s, home 2.7 s. 23 Kislev: article 12.2 s, home 2.7 s. 24 Kislev: article 12.1 s, home 2.7 s. 25 Kislev: article 12.1 s, home 2.7 s. 26 Kislev: article 12.1 s, home 2.7 s. 27 Kislev: article 12.2 s, home 2.7 s. 27 Kislev: article 3.4 s, home 2.7 s.</desc><line class="tl-st" x1="47" y1="176" x2="52" y2="176"/><text class="tl-t" x="44" y="180" text-anchor="end">0</text><line class="tl-st" x1="47" y1="127.3" x2="52" y2="127.3"/><text class="tl-t" x="44" y="131.3" text-anchor="end">5</text><line class="tl-st" x1="47" y1="78.7" x2="52" y2="78.7"/><text class="tl-t" x="44" y="82.7" text-anchor="end">10</text><line class="tl-st" x1="47" y1="30" x2="52" y2="30"/><text class="tl-t" x="44" y="34" text-anchor="end">15</text><line class="tl-st" x1="52" y1="176" x2="548" y2="176"/><line class="tl-st" x1="52" y1="24" x2="52" y2="176"/><text class="tl-t" x="52" y="16" text-anchor="middle">s</text><text class="tl-t" x="52" y="196" text-anchor="start">6 Kislev</text><text class="tl-t" x="397.7" y="196" text-anchor="middle">20 Kislev</text><text class="tl-t" x="548" y="196" text-anchor="end">27 Kislev</text><text class="tl-t" x="548" y="212" text-anchor="end">5787</text><line class="tl-st tl-thin" x1="548" y1="24" x2="548" y2="176"/><text class="tl-t tl-small" x="544" y="36" text-anchor="end">review fixes</text><polyline class="tl-line" points="52,142.1 52.5,60.6 80.2,60.4 104.9,60.3 127.6,60.5 151.4,60.4 199.4,60.3 373.4,58.3 397.7,58.2 422,57.5 446.4,57.8 470.7,57.7 493.5,57.8 519.9,57.9 542.7,57.9 547,57.7 548,142.8"/><circle class="tl-pt" cx="52" cy="142.1" r="4"/><circle class="tl-pt" cx="52.5" cy="60.6" r="4"/><circle class="tl-pt" cx="80.2" cy="60.4" r="4"/><circle class="tl-pt" cx="104.9" cy="60.3" r="4"/><circle class="tl-pt" cx="127.6" cy="60.5" r="4"/><circle class="tl-pt" cx="151.4" cy="60.4" r="4"/><circle class="tl-pt" cx="199.4" cy="60.3" r="4"/><circle class="tl-pt" cx="373.4" cy="58.3" r="4"/><circle class="tl-pt" cx="397.7" cy="58.2" r="4"/><circle class="tl-pt" cx="422" cy="57.5" r="4"/><circle class="tl-pt" cx="446.4" cy="57.8" r="4"/><circle class="tl-pt" cx="470.7" cy="57.7" r="4"/><circle class="tl-pt" cx="493.5" cy="57.8" r="4"/><circle class="tl-pt" cx="519.9" cy="57.9" r="4"/><circle class="tl-pt" cx="542.7" cy="57.9" r="4"/><circle class="tl-pt" cx="547" cy="57.7" r="4"/><circle class="tl-pt" cx="548" cy="142.8" r="4"/><polyline class="tl-line tl-dash" points="52,149.1 52.5,151.8 80.2,151.5 104.9,151.4 127.6,151.3 151.4,151.5 199.4,151.4 373.4,150 397.7,150.1 422,150 446.4,149.7 470.7,149.7 493.5,149.8 519.9,149.7 542.7,149.8 547,149.8 548,149.7"/><circle class="tl-pt-open" cx="52" cy="149.1" r="4"/><circle class="tl-pt-open" cx="52.5" cy="151.8" r="4"/><circle class="tl-pt-open" cx="80.2" cy="151.5" r="4"/><circle class="tl-pt-open" cx="104.9" cy="151.4" r="4"/><circle class="tl-pt-open" cx="127.6" cy="151.3" r="4"/><circle class="tl-pt-open" cx="151.4" cy="151.5" r="4"/><circle class="tl-pt-open" cx="199.4" cy="151.4" r="4"/><circle class="tl-pt-open" cx="373.4" cy="150" r="4"/><circle class="tl-pt-open" cx="397.7" cy="150.1" r="4"/><circle class="tl-pt-open" cx="422" cy="150" r="4"/><circle class="tl-pt-open" cx="446.4" cy="149.7" r="4"/><circle class="tl-pt-open" cx="470.7" cy="149.7" r="4"/><circle class="tl-pt-open" cx="493.5" cy="149.8" r="4"/><circle class="tl-pt-open" cx="519.9" cy="149.7" r="4"/><circle class="tl-pt-open" cx="542.7" cy="149.8" r="4"/><circle class="tl-pt-open" cx="547" cy="149.8" r="4"/><circle class="tl-pt-open" cx="548" cy="149.7" r="4"/><line class="tl-st tl-lead" x1="554" y1="142.8" x2="567" y2="128"/><text class="tl-t" x="570" y="132">article</text><text class="tl-t tl-small" x="570" y="146">3.4 s</text><line class="tl-st tl-lead" x1="554" y1="149.7" x2="567" y2="158"/><text class="tl-t" x="570" y="162">home</text><text class="tl-t tl-small" x="570" y="176">2.7 s</text><rect class="tl-hit" x="52" y="24" width="0.3" height="152"><title>6 Kislev 5787 · 520f8d9
+article: 3.5 s
+home: 2.8 s</title></rect><rect class="tl-hit" x="52.3" y="24" width="14.1" height="152"><title>6 Kislev 5787 · 0da2487
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="66.3" y="24" width="26.2" height="152"><title>7 Kislev 5787 · b544fc9
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="92.5" y="24" width="23.7" height="152"><title>8 Kislev 5787 · d6fa6bf
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="116.3" y="24" width="23.2" height="152"><title>9 Kislev 5787 · 80de723
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="139.5" y="24" width="35.9" height="152"><title>10 Kislev 5787 · 5fb54fa
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="175.4" y="24" width="111" height="152"><title>12 Kislev 5787 · f98fb8a
+article: 11.9 s
+home: 2.5 s</title></rect><rect class="tl-hit" x="286.4" y="24" width="99.1" height="152"><title>19 Kislev 5787 · adfddcb
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="385.5" y="24" width="24.3" height="152"><title>20 Kislev 5787 · 53be3d6
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="409.8" y="24" width="24.3" height="152"><title>21 Kislev 5787 · 47afce1
+article: 12.2 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="434.2" y="24" width="24.4" height="152"><title>22 Kislev 5787 · c4fbcb4
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="458.6" y="24" width="23.5" height="152"><title>23 Kislev 5787 · af50700
+article: 12.2 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="482.1" y="24" width="24.6" height="152"><title>24 Kislev 5787 · 8fe3785
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="506.7" y="24" width="24.6" height="152"><title>25 Kislev 5787 · 0a6f8bd
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="531.3" y="24" width="13.6" height="152"><title>26 Kislev 5787 · ab81d65
+article: 12.1 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="544.8" y="24" width="2.7" height="152"><title>27 Kislev 5787 · 1dc1b0f
+article: 12.2 s
+home: 2.7 s</title></rect><rect class="tl-hit" x="547.5" y="24" width="0.5" height="152"><title>27 Kislev 5787 · 992a5f9
+article: 3.4 s
+home: 2.7 s</title></rect></svg>
+<svg class="tl-fig" viewBox="0 0 640 220" role="img" aria-labelledby="mx-kb-t mx-kb-d"><title id="mx-kb-t">Kilobytes a first visit downloads, since 6 Kislev</title><desc id="mx-kb-d">6 Kislev: article 509 KB, home 472 KB. 6 Kislev: article 1,291 KB, home 396 KB. 7 Kislev: article 1,291 KB, home 400 KB. 8 Kislev: article 1,295 KB, home 407 KB. 9 Kislev: article 1,295 KB, home 407 KB. 10 Kislev: article 1,295 KB, home 407 KB. 12 Kislev: article 1,296 KB, home 408 KB. 19 Kislev: article 1,331 KB, home 442 KB. 20 Kislev: article 1,332 KB, home 443 KB. 21 Kislev: article 1,332 KB, home 444 KB. 22 Kislev: article 1,339 KB, home 447 KB. 23 Kislev: article 1,339 KB, home 448 KB. 24 Kislev: article 1,340 KB, home 449 KB. 25 Kislev: article 1,340 KB, home 449 KB. 26 Kislev: article 1,340 KB, home 449 KB. 27 Kislev: article 1,340 KB, home 449 KB. 27 Kislev: article 510 KB, home 451 KB.</desc><line class="tl-st" x1="47" y1="176" x2="52" y2="176"/><text class="tl-t" x="44" y="180" text-anchor="end">0</text><line class="tl-st" x1="47" y1="127.3" x2="52" y2="127.3"/><text class="tl-t" x="44" y="131.3" text-anchor="end">500</text><line class="tl-st" x1="47" y1="78.7" x2="52" y2="78.7"/><text class="tl-t" x="44" y="82.7" text-anchor="end">1,000</text><line class="tl-st" x1="47" y1="30" x2="52" y2="30"/><text class="tl-t" x="44" y="34" text-anchor="end">1,500</text><line class="tl-st" x1="52" y1="176" x2="548" y2="176"/><line class="tl-st" x1="52" y1="24" x2="52" y2="176"/><text class="tl-t" x="52" y="16" text-anchor="middle">KB</text><text class="tl-t" x="52" y="196" text-anchor="start">6 Kislev</text><text class="tl-t" x="397.7" y="196" text-anchor="middle">20 Kislev</text><text class="tl-t" x="548" y="196" text-anchor="end">27 Kislev</text><text class="tl-t" x="548" y="212" text-anchor="end">5787</text><line class="tl-st tl-thin" x1="548" y1="24" x2="548" y2="176"/><text class="tl-t tl-small" x="544" y="36" text-anchor="end">review fixes</text><polyline class="tl-line" points="52,126.5 52.5,50.3 80.2,50.3 104.9,50 127.6,50 151.4,50 199.4,49.9 373.4,46.4 397.7,46.4 422,46.4 446.4,45.7 470.7,45.7 493.5,45.6 519.9,45.6 542.7,45.6 547,45.6 548,126.4"/><circle class="tl-pt" cx="52" cy="126.5" r="4"/><circle class="tl-pt" cx="52.5" cy="50.3" r="4"/><circle class="tl-pt" cx="80.2" cy="50.3" r="4"/><circle class="tl-pt" cx="104.9" cy="50" r="4"/><circle class="tl-pt" cx="127.6" cy="50" r="4"/><circle class="tl-pt" cx="151.4" cy="50" r="4"/><circle class="tl-pt" cx="199.4" cy="49.9" r="4"/><circle class="tl-pt" cx="373.4" cy="46.4" r="4"/><circle class="tl-pt" cx="397.7" cy="46.4" r="4"/><circle class="tl-pt" cx="422" cy="46.4" r="4"/><circle class="tl-pt" cx="446.4" cy="45.7" r="4"/><circle class="tl-pt" cx="470.7" cy="45.7" r="4"/><circle class="tl-pt" cx="493.5" cy="45.6" r="4"/><circle class="tl-pt" cx="519.9" cy="45.6" r="4"/><circle class="tl-pt" cx="542.7" cy="45.6" r="4"/><circle class="tl-pt" cx="547" cy="45.6" r="4"/><circle class="tl-pt" cx="548" cy="126.4" r="4"/><polyline class="tl-line tl-dash" points="52,130.1 52.5,137.5 80.2,137.1 104.9,136.4 127.6,136.4 151.4,136.4 199.4,136.3 373.4,133 397.7,132.9 422,132.8 446.4,132.5 470.7,132.4 493.5,132.3 519.9,132.3 542.7,132.3 547,132.3 548,132.1"/><circle class="tl-pt-open" cx="52" cy="130.1" r="4"/><circle class="tl-pt-open" cx="52.5" cy="137.5" r="4"/><circle class="tl-pt-open" cx="80.2" cy="137.1" r="4"/><circle class="tl-pt-open" cx="104.9" cy="136.4" r="4"/><circle class="tl-pt-open" cx="127.6" cy="136.4" r="4"/><circle class="tl-pt-open" cx="151.4" cy="136.4" r="4"/><circle class="tl-pt-open" cx="199.4" cy="136.3" r="4"/><circle class="tl-pt-open" cx="373.4" cy="133" r="4"/><circle class="tl-pt-open" cx="397.7" cy="132.9" r="4"/><circle class="tl-pt-open" cx="422" cy="132.8" r="4"/><circle class="tl-pt-open" cx="446.4" cy="132.5" r="4"/><circle class="tl-pt-open" cx="470.7" cy="132.4" r="4"/><circle class="tl-pt-open" cx="493.5" cy="132.3" r="4"/><circle class="tl-pt-open" cx="519.9" cy="132.3" r="4"/><circle class="tl-pt-open" cx="542.7" cy="132.3" r="4"/><circle class="tl-pt-open" cx="547" cy="132.3" r="4"/><circle class="tl-pt-open" cx="548" cy="132.1" r="4"/><line class="tl-st tl-lead" x1="554" y1="126.4" x2="567" y2="114.4"/><text class="tl-t" x="570" y="118.4">article</text><text class="tl-t tl-small" x="570" y="132.4">510 KB</text><line class="tl-st tl-lead" x1="554" y1="132.1" x2="567" y2="144.4"/><text class="tl-t" x="570" y="148.4">home</text><text class="tl-t tl-small" x="570" y="162.4">451 KB</text><rect class="tl-hit" x="52" y="24" width="0.3" height="152"><title>6 Kislev 5787 · 520f8d9
+article: 509 KB
+home: 472 KB</title></rect><rect class="tl-hit" x="52.3" y="24" width="14.1" height="152"><title>6 Kislev 5787 · 0da2487
+article: 1,291 KB
+home: 396 KB</title></rect><rect class="tl-hit" x="66.3" y="24" width="26.2" height="152"><title>7 Kislev 5787 · b544fc9
+article: 1,291 KB
+home: 400 KB</title></rect><rect class="tl-hit" x="92.5" y="24" width="23.7" height="152"><title>8 Kislev 5787 · d6fa6bf
+article: 1,295 KB
+home: 407 KB</title></rect><rect class="tl-hit" x="116.3" y="24" width="23.2" height="152"><title>9 Kislev 5787 · 80de723
+article: 1,295 KB
+home: 407 KB</title></rect><rect class="tl-hit" x="139.5" y="24" width="35.9" height="152"><title>10 Kislev 5787 · 5fb54fa
+article: 1,295 KB
+home: 407 KB</title></rect><rect class="tl-hit" x="175.4" y="24" width="111" height="152"><title>12 Kislev 5787 · f98fb8a
+article: 1,296 KB
+home: 408 KB</title></rect><rect class="tl-hit" x="286.4" y="24" width="99.1" height="152"><title>19 Kislev 5787 · adfddcb
+article: 1,331 KB
+home: 442 KB</title></rect><rect class="tl-hit" x="385.5" y="24" width="24.3" height="152"><title>20 Kislev 5787 · 53be3d6
+article: 1,332 KB
+home: 443 KB</title></rect><rect class="tl-hit" x="409.8" y="24" width="24.3" height="152"><title>21 Kislev 5787 · 47afce1
+article: 1,332 KB
+home: 444 KB</title></rect><rect class="tl-hit" x="434.2" y="24" width="24.4" height="152"><title>22 Kislev 5787 · c4fbcb4
+article: 1,339 KB
+home: 447 KB</title></rect><rect class="tl-hit" x="458.6" y="24" width="23.5" height="152"><title>23 Kislev 5787 · af50700
+article: 1,339 KB
+home: 448 KB</title></rect><rect class="tl-hit" x="482.1" y="24" width="24.6" height="152"><title>24 Kislev 5787 · 8fe3785
+article: 1,340 KB
+home: 449 KB</title></rect><rect class="tl-hit" x="506.7" y="24" width="24.6" height="152"><title>25 Kislev 5787 · 0a6f8bd
+article: 1,340 KB
+home: 449 KB</title></rect><rect class="tl-hit" x="531.3" y="24" width="13.6" height="152"><title>26 Kislev 5787 · ab81d65
+article: 1,340 KB
+home: 449 KB</title></rect><rect class="tl-hit" x="544.8" y="24" width="2.7" height="152"><title>27 Kislev 5787 · 1dc1b0f
+article: 1,340 KB
+home: 449 KB</title></rect><rect class="tl-hit" x="547.5" y="24" width="0.5" height="152"><title>27 Kislev 5787 · 992a5f9
+article: 510 KB
+home: 451 KB</title></rect></svg>
+<svg class="tl-fig" viewBox="0 0 640 220" role="img" aria-labelledby="mx-ax-t mx-ax-d"><title id="mx-ax-t">Accessibility issues axe finds on six pages, since 6 Kislev</title><desc id="mx-ax-d">6 Kislev: issues 5. 6 Kislev: issues 5. 7 Kislev: issues 5. 8 Kislev: issues 5. 9 Kislev: issues 5. 10 Kislev: issues 5. 12 Kislev: issues 5. 19 Kislev: issues 5. 20 Kislev: issues 5. 21 Kislev: issues 5. 22 Kislev: issues 5. 23 Kislev: issues 5. 24 Kislev: issues 5. 25 Kislev: issues 5. 26 Kislev: issues 5. 27 Kislev: issues 5. 27 Kislev: issues 0.</desc><line class="tl-st" x1="47" y1="176" x2="52" y2="176"/><text class="tl-t" x="44" y="180" text-anchor="end">0</text><line class="tl-st" x1="47" y1="127.3" x2="52" y2="127.3"/><text class="tl-t" x="44" y="131.3" text-anchor="end">2</text><line class="tl-st" x1="47" y1="78.7" x2="52" y2="78.7"/><text class="tl-t" x="44" y="82.7" text-anchor="end">4</text><line class="tl-st" x1="47" y1="30" x2="52" y2="30"/><text class="tl-t" x="44" y="34" text-anchor="end">6</text><line class="tl-st" x1="52" y1="176" x2="548" y2="176"/><line class="tl-st" x1="52" y1="24" x2="52" y2="176"/><text class="tl-t" x="52" y="16" text-anchor="middle">issues</text><text class="tl-t" x="52" y="196" text-anchor="start">6 Kislev</text><text class="tl-t" x="397.7" y="196" text-anchor="middle">20 Kislev</text><text class="tl-t" x="548" y="196" text-anchor="end">27 Kislev</text><text class="tl-t" x="548" y="212" text-anchor="end">5787</text><line class="tl-st tl-thin" x1="548" y1="24" x2="548" y2="176"/><text class="tl-t tl-small" x="544" y="36" text-anchor="end">review fixes</text><polyline class="tl-line" points="52,54.3 52.5,54.3 80.2,54.3 104.9,54.3 127.6,54.3 151.4,54.3 199.4,54.3 373.4,54.3 397.7,54.3 422,54.3 446.4,54.3 470.7,54.3 493.5,54.3 519.9,54.3 542.7,54.3 547,54.3 548,176"/><circle class="tl-pt" cx="52" cy="54.3" r="4"/><circle class="tl-pt" cx="52.5" cy="54.3" r="4"/><circle class="tl-pt" cx="80.2" cy="54.3" r="4"/><circle class="tl-pt" cx="104.9" cy="54.3" r="4"/><circle class="tl-pt" cx="127.6" cy="54.3" r="4"/><circle class="tl-pt" cx="151.4" cy="54.3" r="4"/><circle class="tl-pt" cx="199.4" cy="54.3" r="4"/><circle class="tl-pt" cx="373.4" cy="54.3" r="4"/><circle class="tl-pt" cx="397.7" cy="54.3" r="4"/><circle class="tl-pt" cx="422" cy="54.3" r="4"/><circle class="tl-pt" cx="446.4" cy="54.3" r="4"/><circle class="tl-pt" cx="470.7" cy="54.3" r="4"/><circle class="tl-pt" cx="493.5" cy="54.3" r="4"/><circle class="tl-pt" cx="519.9" cy="54.3" r="4"/><circle class="tl-pt" cx="542.7" cy="54.3" r="4"/><circle class="tl-pt" cx="547" cy="54.3" r="4"/><circle class="tl-pt" cx="548" cy="176" r="4"/><line class="tl-st tl-lead" x1="554" y1="176" x2="567" y2="158"/><text class="tl-t" x="570" y="162">issues</text><text class="tl-t tl-small" x="570" y="176">0</text><rect class="tl-hit" x="52" y="24" width="0.3" height="152"><title>6 Kislev 5787 · 520f8d9
+issues: 5</title></rect><rect class="tl-hit" x="52.3" y="24" width="14.1" height="152"><title>6 Kislev 5787 · 0da2487
+issues: 5</title></rect><rect class="tl-hit" x="66.3" y="24" width="26.2" height="152"><title>7 Kislev 5787 · b544fc9
+issues: 5</title></rect><rect class="tl-hit" x="92.5" y="24" width="23.7" height="152"><title>8 Kislev 5787 · d6fa6bf
+issues: 5</title></rect><rect class="tl-hit" x="116.3" y="24" width="23.2" height="152"><title>9 Kislev 5787 · 80de723
+issues: 5</title></rect><rect class="tl-hit" x="139.5" y="24" width="35.9" height="152"><title>10 Kislev 5787 · 5fb54fa
+issues: 5</title></rect><rect class="tl-hit" x="175.4" y="24" width="111" height="152"><title>12 Kislev 5787 · f98fb8a
+issues: 5</title></rect><rect class="tl-hit" x="286.4" y="24" width="99.1" height="152"><title>19 Kislev 5787 · adfddcb
+issues: 5</title></rect><rect class="tl-hit" x="385.5" y="24" width="24.3" height="152"><title>20 Kislev 5787 · 53be3d6
+issues: 5</title></rect><rect class="tl-hit" x="409.8" y="24" width="24.3" height="152"><title>21 Kislev 5787 · 47afce1
+issues: 5</title></rect><rect class="tl-hit" x="434.2" y="24" width="24.4" height="152"><title>22 Kislev 5787 · c4fbcb4
+issues: 5</title></rect><rect class="tl-hit" x="458.6" y="24" width="23.5" height="152"><title>23 Kislev 5787 · af50700
+issues: 5</title></rect><rect class="tl-hit" x="482.1" y="24" width="24.6" height="152"><title>24 Kislev 5787 · 8fe3785
+issues: 5</title></rect><rect class="tl-hit" x="506.7" y="24" width="24.6" height="152"><title>25 Kislev 5787 · 0a6f8bd
+issues: 5</title></rect><rect class="tl-hit" x="531.3" y="24" width="13.6" height="152"><title>26 Kislev 5787 · ab81d65
+issues: 5</title></rect><rect class="tl-hit" x="544.8" y="24" width="2.7" height="152"><title>27 Kislev 5787 · 1dc1b0f
+issues: 5</title></rect><rect class="tl-hit" x="547.5" y="24" width="0.5" height="152"><title>27 Kislev 5787 · 992a5f9
+issues: 0</title></rect></svg>
+<details><summary>The numbers</summary><div class="tl-scroll" tabindex="0"><table><thead><tr><th>Day</th><th>Commit</th><th>Article, slow phone</th><th>Home, slow phone</th><th>Article, download</th><th>Home, download</th><th>Issues</th></tr></thead><tbody><tr><td>6 Kislev</td><td><code>520f8d9</code></td><td>3.5 s</td><td>2.8 s</td><td>509 KB</td><td>472 KB</td><td>5</td></tr><tr><td>6 Kislev</td><td><code>0da2487</code></td><td>11.9 s</td><td>2.5 s</td><td>1,291 KB</td><td>396 KB</td><td>5</td></tr><tr><td>7 Kislev</td><td><code>b544fc9</code></td><td>11.9 s</td><td>2.5 s</td><td>1,291 KB</td><td>400 KB</td><td>5</td></tr><tr><td>8 Kislev</td><td><code>d6fa6bf</code></td><td>11.9 s</td><td>2.5 s</td><td>1,295 KB</td><td>407 KB</td><td>5</td></tr><tr><td>9 Kislev</td><td><code>80de723</code></td><td>11.9 s</td><td>2.5 s</td><td>1,295 KB</td><td>407 KB</td><td>5</td></tr><tr><td>10 Kislev</td><td><code>5fb54fa</code></td><td>11.9 s</td><td>2.5 s</td><td>1,295 KB</td><td>407 KB</td><td>5</td></tr><tr><td>12 Kislev</td><td><code>f98fb8a</code></td><td>11.9 s</td><td>2.5 s</td><td>1,296 KB</td><td>408 KB</td><td>5</td></tr><tr><td>19 Kislev</td><td><code>adfddcb</code></td><td>12.1 s</td><td>2.7 s</td><td>1,331 KB</td><td>442 KB</td><td>5</td></tr><tr><td>20 Kislev</td><td><code>53be3d6</code></td><td>12.1 s</td><td>2.7 s</td><td>1,332 KB</td><td>443 KB</td><td>5</td></tr><tr><td>21 Kislev</td><td><code>47afce1</code></td><td>12.2 s</td><td>2.7 s</td><td>1,332 KB</td><td>444 KB</td><td>5</td></tr><tr><td>22 Kislev</td><td><code>c4fbcb4</code></td><td>12.1 s</td><td>2.7 s</td><td>1,339 KB</td><td>447 KB</td><td>5</td></tr><tr><td>23 Kislev</td><td><code>af50700</code></td><td>12.2 s</td><td>2.7 s</td><td>1,339 KB</td><td>448 KB</td><td>5</td></tr><tr><td>24 Kislev</td><td><code>8fe3785</code></td><td>12.1 s</td><td>2.7 s</td><td>1,340 KB</td><td>449 KB</td><td>5</td></tr><tr><td>25 Kislev</td><td><code>0a6f8bd</code></td><td>12.1 s</td><td>2.7 s</td><td>1,340 KB</td><td>449 KB</td><td>5</td></tr><tr><td>26 Kislev</td><td><code>ab81d65</code></td><td>12.1 s</td><td>2.7 s</td><td>1,340 KB</td><td>449 KB</td><td>5</td></tr><tr><td>27 Kislev</td><td><code>1dc1b0f</code></td><td>12.2 s</td><td>2.7 s</td><td>1,340 KB</td><td>449 KB</td><td>5</td></tr><tr><td>27 Kislev</td><td><code>992a5f9</code></td><td>3.4 s</td><td>2.7 s</td><td>510 KB</td><td>451 KB</td><td>0</td></tr></tbody></table></div></details>
+<!--METRICS:END-->
+                <p data-key="history_metrics_p2"></p>
+                <figcaption><span class="claude-mark" aria-hidden="true">🌞‍🤓</span><span data-key="history_metrics_cap"></span></figcaption>
+            </figure>
         </article>
     </main>
     <div id="settings-module-placeholder"></div>
