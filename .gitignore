@@ -5,6 +5,9 @@ Pelmeni Raster.fon
 # Node build tooling
 node_modules/
 
+# Release files fetched by the build (build/releases.mjs)
+/.cache/
+
 # The built site: everything `npm run build` produces (`npm run preview` serves it)
 /_site/
 

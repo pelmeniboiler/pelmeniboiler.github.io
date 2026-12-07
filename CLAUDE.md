@@ -52,18 +52,20 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - CLAUDE (Cute Little Avatars, Unicode, Dichromatic Emoticons), the Claude sun wearing any face, **lives in its own
   repo now: pelmeniboiler/claude-emoji** (moved December 2026, history and all; its CLAUDE.md holds her calls for
   the font, TWEAKS and all). Change the font there, never here: this site no longer has its sources or its build.
-  Here it is a dependency, pinned to a release in package.json (`claude-emoji`: github:pelmeniboiler/claude-emoji#vX.Y.Z,
-  the exact commit in package-lock.json). `npm run build` copies its dist/ into _site/styles/fonts/ (vendorClaudeEmoji
-  in build/build.mjs), so /styles/fonts/CLAUDE.otf, .woff2, .json and CLAUDE-LICENSE.txt are served where they always
-  were (the article and other people's sites link to them). The build bakes the faces like any emoji (build/emoji.mjs
-  draws them from CLAUDE first, and fails if it's missing: run `npm ci`); the emoji viewer has a block.
+  Here the site takes its release: build/releases.json pins the tag and each file's SHA-256, and `npm run build`
+  downloads them (build/releases.mjs, cached in .cache/releases/, gitignored; a file with the wrong hash fails the
+  build) into _site/styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and CLAUDE-LICENSE.txt are served where
+  they always were (the article and other people's sites link to them). The build bakes the faces like any emoji
+  (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing). With GH_TOKEN set, the download goes
+  through GitHub's API (CI sets it); without, the public links.
   How a new version arrives: merging to claude-emoji's main makes its CI rebuild dist/, tag and release; the release
-  pings this repo, and .github/workflows/claude-emoji.yml builds and tests the site with it and opens a "CLAUDE: vX.Y.Z"
-  pull request. Merging that is what puts it on the site. To take a version by hand:
-  `npm install claude-emoji@github:pelmeniboiler/claude-emoji#vX.Y.Z`. To try an unreleased change, build it in a
-  claude-emoji checkout and `npm install ../claude-emoji` here, but don't commit that.
+  pings this repo, and .github/workflows/claude-emoji.yml re-pins build/releases.json, builds and tests the site with
+  it, and opens a "CLAUDE: vX.Y.Z" pull request. Merging that is what puts it on the site. To pin by hand:
+  `node build/releases.mjs bump claude-emoji [vX.Y.Z]` (no tag: the latest). To try an unreleased change, build it in a
+  claude-emoji checkout, then `RELEASES_LOCAL=claude-emoji=../claude-emoji/dist npm run build` here.
   This is the pilot for giving her other projects (Standard next) their own repos the same way: sources, build and
-  dist/ in the project's repo; only the integration (copying, baking, the theme) stays here.
+  dist/ in the project's repo, published as releases; here, one more entry in build/releases.json and only the
+  integration (baking, the theme).
 
 ## Words
 

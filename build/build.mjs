@@ -20,6 +20,7 @@ import { splitThemeCss } from './css-split.mjs';
 import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
+import { fetchReleases } from './releases.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -80,14 +81,6 @@ async function vendorPdfJs() {
     for (const f of ['pdf.min', 'pdf.worker.min']) await fs.copyFile(path.join(from, f + '.mjs'), path.join(to, f + '.js'));
     // and the QR code generator for "share bike"
     await fs.copyFile(path.join(SRC_DIR, 'node_modules', 'qrcode-generator', 'dist', 'qrcode.mjs'), path.join(to, 'qrcode.js'));
-}
-// CLAUDE, the Claude sun wearing any face: built in its own repo (pelmeniboiler/claude-emoji) and pinned in
-// package.json; its dist/ is served at /styles/fonts/ (CLAUDE.otf, .woff2, .json, CLAUDE-LICENSE.txt), as before.
-async function vendorClaudeEmoji() {
-    const from = path.join(SRC_DIR, 'node_modules', 'claude-emoji', 'dist');
-    const to = path.join(OUT_DIR, 'styles', 'fonts');
-    await fs.mkdir(to, { recursive: true });
-    for (const f of await fs.readdir(from)) await fs.copyFile(path.join(from, f), path.join(to, f));
 }
 const BLOG_DIR = path.join(ROOT_DIR, 'blog');
 const LOCALIZATION_DIR = path.join(ROOT_DIR, 'localization');
@@ -312,7 +305,8 @@ async function main() {
     console.log('Staging sources into /_site...');
     await stageSources();
     await vendorPdfJs();
-    await vendorClaudeEmoji();
+    // Her other projects' releases (build/releases.json): CLAUDE's font into /styles/fonts/.
+    await fetchReleases(OUT_DIR);
 
     console.log('Splitting the stylesheet per theme...');
     THEME_CSS = await splitThemeCss(ROOT_DIR);
