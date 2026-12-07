@@ -16,6 +16,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Keyboard shortcuts must do exactly what the settings window does (scripts/start-menu.js clicks the same
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
+- Windows and settings pages have addresses (Wendy): /#about, /#blog, /#library, /#music, /#logo, /#keys, /#zmanim,
+  /#settings and /#settings/language|appearance|information (scripts/start-menu.js), and the same without the # where
+  the build writes a page that forwards there (build/build.mjs, ROUTES; not /blog or /logo, folders of their own).
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
   cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). A flag in text is a picture
   (baked into built pages by build/emoji.mjs, drawn later by scripts/emoji.js), its theme's colours settled at build, not

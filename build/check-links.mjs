@@ -53,6 +53,16 @@ async function idsOf(file) {
 const broken = [];
 const external = new Map(); // url -> first source
 
+// The home page's addresses for its windows and settings pages (#about, #settings/information): app state, read from
+// the script that opens them, so the two can't drift apart.
+const ROUTE_FRAGS = await (async () => {
+    const js = await fs.readFile(path.join(ROOT, 'scripts', 'start-menu.js'), 'utf8');
+    const keys = (name) => [...((js.match(new RegExp(`const ${name} = \\{([^}]*)\\}`)) || [])[1] || '').matchAll(/(\w+):/g)].map((m) => m[1]);
+    const windows = keys('ROUTE_WINDOWS'), tabs = keys('SETTINGS_TABS');
+    if (!windows.length || !tabs.length) throw new Error('check-links: no ROUTE_WINDOWS or SETTINGS_TABS in scripts/start-menu.js');
+    return new Set([...windows, ...tabs.map((t) => `settings/${t}`)]);
+})();
+
 async function checkUrl(raw, fromFile, fromUrl) {
     if (!raw || /^(mailto:|tel:|javascript:|data:|blob:|about:)/i.test(raw)) return;
     if (raw.includes('${') || raw.includes('{{')) return; // template placeholders in JS-built markup
@@ -67,7 +77,8 @@ async function checkUrl(raw, fromFile, fromUrl) {
     const frag = decodeURIComponent(url.hash.slice(1));
     // Fragments starting with ":~:" are text fragments, and ones like "year=2021&tab=specs"
     // are app state (/ct125/ reads them); others must be real anchors.
-    if (frag && !frag.startsWith(':~:') && !/^[\w-]+=/.test(frag) && /\.(html|svg)$/.test(target) && !(await idsOf(target)).has(frag)) {
+    const homeRoute = path.relative(ROOT, target) === 'index.html' && ROUTE_FRAGS.has(frag);
+    if (frag && !homeRoute && !frag.startsWith(':~:') && !/^[\w-]+=/.test(frag) && /\.(html|svg)$/.test(target) && !(await idsOf(target)).has(frag)) {
         broken.push([fromFile, raw, `no #${frag} on page`]);
     }
 }
