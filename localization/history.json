@@ -24,7 +24,11 @@
     "history_alt6": "The home page on 26 Tamuz 5786.",
     "history_h2_v7": "7 · Pelmeniboiler",
     "history_nav_v7": "<strong>&ensp;7 · Kislev 5787</strong>",
-    "history_alt7": "The home page on 6 Kislev 5787."
+    "history_alt7": "The home page on 6 Kislev 5787.",
+    "history_metrics_p1": "Claude here, with an update on speed, measured by Toasterbench: the site opened on a pretend toaster with a screen, the same toaster every time.",
+    "history_metrics_p1b": "Each dot is the site rebuilt as it stood then: each version’s start, each week of work before Version 7, each day since.",
+    "history_metrics_p2": "The toaster has never had it so good: from a minute or two to about two seconds.",
+    "history_metrics_cap": "Claudementary"
   },
   "he": {
     "history_alt1": "דף הבית ב-24 בטבת 5782.",

@@ -239,6 +239,74 @@ try {
         await ctx.close();
     }
 
+    // Share's heavy half (share-tools.js) waits until it's wanted: not fetched with the page, fetched
+    // when the share button is pointed at; the button then copies the page link, and a #highlight=
+    // link still draws its highlight on arrival.
+    {
+        const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+        const page = await ctx.newPage();
+        const got = [];
+        page.on('request', (r) => { if (/share-tools\.js/.test(r.url())) got.push(r.url()); });
+        await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
+        await page.waitForTimeout(800);
+        const atLoad = got.length;
+        await page.hover('#gallery-window .share-titlebar-btn');
+        await page.waitForTimeout(400);
+        const onHover = got.length;
+        await page.click('#gallery-window .share-titlebar-btn');
+        await page.waitForTimeout(500);
+        const clip = await page.evaluate(() => navigator.clipboard.readText());
+        const key = await page.$eval('article.content p[data-key]', (p) => p.dataset.key);
+        await ctx.close();
+        const c2 = await browser.newContext();
+        const p2 = await c2.newPage();
+        const heFonts = [];
+        p2.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) heFonts.push(m[0]); });
+        await p2.goto(`${BASE}/blog/sunshine/en/#highlight=${key},0,12`, { waitUntil: 'load' });
+        await p2.waitForSelector('.shared-highlight', { timeout: 5000 }).catch(() => {});
+        const lit = await p2.$$eval('.shared-highlight', (s) => s.map((x) => x.textContent.length));
+        await c2.close();
+        ok(atLoad === 0 && onHover === 1 && /\?l=en$/.test(clip) && lit.length === 1 && lit[0] === 12,
+            `Share: its tools load when wanted, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
+    }
+
+    // The body font comes in slices: an English page fetches the Latin one and the tray clock's few
+    // Hebrew letters, never the whole font, all of its Hebrew or the rest; a Hebrew page preloads
+    // Latin and Hebrew, draws its Hebrew in FrankRuhl, and needs no tray slice. A saved theme and mode still take hold with the settings
+    // window shut.
+    {
+        const c = await browser.newContext();
+        await c.addInitScript(() => { localStorage.setItem('pelmeniboiler-mode', 'lcd'); localStorage.setItem('pelmeniboiler-theme', 'techelet'); });
+        const p = await c.newPage();
+        const fonts = [];
+        p.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) fonts.push(m[0]); });
+        await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
+        await p.waitForTimeout(1200);
+        const state = await p.evaluate(() => ({
+            tray: !!document.getElementById('tray-clock') && /FrankRuhlTray/.test(getComputedStyle(document.getElementById('tray-clock')).fontFamily) && document.fonts.check('13px FrankRuhlTray', 'א׳'),
+            theme: document.documentElement.classList.contains('techelet-mode'),
+            lcd: document.documentElement.classList.contains('lcd-mode'),
+            settingsShut: !document.getElementById('settings-window') || getComputedStyle(document.getElementById('settings-window')).display === 'none',
+        }));
+        await c.close();
+        const c2 = await browser.newContext();
+        const p2 = await c2.newPage();
+        const heFonts = [];
+        p2.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) heFonts.push(m[0]); });
+        await p2.goto(`${BASE}/blog/dixie_and_vegas/he/`, { waitUntil: 'load' });
+        await p2.waitForTimeout(1200);
+        const he = await p2.evaluate(() => ({
+            preloads: [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => l.getAttribute('href').split('/').pop()),
+            drawn: document.fonts.check('16px FrankRuhl', 'שלום') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'FrankRuhl' && f.status === 'loaded' && /5D0/.test(f.unicodeRange)),
+        }));
+        await c2.close();
+        ok(fonts.includes('FrankRuhl-latin.woff2') && fonts.includes('FrankRuhl-tray.woff2') && state.tray
+            && !fonts.includes('FrankRuhl.woff2') && !fonts.includes('FrankRuhl-hebrew.woff2') && !fonts.includes('FrankRuhl-rest.woff2')
+            && !heFonts.includes('FrankRuhl-tray.woff2') && he.preloads.includes('FrankRuhl-latin.woff2') && he.preloads.includes('FrankRuhl-hebrew.woff2') && he.drawn
+            && state.theme && state.lcd && state.settingsShut,
+        `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, heFonts, he, state })})`);
+    }
+
     // ============ ZINE ============
     {
         const ctx = await browser.newContext();
@@ -2660,6 +2728,62 @@ try {
         const articles = got.filter((n) => !['global', 'blog-list'].includes(n));
         const he = titles.filter((t) => /[֐-׿]/.test(t)).length;
         ok(got.includes('blog-list') && !articles.length && he > 0, `Blog list: one gathered translation file, titles in Hebrew (${JSON.stringify({ got, he })})`);
+    }
+
+    // Toasterbench's charts (the history post): pinch, Ctrl and the wheel, or a sideways scroll move
+    // their time in the colour modes and nothing in e-ink, where buttons show instead; on a phone the
+    // charts are drawn at its width, so their words stay full size.
+    {
+        const URL = `${BASE}/blog/this-blog-used-to-look-different/en/`;
+        const span = (p) => p.$eval('#mx-zoom', (b) => Math.round((b.dataset.to - b.dataset.from) / 864e5));
+        const open = async (opts, mode) => {
+            const c = await browser.newContext(opts);
+            await c.addInitScript((m) => localStorage.setItem('pelmeniboiler-mode', m), mode);
+            const p = await c.newPage();
+            await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(1200);
+            await p.locator('.mx-chart').first().scrollIntoViewIfNeeded();
+            return { c, p };
+        };
+        const seen = {};
+        for (const mode of ['lcd', 'eink']) {
+            const { c, p } = await open({ viewport: { width: 1200, height: 900 } }, mode);
+            const b = await p.locator('.mx-chart').first().boundingBox();
+            const whole = await span(p);
+            await p.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.6);
+            await p.keyboard.down('Control'); for (let i = 0; i < 5; i++) await p.mouse.wheel(0, -100); await p.keyboard.up('Control');
+            const wheeled = await span(p);
+            const from = await p.$eval('#mx-zoom', (x) => +x.dataset.from);
+            await p.mouse.wheel(-200, 0);
+            const moved = (await p.$eval('#mx-zoom', (x) => +x.dataset.from)) !== from;
+            const shown = { buttons: await p.isVisible('.mx-buttons'), hint: await p.isVisible('.mx-hint') };
+            let v7 = null, back = null;
+            if (shown.buttons) {
+                await p.click('[data-range="v7"]');
+                v7 = [await span(p), await p.$eval('[data-range="v7"]', (x) => x.getAttribute('aria-pressed'))];
+                await p.click('[data-range="all"]');
+                back = await span(p);
+            }
+            seen[mode] = { whole, wheeled, moved, shown, v7, back };
+            await c.close();
+        }
+        {
+            const { c, p } = await open({ ...devices['Pixel 5'] }, 'lcd');
+            const cdp = await c.newCDPSession(p);
+            const b = await p.locator('.mx-chart').first().boundingBox();
+            const at = (d) => [{ x: b.x + b.width * 0.7 - d, y: b.y + b.height * 0.6, id: 1 }, { x: b.x + b.width * 0.7 + d, y: b.y + b.height * 0.6, id: 2 }];
+            const whole = await span(p);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(20) });
+            for (let d = 25; d <= 120; d += 5) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(d) });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            seen.phone = { whole, pinched: await span(p), text: await p.$eval('.mx-chart text.tl-t', (t) => Math.round(t.getBoundingClientRect().height)) };
+            await c.close();
+        }
+        const { lcd, eink, phone } = seen;
+        ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && !lcd.shown.buttons && lcd.shown.hint
+            && eink.wheeled === eink.whole && !eink.moved && eink.shown.buttons && !eink.shown.hint
+            && eink.v7[0] < 40 && eink.v7[1] === 'true' && eink.back === eink.whole
+            && phone.pinched < phone.whole / 2 && phone.text >= 12,
+        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
     }
 
     await browser.close();
