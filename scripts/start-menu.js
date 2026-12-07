@@ -71,6 +71,7 @@ function setupStartMenu() {
             const btn = document.createElement('button');
             btn.className = 'tray-icon';
             btn.innerHTML = `<span class="symbol">${windowIcon(win)}</span>`;
+            if (window.pbEmoji) window.pbEmoji.convert(btn); // SVG before any layout: no emoji font fetched
             btn.title = win.querySelector('.title-bar .title')?.textContent?.trim() || 'window';
             btn.addEventListener('click', () => openWindow(win, translations, lang));
             li.appendChild(btn);

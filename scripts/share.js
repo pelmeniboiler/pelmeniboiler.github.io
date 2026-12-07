@@ -297,6 +297,9 @@ function setupShareTools() {
             button.title = 'Copy link to page';
             button.setAttribute('data-title-key', 'share_copy_page_link_tooltip');
             button.innerHTML = `<span class="symbol">🔗</span>`;
+            // Drawn as SVG now, not by the next observer tick: share's layout reads would
+            // otherwise make the browser fetch the emoji font for the bare character.
+            if (window.pbEmoji) window.pbEmoji.convert(button);
 
             titleBar.insertBefore(button, closeButton);
 
