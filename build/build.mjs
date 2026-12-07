@@ -306,7 +306,8 @@ async function main() {
     console.log('Staging sources into /_site...');
     await stageSources();
     await vendorPdfJs();
-    // Her other projects' releases (build/releases.json): CLAUDE's font into /styles/fonts/.
+    // Her other projects' releases (build/releases.json): CLAUDE's font into /styles/fonts/; Standard's fonts there too
+    // and its flag drawings into /styles/flags/, through jsDelivr.
     await fetchReleases(OUT_DIR);
 
     console.log('Splitting the stylesheet per theme...');
@@ -334,7 +335,7 @@ async function main() {
     EMOJI_MAP = await buildEmoji(ROOT_DIR, { scanRoot: SRC_DIR });
     console.log('Colouring the flags for text, theme by theme...');
     // Each flag's version and the themes go in map.json too, for the flags scripts/emoji.js draws.
-    EMOJI_MAP.flags = await flagImages(SRC_DIR, ROOT_DIR);
+    EMOJI_MAP.flags = await flagImages(SRC_DIR, ROOT_DIR);   // the drawings fetchReleases put in /_site/styles/flags
     setFlagImages(EMOJI_MAP.flags);
     await fs.writeFile(path.join(ROOT_DIR, 'styles', 'emoji', 'map.json'), JSON.stringify(EMOJI_MAP));
 

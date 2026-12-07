@@ -1,5 +1,10 @@
 // build/releases.mjs — what the site takes from her other projects' GitHub releases, pinned in build/releases.json:
-// for each, its repo, the release's tag, where its files go in the site, and each file's SHA-256.
+// for each, its repo, the release's tag, where its files go in the site, and what they must hash to. Two ways:
+//   from GitHub (CLAUDE): the release's files, each pinned by its SHA-256 ("files": { name: sha256 }).
+//   through jsDelivr ("via": "jsdelivr"; Standard): files of the repo at the release's tag, served by jsDelivr's CDN.
+//     "take" maps a path in the repo (a folder ending in /, or a file) to the folder in the site it goes to; "digest"
+//     pins them all at once: the SHA-256 of jsDelivr's list of them (each file's path and SHA-256, a line each, sorted).
+//     Each file downloaded is checked against the list, and the list against the digest.
 //
 //   await fetchReleases(outDir)          (build.mjs) every pinned file, checked, copied into the built site
 //   node build/releases.mjs bump NAME [TAG]
@@ -7,7 +12,8 @@
 //   node build/releases.mjs latest NAME  print NAME's latest release tag, or nothing if the pin is already it
 //
 // To try an unreleased build: RELEASES_LOCAL=claude-emoji=../claude-emoji/dist npm run build takes that folder's
-// files instead, unchecked (several: comma-separated).
+// files instead, unchecked (several: comma-separated); for a jsDelivr one, the repo's checkout
+// (RELEASES_LOCAL=standard-flags=../standard-flags).
 //
 // Files are kept in .cache/releases/<repo>/<tag>/ (gitignored), so they're downloaded once. A file whose hash isn't
 // the pinned one fails the build. With GH_TOKEN or GITHUB_TOKEN set, GitHub's API is used (a private repo works, and
@@ -47,6 +53,50 @@ async function download(repo, tag, name) {
     return Buffer.from(await r.arrayBuffer());
 }
 
+// --- jsDelivr ---
+const JSD = 'https://cdn.jsdelivr.net/gh', JSD_DATA = 'https://data.jsdelivr.com/v1/packages/gh';
+async function jsdList(repo, tag, take) {
+    const r = await fetch(`${JSD_DATA}/${repo}@${tag}?structure=flat`);
+    if (!r.ok) throw new Error(`jsDelivr ${repo}@${tag}: ${r.status} ${r.statusText}${r.status === 404 ? ' (is the repo public, and the tag pushed?)' : ''}`);
+    const wanted = (name) => Object.keys(take).some((from) => (from.endsWith('/') ? name.startsWith(from) : name === from));
+    const files = (await r.json()).files.map((f) => ({ name: f.name.replace(/^\//, ''), hash: Buffer.from(f.hash, 'base64').toString('hex') }))
+        .filter((f) => wanted(f.name)).sort((a, b) => (a.name < b.name ? -1 : 1));
+    const digest = sha256(Buffer.from(files.map((f) => `${f.name} ${f.hash}\n`).join('')));
+    return { files, digest };
+}
+const dest = (take, name) => {
+    const from = Object.keys(take).find((k) => (k.endsWith('/') ? name.startsWith(k) : name === k));
+    return path.join(take[from], from.endsWith('/') ? name.slice(from.length) : path.basename(name));
+};
+async function jsdFetch(outDir, { repo, tag, take, digest }, log) {
+    const { files, digest: got } = await jsdList(repo, tag, take);
+    if (got !== digest) throw new Error(`${repo} ${tag}: jsDelivr lists files whose digest is ${got}, but build/releases.json pins ${digest}`);
+    const queue = [...files];
+    const worker = async () => {
+        for (let f; (f = queue.shift());) {
+            const cached = path.join(CACHE, repo, tag, f.name);
+            let buf = await fs.readFile(cached).catch(() => null);
+            if (!buf || sha256(buf) !== f.hash) {
+                const url = `${JSD}/${repo}@${tag}/${f.name}`;
+                for (let i = 0; ; i++) {
+                    const r = await fetch(url).catch((e) => ({ ok: false, status: 0, statusText: e.message }));
+                    if (r.ok) { buf = Buffer.from(await r.arrayBuffer()); break; }
+                    if (i === 3) throw new Error(`${url}: ${r.status} ${r.statusText}`);
+                    await new Promise((d) => setTimeout(d, 1000 * 2 ** i));
+                }
+                if (sha256(buf) !== f.hash) throw new Error(`${repo} ${tag} ${f.name}: not the SHA-256 jsDelivr lists`);
+                await fs.mkdir(path.dirname(cached), { recursive: true });
+                await fs.writeFile(cached, buf);
+            }
+            const to = path.join(outDir, dest(take, f.name));
+            await fs.mkdir(path.dirname(to), { recursive: true });
+            await fs.writeFile(to, buf);
+        }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+    return files.length;
+}
+
 async function file(repo, tag, name, want) {
     const cached = path.join(CACHE, repo, tag, name);
     let buf = await fs.readFile(cached).catch(() => null);
@@ -63,7 +113,23 @@ async function file(repo, tag, name, want) {
 export async function fetchReleases(outDir, { log = console.log } = {}) {
     const pins = JSON.parse(await fs.readFile(PINS, 'utf8'));
     const local = Object.fromEntries((process.env.RELEASES_LOCAL || '').split(',').filter(Boolean).map((x) => x.split('=')));
-    for (const [name, { repo, tag, to, files }] of Object.entries(pins)) {
+    for (const [name, pin] of Object.entries(pins)) {
+        const { repo, tag, to, files } = pin;
+        if (pin.via === 'jsdelivr') {
+            if (local[name]) {   // a checkout of the repo: its files as the pin's take maps them
+                const dir = path.resolve(local[name]);
+                for (const from of Object.keys(pin.take)) {
+                    const src = path.join(dir, from);
+                    if (from.endsWith('/')) await fs.cp(src, path.join(outDir, pin.take[from]), { recursive: true });
+                    else { await fs.mkdir(path.join(outDir, pin.take[from]), { recursive: true }); await fs.copyFile(src, path.join(outDir, pin.take[from], path.basename(from))); }
+                }
+                log(`  ${name} from ${dir} (RELEASES_LOCAL, not the pinned ${tag})`);
+                continue;
+            }
+            const n = await jsdFetch(outDir, pin, log);
+            log(`  ${name} ${tag} via jsDelivr → ${[...new Set(Object.values(pin.take))].map((t) => `/${t}/`).join(', ')} (${n} files)`);
+            continue;
+        }
         await fs.mkdir(path.join(outDir, to), { recursive: true });
         if (local[name]) {
             const dir = path.resolve(local[name]);
@@ -90,6 +156,12 @@ if (import.meta.url === `file://${process.argv[1]}` && cmd) {
         if (t !== pin.tag) console.log(t);
     } else if (cmd === 'bump') {
         const tag = tagArg || await latest(pin.repo);
+        if (pin.via === 'jsdelivr') {
+            pins[name] = { ...pin, tag, digest: (await jsdList(pin.repo, tag, pin.take)).digest };
+            await fs.writeFile(PINS, JSON.stringify(pins, null, 2) + '\n');
+            console.log(`${name} pinned to ${tag}`);
+            process.exit(0);
+        }
         const rel = await api(`/repos/${pin.repo}/releases/tags/${tag}`);
         const files = {};
         for (const a of [...rel.assets].sort((x, y) => (x.name < y.name ? -1 : 1))) {

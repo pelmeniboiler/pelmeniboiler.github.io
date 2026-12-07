@@ -9,9 +9,9 @@
     <title>Flag tweaker</title>
     <link rel="stylesheet" href="/styles/pelmeni2025.css">
     <style>
-        /* The flag tweaker: every flag as the site draws it (styles/flags/, by build/flags.mjs), and how it's drawn
+        /* The flag tweaker: every flag as the site draws it (styles/flags/, Standard's drawings from pelmeniboiler/standard-flags, by its build/flags.mjs), and how it's drawn
            (modes.json). Wendy picks flags, many at once, and says how each should be drawn; her calls stay in this
-           browser until she sends them to build/flag-tweaks.json, which the build reads and obeys. */
+           browser until she sends them to standard-flags' build/flag-tweaks.json, which its build reads and obeys. */
         body { overflow: auto; padding: 12px 12px 56px; box-sizing: border-box; }
         .desk { max-width: 1100px; margin: 0 auto; }
         .sheet { position: relative; border: 2px solid var(--border-color); background-color: var(--win-bg-color); color: var(--text-color); }
@@ -143,7 +143,7 @@
     let regions = null; try { regions = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (_) { /* no names */ }
     const nameOf = (k) => { if (/^[a-z]{2}$/.test(k)) { try { const n = regions && regions.of(k.toUpperCase()); if (n && n !== k.toUpperCase()) return n; } catch (_) { /* not a region */ } } return k.toUpperCase(); };
     // Flags are fetched one at a time, as they scroll near (each is a file of its own).
-    const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); const k = e.target.dataset.k, size = pbFlags.px(e.target); pbFlags.load(k, size).then((svg) => { if (svg) e.target.replaceChildren(pbFlags.element(k, '', size)); }); } }, { rootMargin: '400px' });
+    const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); const k = e.target.dataset.k; pbFlags.load(k).then((svg) => { if (svg) e.target.replaceChildren(pbFlags.element(k, '')); }); } }, { rootMargin: '400px' });
     function tile(k) {
         const c = calls()[k] || {};
         const t = document.createElement('label'); t.className = 'tile' + (picked.has(k) ? ' on' : ''); t.dataset.k = k;
@@ -262,7 +262,7 @@
     // Sending: the whole file, her calls sent before and these, so nothing already sent is lost.
     const payload = () => JSON.stringify({ note: 'Wendy’s calls on the flags, from /tools/flagtweak.html. build/flags.mjs obeys how, layers (order bottom to top, hidden), outlineWidth, outlineColour and edgeWidth; Claude reads wantArms and note.', flags: Object.fromEntries(Object.entries(calls()).sort()) }, null, 1) + '\n';
     const ghCfg = () => readJSON(GH, {});
-    (() => { const c = ghCfg(); $('gh-token').value = c.token || ''; $('gh-repo').value = c.repo || 'pelmeniboiler/pelmeniboiler.github.io'; })();
+    (() => { const c = ghCfg(); $('gh-token').value = c.token || ''; $('gh-repo').value = c.repo && c.repo !== 'pelmeniboiler/pelmeniboiler.github.io' ? c.repo : 'pelmeniboiler/standard-flags'; })();
     const saveGh = () => { const c = ghCfg(); writeJSON(GH, { ...c, token: $('gh-token').value.trim(), repo: $('gh-repo').value.trim(), base: c.base || 'main', mode: c.mode || 'pr' }); };
     $('gh-token').addEventListener('change', saveGh); $('gh-repo').addEventListener('change', saveGh);
     $('download').addEventListener('click', () => {

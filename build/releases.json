@@ -9,5 +9,19 @@
       "CLAUDE.otf": "2c4ffd249ec508ca168b1be7bfa4c62747063a30b93523c55a463220503399f2",
       "CLAUDE.woff2": "03fefbc77c879a1da688646568857a8be8f8687083a859b8b25dccd8d5361a55"
     }
+  },
+  "standard-flags": {
+    "repo": "pelmeniboiler/standard-flags",
+    "tag": "v1.0.0",
+    "via": "jsdelivr",
+    "take": {
+      "dist/flags/": "styles/flags",
+      "dist/Standard.otf": "styles/fonts",
+      "dist/Standard.woff2": "styles/fonts",
+      "dist/Standard-Mini.otf": "styles/fonts",
+      "dist/Standard-Mini.woff2": "styles/fonts",
+      "dist/Standard-LICENSE.txt": "styles/fonts"
+    },
+    "digest": "PENDING"
   }
 }

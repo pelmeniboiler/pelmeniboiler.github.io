@@ -14,7 +14,8 @@
 //     and the dark in --flag-dark (styles/pelmeni2025.css, .fl); settings.js marks :root.flag-inv when the
 //     palette it picked has light text, which swaps them and takes the third frame.
 //
-// Each flag is drawn once by Chromium (the full drawing, styles/flags/<key>.svg, in black and white: the
+// Each flag is drawn once by Chromium (its full drawing, from Standard's release: pelmeniboiler/standard-flags, fetched
+// by build/releases.mjs into /_site/styles/flags/<key>.svg; in black and white: the
 // engine that draws it on a page; librsvg gets the squeezed flags wrong), and every copy is coloured from
 // those pixels. Outputs live in /_site/img-flags, kept between builds and cached in CI; a flag is drawn
 // again only when its drawing, the palettes or this file change (cache.json), so Chromium is launched only
@@ -119,13 +120,15 @@ const webp = (raw, w, h, file) => sharp(raw, { raw: { width: w, height: h, chann
 // --- The build step --------------------------------------------------------------------------------------
 
 /**
- * Writes /_site/img-flags for every flag in srcDir/styles/flags (only what changed since the last build) and
+ * Writes /_site/img-flags for every flag in outDir/styles/flags (Standard's drawings, fetched there by
+ * build/releases.mjs; only what changed since the last build), its palettes from srcDir's stylesheet, and
  * returns { v: { key: version }, w: { key: width in em }, themes: FLAG_THEMES } for map.json.
  */
 export async function flagImages(srcDir, outDir, { log = console.log } = {}) {
-    const flagDir = path.join(srcDir, 'styles', 'flags'), out = path.join(outDir, FLAG_DIR);
-    let keys = [];
-    try { keys = JSON.parse(await fs.readFile(path.join(flagDir, 'index.json'), 'utf8')); } catch { return { v: {}, w: {}, themes: FLAG_THEMES }; }
+    const flagDir = path.join(outDir, 'styles', 'flags'), out = path.join(outDir, FLAG_DIR);
+    let keys;
+    try { keys = JSON.parse(await fs.readFile(path.join(flagDir, 'index.json'), 'utf8')); }
+    catch { throw new Error(`flag-images: no flags in ${flagDir} (Standard's release, build/releases.json)`); }
     const pal = palettes(await fs.readFile(path.join(srcDir, 'styles', 'pelmeni2025.css'), 'utf8'));
     const dirs = [...FLAG_THEMES, 'stencil'];
     await Promise.all(dirs.map((d) => fs.mkdir(path.join(out, d), { recursive: true })));

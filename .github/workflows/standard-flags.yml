@@ -1,0 +1,77 @@
+name: Bump Standard
+
+# Standard (the flags and their fonts) is built in its own repo, pelmeniboiler/standard-flags; the site takes its
+# release through jsDelivr, pinned (tag and a digest of every file's SHA-256) in build/releases.json. When it releases
+# a new version (it sends a repository_dispatch; a daily check catches it if not), this builds and tests the site with
+# it and opens a pull request bumping the pin. Nothing reaches the live site until that pull request is merged.
+#
+# A pull request opened with this workflow's token doesn't start other workflows, so the tests are run here, before
+# the PR is opened, and their result is in its description. Needs Settings → Actions → General → "Allow GitHub
+# Actions to create and approve pull requests".
+
+on:
+  repository_dispatch:
+    types: [standard-flags-release]
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-standard-flags
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Is there a newer release?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(node build/releases.mjs latest standard-flags)
+          if [ -z "$latest" ]; then echo "Up to date."; exit 0; fi
+          if gh api "repos/$GITHUB_REPOSITORY/branches/bump/standard-flags-$latest" >/dev/null 2>&1; then
+            echo "A bump to $latest is already open."; exit 0
+          fi
+          echo "TAG=$latest" >> "$GITHUB_ENV"
+      - if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node build/releases.mjs bump standard-flags "$TAG"
+      - if: env.TAG != ''
+        run: npx playwright install --with-deps chromium
+      - name: Build and test with it
+        id: test
+        if: env.TAG != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run -s build && npm run -s check:links && npm test
+      - name: Open the pull request
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          branch="bump/standard-flags-$TAG"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add build/releases.json
+          git commit -m "Standard: $TAG from pelmeniboiler/standard-flags"
+          git push origin "$branch"
+          if [ "$OUTCOME" = success ]; then result="Build, link check and tests passed with it."; else result="**The build, link check or tests failed with it**: see ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."; fi
+          body="Bumps Standard to [$TAG](https://github.com/pelmeniboiler/standard-flags/releases/tag/$TAG).
+
+          $result"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Standard: $TAG" -f head="$branch" -f base=main -f body="$body" --jq .html_url

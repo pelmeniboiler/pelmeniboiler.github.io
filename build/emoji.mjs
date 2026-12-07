@@ -30,37 +30,23 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as fontkit from 'fontkit';
 import { JSDOM } from 'jsdom';
-import { readFileSync } from 'node:fs';
 import { FLAG_THEMES, flagRule } from './flag-images.mjs';
 
-// Flags, baked too: each a picture in the theme's colours (build/flag-images.mjs: one per fixed theme, coloured at
-// build, and a stencil Funky and Zikit paint), named by a rule in the page's head (flagStyles below). The emoji
+// Flags, baked too: each a picture in the theme's colours (build/flag-images.mjs, from Standard's drawings: one per
+// fixed theme, coloured at build, and a stencil Funky and Zikit paint), named by a rule in the page's head (flagStyles below). The emoji
 // stays beside it, for copying.
 const FLAG_RE = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]+\u{E007F})$/u;
-let FLAGS = null;
-// { v: { key: version }, themes }, from flagImages(); until it is set, flags are left as text.
-let FLAG_IMAGES = { v: {}, themes: FLAG_THEMES };
+// { v: { key: version }, w: { key: width in em }, themes }, from flagImages(); until it is set, flags are left as text.
+let FLAG_IMAGES = { v: {}, w: {}, themes: FLAG_THEMES };
 export const setFlagImages = (info) => { FLAG_IMAGES = info; };
 function flagOf(seq) {
-    if (!FLAGS) {
-        FLAGS = new Map();
-        const dir = new URL('../styles/flags/', import.meta.url);
-        try {
-            for (const k of JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))) {
-                const head = readFileSync(new URL(`${k}.svg`, dir), 'utf8').slice(0, 300);
-                const vb = (head.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) || [0, 640, 480]).slice(1).map(Number);
-                FLAGS.set(k, vb);
-            }
-        } catch { /* no flags built */ }
-    }
     const cps = [...seq].map((c) => c.codePointAt(0));
     const key = cps[0] === 0x1F3F4
         ? ((t) => `${t.slice(0, 2)}-${t.slice(2)}`)(cps.slice(1, -1).map((c) => String.fromCharCode(c - 0xE0000)).join(''))
         : cps.map((c) => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
-    const vb = FLAGS.get(key);
-    return vb && FLAG_IMAGES.v[key] ? { key, w: vb[0], h: vb[1] } : null;
+    return FLAG_IMAGES.v[key] ? { key, ratio: FLAG_IMAGES.w[key] } : null;
 }
-const flagPic = ({ key, w, h }) => `<span class="fl fl-${key}" aria-hidden="true" style="width:${(w / h).toFixed(3)}em"></span>`;
+const flagPic = ({ key, ratio }) => `<span class="fl fl-${key}" aria-hidden="true" style="width:${ratio}em"></span>`;
 
 // CSS family name of each STACK entry (styles/pelmeni2025.css, --font-emoji).
 export const FAMILIES = [

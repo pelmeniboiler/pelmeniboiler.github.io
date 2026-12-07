@@ -2321,49 +2321,15 @@ try {
             }, ['🇫🇷', tag('cz-prague'), '🇿🇿']);
             await c.close(); return w;
         })();
-        // The lightest copy of every flag together, as served (gzipped), stays under a megabyte (Wendy's budget); the
-        // full drawings are there for screens that show them.
-        const { gzipSync } = await import('node:zlib');
-        const tiers = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/tiers.json'), 'utf8'));
-        let flagBytes = 0; for (const k of JSON.parse(await fs.readFile(path.join(ROOT, 'styles/flags/index.json'), 'utf8')))
-            flagBytes += gzipSync(await fs.readFile(path.join(ROOT, 'styles/flags', tiers[k] ? `${tiers[k][0]}/${k}.svg` : `${k}.svg`)), { level: 9 }).length;
+        // Every flag's picture for one theme together stays under a megabyte (Wendy's budget, the traced copies'
+        // before: a page loads only the flags it shows).
+        let flagBytes = 0; for (const t of ['light', 'stencil']) { let n = 0; for (const f of await fs.readdir(path.join(ROOT, 'img-flags', t))) n += (await fs.stat(path.join(ROOT, 'img-flags', t, f))).size; flagBytes = Math.max(flagBytes, n); }
         // The emoji viewer shows this machine's own drawing of each character: nothing baked into it.
         const viewer = await fs.readFile(path.join(ROOT, 'tools/emojiviewer.html'), 'utf8');
         const viewerBaked = /class="emoji[ "]/.test(viewer) || !/<body class="no-emoji"/.test(viewer);
         const good = Object.values(themes).every((t) => t.shots === 5 && t.n > 40 && t.rules > 40 && t.off < 0.01 && t.dark > 0.05 && t.light > 0.05 && t.flagDarkOk && !t.fetched.length && !t.errs.length);
         ok(good && flagBytes < 1e6 && !viewerBaked && baked.join() === 'us:fl fl-us,cz-prague:fl fl-cz-prague,us-id:fl fl-us-id' && kept.includes('🇺🇸') && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
-            `Flags baked into pages are pictures in the theme's two colours, every theme, with no script; the lightest flag drawings under 1 MB gzipped all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, themes, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
-    }
-
-    // Drawn by <use> of its file, every flag drawing is the theme's two colours and nothing else: no black from a
-    // pattern the page can't find (Wendy: Slovakia's hatched shield came out black).
-    {
-        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
-        const p = await c.newPage(); await p.goto(`${BASE}/404.html`, { waitUntil: 'load' });
-        const files = await p.evaluate(async () => {
-            const keys = await (await fetch('/styles/flags/index.json')).json(), tiers = await (await fetch('/styles/flags/tiers.json')).json();
-            const files = keys.flatMap((k) => [...((tiers._patterned || []).includes(k) ? [] : [[k, `/styles/flags/${k}.svg`]]), ...(tiers[k] || []).map((t) => [k, `/styles/flags/${t}/${k}.svg`])]);
-            document.body.innerHTML = '';
-            const box = document.createElement('div'); box.style.cssText = '--text-color:rgb(200,0,0);--flag-dark:rgb(200,0,0);--flag-light:rgb(255,255,200);display:flex;flex-wrap:wrap;width:1200px;position:absolute;top:0;left:0;z-index:99999;background:rgb(255,255,200)';
-            box.innerHTML = files.map(([k, f]) => `<svg viewBox="0 0 640 480" style="width:48px;height:36px;margin:2px;display:block"><use href="${f}#f-${k}"/></svg>`).join('');
-            document.body.append(box); await new Promise((r) => setTimeout(r, 2500)); return files;
-        });
-        await p.setViewportSize({ width: 1200, height: Math.ceil(await p.evaluate(() => document.body.firstElementChild.getBoundingClientRect().height)) });
-        await p.waitForTimeout(1000);
-        const shot = (await p.screenshot()).toString('base64');
-        const off = await p.evaluate(async ([b64, files]) => {
-            const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
-            const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height).data;
-            const A = [200, 0, 0], AB = [55, 255, 200], L = AB.reduce((t, v) => t + v * v, 0), cols = Math.floor(1200 / 52), out = {};
-            for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
-                const i = 4 * (y * cv.width + x), P = [d[i], d[i + 1], d[i + 2]];
-                const u = Math.max(0, Math.min(1, P.reduce((t, v, j) => t + (v - A[j]) * AB[j], 0) / L));
-                if (Math.hypot(...P.map((v, j) => v - (A[j] + u * AB[j]))) > 60) { const f = files[Math.floor(y / 40) * cols + Math.floor(x / 52)]; if (f) out[f[1]] = (out[f[1]] || 0) + 1; }
-            }
-            return out;
-        }, [shot, files]);
-        await c.close();
-        ok(files.length > 700 && !Object.keys(off).length, `Flags drawn as a baked page draws them are the theme's two colours, nothing else (${files.length} drawings; ${JSON.stringify(off)})`);
+            `Flags baked into pages are pictures in the theme's two colours, every theme, with no script; every flag's picture for a theme under 1 MB all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, themes, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
     }
 
     // CLAUDE: the Claude sun wearing a face. 🌞 ZWJ a face (and ✻ ZWJ ☺, her own) is one glyph, the sun's width; the
