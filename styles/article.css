@@ -55,8 +55,9 @@
     color: var(--theme-bg-color);
 }
 
-/* The font stack as a sandwich (build/font-sandwich.mjs): a slice per font, a column per character. A character falls
-   through the fonts without it (the line), lands on the first with it (solid); the fonts under it are covered (outline). */
+/* The font stack as a sandwich (build/font-sandwich.mjs): the page on top, a slice per font, a column per character. A
+   character falls from the page through the fonts without it (the line), lands on the first with it (solid); the fonts
+   under it are covered (outline), down to the reader's browser and device. */
 #gallery-window .content .font-sandwich {
     margin: 1em 0;
     overflow-x: auto;
@@ -93,6 +94,9 @@
 #gallery-window .content .font-sandwich tr.device td { border-top-style: dashed; border-bottom-style: dashed; }
 #gallery-window .content .font-sandwich tr.device th { border-left-style: dashed; }
 #gallery-window .content .font-sandwich tr.device td:last-child { border-right-style: dashed; }
+/* The reader's browser and device: their emoji in colour, as they'd show (grey in e-ink); Windows' flag as letters. */
+#gallery-window .content .font-sandwich .sim-letters { font-size: 0.85em; letter-spacing: 0.05em; }
+body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: grayscale(1); }
 #gallery-window .content .font-sandwich tr.page th,
 #gallery-window .content .font-sandwich tr.page td {
     border-top-width: 4px;
