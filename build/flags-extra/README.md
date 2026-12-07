@@ -69,6 +69,9 @@ now resolves against the viewBox (it had read them as 50 units and put the sun i
 arms/ru-al … arms/ru-zab, arms/ru-ko: Russian regions whose flags are only stripes, triangles or waves in two colours, drawn as
 their arms on white (Wendy), Commons' drawings, prepared the same way.
 
-sh, ac, ta, arms/jm: Saint Helena's, Ascension's and Tristan da Cunha's flags and Jamaica's arms, Commons' drawings Wendy
-sent (credits in styles/flags/LICENSE.txt), prepared the same way; Ascension's embedded shading (pictures, masks,
-filters and two see-through shapes) dropped.
+sh, ac, ta: Saint Helena's, Ascension's and Tristan da Cunha's flags at 4:3, so nothing squeezes their arms (Saint
+Helena's shield came out mushed from the 2:1 drawings): flag-icons' sh-hl and sh-ac, and for Tristan flag-icons' field
+and Union Jack with the arms of Commons' 2:1 drawing laid in, centred in the fly half and no wider than 290 (flag-icons'
+own sh-ta is Saint Helena's shield again). Credits in styles/flags/LICENSE.txt.
+
+arms/jm: Jamaica's arms, Commons' drawing Wendy sent, prepared the same way.

@@ -53,8 +53,9 @@ const EXTRA = ['az-art', 'ge-ab', 'cy-ncy', 'iq-kr', 'us-nen', 'md-sn', 'ru-ich'
     // In place of flag-icons' own: South Korea, its taegeuk in two clean halves; Nepal and Ohio, Commons' drawings;
     // Martinique, the snake flag (Wendy's pick).
     'kr', 'np', 'us-oh', 'mq',
-    // Saint Helena's own flag in place of flag-icons' Union Jack, and Ascension's and Tristan da Cunha's (🇦🇨, 🇹🇦): Commons'
-    // drawings Wendy sent.
+    // Saint Helena's own flag in place of flag-icons' Union Jack, and Ascension's and Tristan da Cunha's (🇦🇨, 🇹🇦), all at 4:3
+    // so nothing squeezes their arms: flag-icons' own drawings (sh-hl, sh-ac), and for Tristan its field and Union Jack
+    // with the Commons drawing's arms laid in (flag-icons' sh-ta is Saint Helena's shield again).
     'sh', 'ac', 'ta',
     // Gone and historical states, places, standards and battle flags (Wendy's list; Commons' drawings, credited in LICENSE.txt).
     // The Soviet Union (su) and Rhodesia (rh) by their old ISO codes, so 🇸🇺 and 🇷🇭 show them.

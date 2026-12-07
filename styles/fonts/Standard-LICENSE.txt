@@ -31,7 +31,8 @@ CREDITS
 
 Adapted from:
 
-flag-icons, by Panayiotis Lipiridis (MIT; the notice is at the end): most national flags.
+flag-icons, by Panayiotis Lipiridis (MIT; the notice is at the end): most national flags, and Saint Helena,
+Ascension and Tristan da Cunha's field and Union Jack.
 
 hata, by John Morris (MIT; the notice is at the end), and the Wikimedia Commons drawings it collects (public domain
 or CC0): the US states and DC; Syria (2025); the Islamic Emirate of Afghanistan; Iran, the Lion and Sun; Tibet;
@@ -50,7 +51,17 @@ Russia (Yevgeny Ukhnalyov's design), Poland (Zygmunt Kamiński and Andrzej Heidr
 (Peter Diem), Bolivia, Ghana (Sodacan), Madagascar (Ndriana), Norway (Sverre Morken, redrawn by Jonas Madsen
 Rogne), Slovakia (Tlusťa), Venezuela, Czechia (Jiří Louda), Algeria, Iceland (Rkt2312), Latvia and Slovenia
 (Zscout370), Myanmar (Pho Sai), Serbia, Transnistria, Luhansk (Leonid 2), South Ossetia (Oc-pecypc), Republika
-Srpska, Sudan (Thommy) and Fiume.
+Srpska, Sudan (Thommy) and Fiume. Russia's republics: Adygea, Bashkortostan and Kabardino-Balkaria (Conscious),
+Buryatia (Elvonudinium), Chuvashia, Ingushetia and Tuva (Mysid), Kalmykia, Karachay-Cherkessia, Mari El
+(Urmas), Mordovia (Fry1989), Sakha and Udmurtia (Fibonacci), Crimea (Madden) and Sevastopol (Leonid 2); Russia's flags
+for Kherson and Zaporozhye (Perksport); Ukraine's oblasts and Kyiv (Alex K, Hellerick, Mysid, YoungstownToast, Shakal07,
+Leonid76, Leonid 2, Perhelion, Eugeniy, Permjak, UP9, NikNaks, Ahnode, Ratskui, Лобачев Владимир); the arms of the
+Altai Republic (Perhelion), Amur, Chechnya, Khabarovsk, Karelia (Юрий Нивин), Omsk, Primorsky, Rostov, North Ossetia
+(Oc-pecypc), Sverdlovsk (Cian Akril), Tatarstan, Tyumen, the Jewish Autonomous Oblast (Hellerick), Zabaykalsky and
+Jamaica; Tristan da Cunha's arms (from xrmap).
+
+Russia's oblasts, krais, federal cities and okrugs: the @russian-flags/regions npm package (its code MIT; the flags
+are official symbols, outside copyright under article 1259(6) of the Civil Code of the Russian Federation).
 
 Wikimedia Commons, CC BY 3.0: the arms of Chad (Milenioscuro) and Ireland (Setanta Saki); Rome's vexilloid
 (Ssolbergj).
@@ -62,10 +73,12 @@ Guinea (Turn685, Avenhar), Luxembourg (Ssolbergj, Fry1989, Xavigivax), Côte d'I
 Mauritius (Escondites) and the Gambia (Nicholas Potin, Fenn-O-maniC), all CC BY-SA 3.0; Dagestan (Vichycombo) and
 French Guiana (Henriquebachelor), CC BY-SA 4.0; the Byzantine flag (Cplakidas), East Florida (ArnoldPlaton) and the
 Free Territory of Trieste (Kuemmjen, Arlon Stok), CC BY-SA 3.0; Llywelyn ap Gruffudd's banner (Oren neu dag),
-CC BY-SA 2.5; the Kingdom of Navarre (Miguillen) and the Royal Standard of the United Kingdom, CC BY-SA 4.0.
+CC BY-SA 2.5; the Kingdom of Navarre (Miguillen) and the Royal Standard of the United Kingdom, CC BY-SA 4.0; the
+Israel Defense Forces' flag (the IDF Spokesperson's Unit) and Khakassia (Fibonacci), CC BY-SA 3.0; the arms of
+Kaliningrad (Katuni5) and Komi (Vichycombo), CC BY-SA 4.0.
 
 Drawn for pelmeniboiler.github.io: Artsakh, Abkhazia, Northern Cyprus, Kurdistan, New England, Ichkeria, Sealand,
-Azawad, Biafra, Chechnya, Gagauzia, Somaliland, the Sons of Liberty, Washington's Headquarters, South Korea's
+Azawad, Biafra, Gagauzia, Somaliland, the Sons of Liberty, Washington's Headquarters, South Korea's
 taegeuk, the New Model Army, Come Ovt Yov Cvckold and the Jews of Prague (its two words set in Frank Ruhl Libre,
 SIL Open Font License 1.1).
 
