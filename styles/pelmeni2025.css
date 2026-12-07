@@ -403,6 +403,8 @@ html.emoji-pending .symbol { font-family: sans-serif; }
 .window.init-closed { display: none; }
 .title-bar { background-color: var(--inv-bg-color); color: var(--inv-text-color); border-bottom: 2px solid var(--border-color); cursor: var(--cur-move); padding: 0 6px; display: flex; align-items: center; flex-shrink: 0; height: 28px; box-sizing: border-box; }
 .title { color: var(--inv-text-color); font-weight: bold; flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page whose only heading is its window's title (the folder pages, /blog/) has it as an h1, drawn like any title. */
+h1.title { font-size: inherit; line-height: inherit; margin: 0; cursor: inherit; }
 .dropdown { width: 100%; padding: 8px; border: 2px solid var(--border-color); background-color: var(--win-bg-color); color: var(--text-color); font-family: inherit; }
 .start-menu { position: fixed; bottom: 0; left: 0; width: 200px; z-index: var(--z-start-menu); background-color: var(--win-bg-color); border-top: 2px solid var(--border-color); border-right: 2px solid var(--border-color); }
 .start-button { border-bottom: 2px solid var(--border-color); padding: 4px 8px; font-weight: bold; cursor: var(--cur-default); display: flex; align-items: center; gap: 8px; }
@@ -924,12 +926,25 @@ input:focus-visible {
     color: var(--win-bg-color);
     font-weight: bold;
 }
-.filter-btn:hover:not(.active) {
+.filter-btn:hover:not(.active),
+.filter-btn:focus-visible:not(.active) {
     background-color: var(--text-color);
     color: var(--win-bg-color);
 }
+/* The chosen one is already inverted, so focus on it (and on any of them where a
+   theme draws its own buttons) is a ring, as in the no-JS filters below. */
+.filter-btn.active:focus-visible,
+:root.plastilin-mode .filter-btn:focus-visible,
+:root.win98-mode .filter-btn:focus-visible,
+:root.glass-mode .filter-btn:focus-visible,
+:root.y2k-mode .filter-btn:focus-visible,
+:root.wordart-mode .filter-btn:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
 :root.funky-mode .filter-btn.active,
-:root.funky-mode .filter-btn:hover:not(.active) {
+:root.funky-mode .filter-btn:hover:not(.active),
+:root.funky-mode .filter-btn:focus-visible:not(.active) {
     background-color: var(--theme-accent-color);
     color: var(--theme-bg-color);
 }
@@ -1069,7 +1084,11 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
     padding: 0 6px;
     margin-left: auto;
     margin-right: 4px;
+    position: relative;
 }
+/* A touch area a little taller than the button (up and down, away from the ×
+   beside it), so it's easy to tap without being drawn any bigger. */
+.share-titlebar-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 .share-titlebar-btn:hover, .share-titlebar-btn:focus-visible {
     background-color: var(--inv-text-color);
     color: var(--inv-bg-color);
