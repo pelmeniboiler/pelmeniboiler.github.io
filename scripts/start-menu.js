@@ -387,15 +387,25 @@ function setupStartMenu() {
         // The windows were arranged before they were first drawn (pbArrange, in
         // theme-loader.js), or were waiting for this page's translation: arrange
         // whatever is still unplaced now, then read off which windows are closed.
-        if (window.pbArrange) window.pbArrange(true);
-        else document.documentElement.classList.add('pb-arranged');
-        windows.forEach(win => {
+        const readClosed = () => windows.forEach(win => {
             const isExplicitlyClosed = win.classList.contains('init-closed');
             const isVisuallyHidden = getComputedStyle(win).display === 'none';
             if ((isExplicitlyClosed || isVisuallyHidden) && !closedWindows.includes(win)) {
                 closedWindows.push(win);
             }
         });
+        if (window.pbArrange) window.pbArrange(true);
+        else document.documentElement.classList.add('pb-arranged');
+        readClosed();
+        // Still waiting for the fonts: the tray is complete (and drawn) once the windows are arranged.
+        const arranged = document.documentElement.classList.contains('pb-arranged');
+        if (!arranged) {
+            document.addEventListener('pbarranged', () => {
+                readClosed();
+                updateWindowList(lastTranslations, lastLang);
+                document.documentElement.classList.add('pb-tray-ready');
+            }, { once: true });
+        }
 
         labelWindows();
         setupWindowInteractions(translations, lang);
@@ -405,7 +415,7 @@ function setupStartMenu() {
         // Every script has loaded by now (zman-clock.js's date and time too): the
         // tray is complete, so it can be drawn (see .pb-tray-ready).
         updateTrayClock();
-        document.documentElement.classList.add('pb-tray-ready');
+        if (arranged) document.documentElement.classList.add('pb-tray-ready');
     }
 
     // --- Keyboard ----------------------------------------------------------
