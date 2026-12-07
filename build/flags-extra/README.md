@@ -47,7 +47,7 @@ Zanzibar's flag of December 1963 to January 1964.
 it-venice.svg: La Serenissima, the Most Serene Republic of Venice, Commons' public-domain drawing (F l a n k e r), made
 smaller by svgo; its six tails kept (SHAPED).
 
-il-idf.svg: the Israel Defense Forces' flag, Commons' drawing by the IDF Spokesperson's Unit (CC BY-SA 3.0,
+il-idf.svg: the Israel Defense Forces' flag, Commons' drawing by Meronim for the IDF Spokesperson's Unit (CC BY-SA 3.0,
 https://commons.wikimedia.org/wiki/Special:Redirect/page/15909930), made smaller by svgo, each path's transform baked into its
 coordinates (the squeeze works on coordinates, so the ribbon's letters kept their places) and the stroke widths of
 unstroked paths dropped (they hid the canton's outline).
@@ -75,3 +75,7 @@ and Union Jack with the arms of Commons' 2:1 drawing laid in, centred in the fly
 own sh-ta is Saint Helena's shield again). Credits in styles/flags/LICENSE.txt.
 
 arms/jm: Jamaica's arms, Commons' drawing Wendy sent, prepared the same way.
+
+arms/mf: Saint Martin's old arms (Wendy: "charming, and has a silly pelican on it"), Ssolbergj's Commons drawing, which
+is one embedded picture: traced into flat shapes, nine colours by k-means, each with build/trace.mjs, stacked largest
+first, each layer covering its own colour and every smaller one (so no seams).

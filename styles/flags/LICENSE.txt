@@ -145,8 +145,9 @@ Under CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5), adapted: Ll
 Under CC BY-SA 3.0, adapted: the Byzantine Empire, "Byzantine imperial flag, 14th century.svg" by Cplakidas
 (from "Byzantine imperial flag, 14th century (firesteels vesion).svg"); East Florida, "East Florida Patriot
 Flag.svg" by ArnoldPlaton; the Free Territory of Trieste, "Free Territory Trieste Flag.svg" (Kuemmjen at German
-Wikipedia; current version by Arlon Stok); the Israel Defense Forces, "Flag of the Israel Defense Forces.svg" by the IDF
-Spokesperson's Unit (https://commons.wikimedia.org/wiki/Special:Redirect/page/15909930).
+Wikipedia; current version by Arlon Stok); the Israel Defense Forces, "Flag of the Israel Defense Forces.svg" drawn by
+Meronim, credited to the IDF Spokesperson's Unit (Wikimedia Israel's project with the Unit;
+https://commons.wikimedia.org/wiki/Special:Redirect/page/15909930).
 Under CC BY-SA 4.0, adapted: the Kingdom of Navarre, "Bandera de Reino de Navarra.svg" by Miguillen; the Royal
 Standard of the United Kingdom, "Royal standard of the United Kingdom.svg" (its uploader's own work, with
 elements of the arms on Commons).
@@ -196,6 +197,8 @@ Ukraine's oblasts and Kyiv (ua-05 … ua-77), from Commons, public domain as sta
 smaller by svgo, their transforms baked into their coordinates; Ternopil's gradients made flat gold): Vinnytsia Oblast ("Prapor Vinnytskoyi oblasti.svg", Alex K); Volyn Oblast ("Flag of Volyn Oblast (3-2).svg", Бондаренко Геннадій Васильович, from the Ukrainian Heraldry Society); Luhansk Oblast ("Flag of Luhansk Oblast.svg", Leonid 2); Dnipropetrovsk Oblast ("Flag of Dnipropetrovsk Oblast.svg", О.Ю.Потап (flag design), user:Hellerick (SVG)); Donetsk Oblast ("Flag of Donetsk Oblast.svg", Mysid); Zhytomyr Oblast ("Flag of Zhytomyr Oblast (2003).svg", after О. Руденко's design, drawn by Ratskui); Zakarpattia Oblast ("Flag of Zakarpattia Oblast.svg", YoungstownToast); Zaporizhzhia Oblast ("Flag of Zaporizhia Oblast.svg", after V. Pilipenko's design); Ivano-Frankivsk Oblast ("Flag of Ivano-Frankivsk Oblast.svg", flag design:A.Grechylo; SVG: User:Shakal07); Kyiv ("Flag of Kyiv Kurovskyi.svg", Leonid76); Kyiv Oblast ("Flag of Kyiv Oblast.svg", author unknown); Kirovohrad Oblast ("Flag of Kirovohrad Oblast.svg", flag design: В. Є. Кривенко, К. В. Шляховий; SVG version: Mysid, Perhelion); Lviv Oblast ("Flag of Lviv Oblast (2001).svg", Орест Гнатів, Іван Сварник); Mykolaiv Oblast ("Flag of Mykolaiv Oblast (2026).svg", author unknown); Odesa Oblast ("Flag of Odesa Oblast.svg", Leonid 2); Poltava Oblast ("Flag of Poltava Oblast.svg", Original: Y.Shyriai Vector: Eugeniy, Permjak); Rivne Oblast ("Flag of Rivne Oblast.svg", UP9 and NikNaks, from the oblast's arms); Sumy Oblast ("Flag of Sumy Oblast.svg", Ю. Н. Шелковников. Svg - Leonid 2); Ternopil Oblast ("Flag of Ternopil Oblast.svg", Ahnode); Kharkiv Oblast ("Flag of Kharkiv Oblast Original.svg", Лобачев Владимир.); Kherson Oblast ("Flag of Kherson Oblast.svg", Сергей Сазонов, Юрий Щепелев. Svg - Leonid 2); Khmelnytskyi Oblast ("Flag of Khmelnytskyi Oblast.svg", Leonid 2); Cherkasy Oblast ("Flag of Cherkasy Oblast.svg", Olexandra and Mykola Telizhenko. Svg - Leonid 2); Chernihiv Oblast ("Flag of Chernihiv Oblast.svg", Alex K); Chernivtsi Oblast ("Flag of Chernivtsi Oblast.svg", Leonid 2).
 Saint Helena and Ascension: flag-icons' own 4:3 drawings ("sh-hl", "sh-ac"; MIT, Panayiotis Lipiridis), recoloured.
 Tristan da Cunha: flag-icons' field and Union Jack (from "sh-hl") with the arms from Commons' "Flag of Tristan da
-Cunha.svg" (from the xrmap collection; public domain, PD-UKGov), laid out at 4:3 here, recoloured. Jamaica's arms on white in place of its flag (Wendy: Scotland already
+Cunha.svg" (from the xrmap collection; public domain, PD-UKGov), laid out at 4:3 here, recoloured. Saint Martin's old arms, the pelican's (Wendy), on white in place of France's: Commons' "Insigne Insulae Sancti
+Martini (Francia).svg" by Ssolbergj (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0), a picture in an
+SVG, traced here into flat shapes of its nine main colours and recoloured. Jamaica's arms on white in place of its flag (Wendy: Scotland already
 has the saltire), from Commons ("Coat of arms of Jamaica.svg", after William Sancroft's design; public domain,
 PD-UKGov), recoloured.

@@ -34,7 +34,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   PNG's bird is black on white; VT's field is black; Wales is unhatched; KP, LC, TZ, TL, AW, CU and PA are two colours (AW's star white); tricolours that
   would come out the same are their arms on white (build/flags-extra/arms), and so are PL, AZ, MC, SD, DPR, LPR, RU-DA, BA-SRP and OSE, and the ones she marked for arms (BO, CZ, DZ, GF, GH, GM, GW, IC, IS, LV, LY, MG,
   MM, MU, MW, PMR, RS, SI, SK, VE; BV and SJ Norway's); BL is its own flag, not France's, and so are France's
-  other places with flags of their own; MD and CX white, no black band or hatching around their emblems; KR's and PT's
+  other places with flags of their own; MF is its old arms, the pelican's; MD and CX white, no black band or hatching around their emblems; KR's and PT's
   light parts white, outlined; DZ's crescent and JO's, KM's and SS's triangles outlined; NO's field hatched (not IS);
   BD's disc outlined (not PW); where hatching muddles a flag, what would be hatched is dark, outlined in light
   (OUTLINE in build/flags.mjs, chosen flag by flag; BB, BA, BY, BF, DO and AX stay hatched, her pick); AZ's ends cut rather than its star squeezed; flags
