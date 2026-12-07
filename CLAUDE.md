@@ -68,5 +68,6 @@ These are Wendy's standing rules. They apply to every change, in every file.
 
 ## Workflow
 
-- Before every commit: `npm run -s build`, `CHROMIUM_PATH=/opt/pw-browsers/chromium npm test`,
-  `npm run -s vault:check`, `npm run -s lint:gt`, `npm run -s check:links`.
+- Before every commit, with `CHROMIUM_PATH=/opt/pw-browsers/chromium` set for all of them (the build draws the flag
+  pictures in Chromium too, build/flag-images.mjs): `npm run -s build`, `npm test`, `npm run -s vault:check`,
+  `npm run -s lint:gt`, `npm run -s check:links`.
