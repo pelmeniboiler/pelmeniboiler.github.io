@@ -222,24 +222,43 @@
 
     /* --- Mobile Navigation Pendant Styles --- */
 
-    /* Collapsed state: A floating button */
+    /* Collapsed state: a tall, slim tab at the top of the screen's starting edge
+       (left; right in Hebrew), just over the article window's edge, pointing the
+       way the navigator comes in. */
     .window#nav-window {
         position: fixed !important;
-        top: auto !important;
-        left: auto !important;
-        bottom: 80px !important;
-        right: 20px !important;
-        width: 50px;
-        height: 50px;
+        top: 52px !important;
+        left: 0 !important;
+        right: auto !important;
+        bottom: auto !important;
+        width: 20px !important;
+        height: 64px;
+        margin: 0;
         border-radius: 0;
         z-index: var(--z-start-menu) !important;
         cursor: var(--cur-pointer);
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
+        padding-top: 6px;
+        box-sizing: border-box;
         background-color: var(--inv-bg-color);
         border: 2px solid var(--inv-text-color);
+        border-left: none;
     }
+    :root[dir="rtl"] .window#nav-window:not(.expanded) {
+        left: auto !important;
+        right: 0 !important;
+        border-left: 2px solid var(--inv-text-color);
+        border-right: none;
+    }
+    /* Easier to tap than it looks: the touch area reaches a little past the tab. */
+    .window#nav-window:not(.expanded)::after {
+        content: '';
+        position: absolute;
+        top: -4px; bottom: -4px; left: 0; right: -10px;
+    }
+    :root[dir="rtl"] .window#nav-window:not(.expanded)::after { left: -10px; right: 0; }
 
     /* Hide original window parts when collapsed */
     .window#nav-window:not(.expanded) .title-bar,
@@ -247,11 +266,14 @@
         display: none;
     }
 
-    /* Display the '◈' symbol for the button */
+    /* The arrow: the body font's own > (no symbol font to fetch). In Hebrew the
+       browser mirrors it to < by itself, as it does any bracket in RTL text. */
     .window#nav-window::before {
-        content: '◈';
-        font-family: 'Symbola', sans-serif;
-        font-size: 28px;
+        content: '>';
+        font-family: var(--font-body);
+        font-weight: bold;
+        font-size: 18px;
+        line-height: 1;
         color: var(--inv-text-color);
     }
 
@@ -269,6 +291,7 @@
         width: auto !important;
         height: auto !important;
         margin: 0;
+        padding: 0;
         cursor: var(--cur-default);
         background-color: var(--win-bg-color);
         border: 2px solid var(--border-color);

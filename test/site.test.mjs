@@ -8,7 +8,7 @@
 // CHROMIUM_PATH env var overrides the browser binary (useful in sandboxes);
 // otherwise Playwright's own installed Chromium is used.
 
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -2599,6 +2599,66 @@ try {
         const shown = await p.$eval('#dictionary-manager-modal', (m) => getComputedStyle(m).display !== 'none');
         await c.close();
         ok(tray.length && tray.every((t) => /\.\w/.test(t)) && shown && !errs.length, `Graflect page: only real windows in the tray, and the dictionary manager still opens (${JSON.stringify({ tray, shown, errs })})`);
+    }
+
+    // Tabbing onto a blog filter shows it: inverted like the rest of the chrome, or ringed if it's the chosen one.
+    {
+        const c = await browser.newContext({ viewport: { width: 1366, height: 850 } });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/blog/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+        const looks = (sel) => p.$eval(sel, (e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.outlineStyle].join(); });
+        const seen = [];
+        for (const sel of ['#blog-filter-container .filter-btn.active', '#blog-filter-container .filter-btn:not(.active)']) {
+            const before = await looks(sel);
+            await p.evaluate((s) => document.querySelector(s).focus({ focusVisible: true }), sel); // as by Tab
+            seen.push(before !== await looks(sel));
+        }
+        await c.close();
+        ok(seen.every(Boolean), `Blog filters: focus is visible on the chosen filter and the others (${JSON.stringify(seen)})`);
+    }
+
+    // On a slow phone an article never downloads an emoji font: every icon, including those scripts add
+    // (share, bell, tray), is drawn from the SVG sprite before the browser lays it out as text.
+    {
+        const c = await browser.newContext({ ...devices['Moto G4'] });
+        const p = await c.newPage();
+        const cdp = await c.newCDPSession(p);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
+        const fonts = [];
+        p.on('request', (r) => { if (/Symbola|NotoEmoji|AndroidEmoji|TwitterBW/.test(r.url())) fonts.push(r.url().split('/').pop()); });
+        await p.goto(`${BASE}/blog/claude-emojis/en/`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(500);
+        await c.close();
+        ok(!fonts.length, `Slow phone: an article downloads no emoji font (${JSON.stringify(fonts)})`);
+    }
+
+    // On a phone the article navigator is a slim tab at the top of the side it comes in from: left, > ;
+    // in Hebrew right, mirrored to <.
+    {
+        const seen = {};
+        for (const lang of ['en', 'he']) {
+            const c = await browser.newContext({ ...devices['Moto G4'] });
+            const p = await c.newPage();
+            await p.goto(`${BASE}/blog/dixie_and_vegas/${lang}/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+            seen[lang] = await p.$eval('#nav-window', (n) => { const r = n.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), w: Math.round(r.width), h: Math.round(r.height), arrow: getComputedStyle(n, '::before').content }; });
+            await c.close();
+        }
+        const { en, he } = seen;
+        ok(en.left === 0 && he.right === 0 && en.w < 30 && en.h > en.w * 2 && en.arrow === '">"', `Phone navigator: a slim tab on the starting edge (${JSON.stringify(seen)})`);
+    }
+
+    // The blog list fetches its words from every article as one small gathered file, not each article's whole file.
+    {
+        const c = await browser.newContext({ viewport: { width: 1366, height: 850 } });
+        const p = await c.newPage();
+        const got = [];
+        p.on('request', (r) => { const m = r.url().match(/\/localization\/([^/?]+)\.json/); if (m) got.push(m[1]); });
+        await p.goto(`${BASE}/blog/?l=he`, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+        const titles = await p.$$eval('#blog-posts-list a[data-key]', (a) => a.map((x) => x.textContent.trim()));
+        await c.close();
+        const articles = got.filter((n) => !['global', 'blog-list'].includes(n));
+        const he = titles.filter((t) => /[֐-׿]/.test(t)).length;
+        ok(got.includes('blog-list') && !articles.length && he > 0, `Blog list: one gathered translation file, titles in Hebrew (${JSON.stringify({ got, he })})`);
     }
 
     await browser.close();

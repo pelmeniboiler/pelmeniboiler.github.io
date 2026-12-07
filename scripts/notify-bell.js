@@ -64,6 +64,7 @@
         btn.className = 'rss-btn';
         btn.title = 'New-post notifications';
         btn.innerHTML = `<span class="symbol">${prefs.enabled ? '🔔' : '🕭'}</span>`;
+        if (window.pbEmoji) window.pbEmoji.convert(btn); // SVG before any layout: no emoji font fetched
 
         const dropdown = document.createElement('div');
         dropdown.className = 'rss-dropdown-content notify-dropdown';
@@ -99,7 +100,9 @@
                     ? [...new Set([...prefs.keywords, kw])]
                     : prefs.keywords.filter((k) => k !== kw);
             }
-            btn.querySelector('.symbol').textContent = prefs.enabled ? '🔔' : '🕭';
+            const sym = btn.querySelector('.symbol');
+            sym.textContent = prefs.enabled ? '🔔' : '🕭';
+            if (window.pbEmoji) window.pbEmoji.convert(sym);
             savePrefs();
             render();
         });

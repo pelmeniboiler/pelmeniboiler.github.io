@@ -708,15 +708,22 @@ function setupSettings() {
             const globalPromise = fetch(globalTranslationsPath);
             const pagePromise = pageTranslationsPath ? fetch(pageTranslationsPath) : Promise.resolve(null);
             
-            // Also fetch the blog manifest to discover other translation files needed for the blog list.
-            const blogManifestPromise = fetch('/blog/blog-manifest.json').catch(() => null);
-            const blogManifestRes = await blogManifestPromise;
+            // The blog list's words from every article (titles, blurbs, and any key another
+            // page borrows from an article): one small file the build gathers
+            // (localization/blog-list.json), not every article's whole file. If it's
+            // missing, fall back to the articles' own files, found via the manifest.
             let blogTranslationPromises = [];
-            if (blogManifestRes && blogManifestRes.ok) {
-                const blogManifest = await blogManifestRes.json();
-                if(Array.isArray(blogManifest)) {
-                    const blogTranslationSources = [...new Set(blogManifest.map(post => post.translationSource).filter(Boolean))];
-                    blogTranslationPromises = blogTranslationSources.map(source => fetch(`/localization/${source}.json`).catch(() => null));
+            const blogListRes = await fetch('/localization/blog-list.json').catch(() => null);
+            if (blogListRes && blogListRes.ok) {
+                blogTranslationPromises = [Promise.resolve(blogListRes)];
+            } else {
+                const blogManifestRes = await fetch('/blog/blog-manifest.json').catch(() => null);
+                if (blogManifestRes && blogManifestRes.ok) {
+                    const blogManifest = await blogManifestRes.json();
+                    if (Array.isArray(blogManifest)) {
+                        const blogTranslationSources = [...new Set(blogManifest.map(post => post.translationSource).filter(Boolean))];
+                        blogTranslationPromises = blogTranslationSources.map(source => fetch(`/localization/${source}.json`).catch(() => null));
+                    }
                 }
             }
 
