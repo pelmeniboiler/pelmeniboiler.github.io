@@ -11,7 +11,8 @@ These are Wendy's standing rules. They apply to every change, in every file.
   calendar), scrollbars, focus rings and checkboxes (styles/pelmeni2025.css).
 - The theme's two colours only. E-ink first: no motion. No transitions, no smooth scrolling, no fades.
   (The 404 window may run from the cursor in colour mode; in e-ink it holds still.)
-- Exempt: tools/definitionviewer.html, which relies on its colours.
+- Exempt: tools/definitionviewer.html, which relies on its colours; and the glyphs post's font stack, whose browser and
+  device rows show Apple's and Windows' emoji in colour (grey in e-ink; build/font-sandwich/).
 - Keyboard shortcuts must do exactly what the settings window does (scripts/start-menu.js clicks the same
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
