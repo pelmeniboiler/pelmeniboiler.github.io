@@ -137,6 +137,93 @@
         console.error("Failed to apply initial theme from theme-loader.js", e);
     }
 
+    // Window arrangement, before the windows are first drawn. The stylesheet keeps every
+    // window invisible (html.js:not(.pb-arranged)) until this has run: the build calls it
+    // from the last thing in <body>, once the windows are parsed and can be measured, so
+    // they are drawn once, where they belong, and never jump. (It used to run after the
+    // modules and translations had loaded, seconds later on a slow line, and push windows
+    // that were already showing down out of each other's way.) Each open window starts at
+    // its own CSS spot and moves down past the ones placed before it; a window that would
+    // land off the screen starts closed. Then the visitor's saved positions and closed
+    // windows for this page, if they were saved on a screen this size. start-menu.js calls
+    // it again with late=true, for windows that arrive later (it places only new ones).
+    // On a page that settings.js is about to translate into another language the windows
+    // change size, so they wait for the translation (translationsReady), with a fallback.
+    (function () {
+        const docEl = document.documentElement;
+        const LAYOUT_KEY = 'pelmeniboiler-layout:' + location.pathname;
+        const willTranslate = () => {
+            const meta = (n) => { const m = document.querySelector('meta[name="' + n + '"]'); return m ? m.content : null; };
+            // A page built in its language stays in it; one without the settings window is never translated.
+            if (meta('built-lang') || !document.getElementById('settings-main-window') && !document.getElementById('settings-module-placeholder')) return false;
+            let lang = null;
+            try { lang = new URLSearchParams(location.search).get('l') || localStorage.getItem('pelmeniboiler-lang'); } catch (_) { /* storage unavailable */ }
+            lang = lang || (navigator.language || 'en').split('-')[0] || 'en';
+            return lang !== (meta('baked-lang') || 'en');   // (unbaked pages are written in English)
+        };
+        const place = () => {
+            if (!document.querySelector('.start-menu')) return;                         // not a desktop of windows
+            if (window.innerWidth <= 768) return;                                       // phones: windows flow
+            if (docEl.classList.contains('dev-tiles') && document.getElementById('desktop')) return; // CSS grid
+            const vw = docEl.clientWidth, vh = docEl.clientHeight;
+            const shown = (w) => getComputedStyle(w).display !== 'none';
+            const wins = [].filter.call(document.querySelectorAll('.window'), (w) => !w.closest('.ledger-modal-overlay, .modal-overlay, dialog'));
+            const fresh = wins.filter((w) => !w.dataset.pbPlaced && !w.classList.contains('init-closed') && shown(w));
+            if (!fresh.length) return;
+            const box = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
+            const placed = wins.filter((w) => w.dataset.pbPlaced && shown(w)).map((w) => { const r = w.getBoundingClientRect(); return box(r.left, r.top, r.width, r.height); });
+            fresh.forEach((win) => {
+                win.dataset.pbPlaced = '1';
+                const r = win.getBoundingClientRect();
+                let top = r.top;
+                for (let hit = true; hit;) {
+                    hit = false;
+                    for (const p of placed) {
+                        if (!(r.right < p.left || r.left > p.right || top + r.height < p.top || top > p.bottom)) { top = p.bottom + 15; hit = true; break; }
+                    }
+                }
+                if (top + 50 > window.innerHeight || r.left + 50 > window.innerWidth) { win.style.display = 'none'; return; }
+                win.style.left = r.left + 'px';
+                win.style.top = top + 'px';
+                placed.push(box(r.left, top, r.width, r.height));
+            });
+            // The saved layout (start-menu.js saves it; settings' reset clears it).
+            let saved = {};
+            try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}; } catch (_) { /* none */ }
+            const pos = saved.pos || {}, closed = saved.closed || [], view = saved.view;
+            // Positions are only worth restoring on a screen like the one they were arranged on:
+            // moved on a wide screen, they would hang off a narrower one. A layout saved before
+            // the size was kept counts if it all fits. Closed windows stay closed either way.
+            const fits = view ? Math.abs(view[0] - vw) <= 40 && Math.abs(view[1] - vh) <= 120
+                : fresh.every((w) => !pos[w.id] || pos[w.id][0] + w.offsetWidth <= vw);
+            fresh.forEach((w) => {
+                if (!w.id) return;
+                if (closed.indexOf(w.id) >= 0) { w.style.display = 'none'; return; }
+                const p = fits && pos[w.id];
+                if (!p) return;
+                // Keep at least 80px of the window and its whole title bar on screen (as start-menu.js's clampPosition).
+                const bar = w.querySelector('.title-bar');
+                w.style.left = Math.round(Math.min(Math.max(p[0], 80 - w.offsetWidth), vw - 80)) + 'px';
+                w.style.top = Math.round(Math.min(Math.max(p[1], 0), vh - ((bar && bar.offsetHeight) || 32))) + 'px';
+            });
+        };
+        let waiting = false;
+        window.pbArrange = function (late) {
+            if (!late && willTranslate()) {
+                if (!waiting) { waiting = true; setTimeout(() => window.pbArrange(true), 8000); } // in case the translation never comes
+                return;
+            }
+            try { place(); } catch (e) { console.error('Window arrangement failed', e); }
+            docEl.classList.add('pb-arranged');
+        };
+        // The tray waits for start-menu.js to fill it (pb-tray-ready); if that never comes, show it anyway.
+        setTimeout(() => docEl.classList.add('pb-tray-ready'), 10000);
+        // The translated page is ready (settings.js), whether or not this page has start-menu.js.
+        document.addEventListener('translationsReady', () => window.pbArrange(true));
+        // The build calls it at the end of <body>; this is for a page it hasn't seen.
+        document.addEventListener('DOMContentLoaded', () => { if (!docEl.classList.contains('pb-arranged')) window.pbArrange(); });
+    })();
+
     // Register the service worker (PWA: installable + offline reading). This
     // script is on every page, so registration is site-wide. Deferred to the
     // load event so it never competes with rendering the page.

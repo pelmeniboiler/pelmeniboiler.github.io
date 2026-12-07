@@ -437,6 +437,29 @@ try {
         await ctx.close();
     }
 
+    // ============ Windows are drawn once, in place (no layout shift) ============
+    // pbArrange (theme-loader.js) arranges them before the first paint; they used to be drawn
+    // at their CSS spots and pushed apart seconds later. The Hebrew visitor waits for the
+    // hub's translation instead. Same arrangement either way: nothing overlaps.
+    for (const [w, h, locale] of [[1366, 768, 'en-US'], [800, 600, 'en-US'], [1366, 768, 'he-IL']]) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale });
+        const page = await ctx.newPage();
+        await page.addInitScript(() => {
+            window.__cls = 0;
+            new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.goto(`${BASE}/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.documentElement.classList.contains('pb-tray-ready'));
+        await page.waitForTimeout(400);
+        const r = await page.evaluate(() => {
+            const open = [...document.querySelectorAll('#desktop > .window')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.getBoundingClientRect());
+            const overlaps = open.filter((a, i) => open.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
+            return { cls: +window.__cls.toFixed(4), open: open.length, overlaps };
+        });
+        ok(r.cls < 0.001 && r.open >= 3 && r.overlaps === 0, `Hub at ${w}×${h} (${locale}): windows drawn once, in place (${JSON.stringify(r)})`);
+        await ctx.close();
+    }
+
     // ============ SOFRUT multiplex (no page scroll on wide screens) ============
     {
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
