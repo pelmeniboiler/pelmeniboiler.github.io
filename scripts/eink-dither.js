@@ -102,4 +102,6 @@
     document.addEventListener('modulesLoaded', scheduleRun);
     document.addEventListener('einkmodechange', scheduleRun);
     window.addEventListener('load', scheduleRun);
+    // Loaded only when wanted (scripts/module-loader.js), maybe by the mode change itself: run now.
+    scheduleRun();
 })();

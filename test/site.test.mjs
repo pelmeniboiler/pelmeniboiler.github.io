@@ -307,6 +307,45 @@ try {
         `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, heFonts, he, state })})`);
     }
 
+    // The zmanim clock and the e-ink ditherer load only when wanted. A phone in colour fetches
+    // neither; opening the clock from the start menu loads it and it runs; switching to e-ink
+    // loads the ditherer, which dithers the photos at once. A wide screen, whose tray shows the
+    // clock, loads it with the page and the tray tells Hebrew time.
+    {
+        const c = await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+        const p = await c.newPage();
+        const got = [];
+        p.on('request', (r) => { const m = r.url().match(/(zman-clock|eink-dither)\.js/); if (m) got.push(m[1]); });
+        await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
+        await p.waitForFunction(() => document.querySelector('.start-menu .window-list li'), null, { timeout: 8000 }).catch(() => {});
+        await p.waitForTimeout(800);
+        const atLoad = [...got];
+        await p.click('.start-button');
+        const item = p.locator('.start-menu .window-list li', { hasText: 'shaon' }).first();
+        await item.click().catch(() => {});
+        await p.waitForFunction(() => /\d/.test(document.getElementById('zman-chalakim')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+        const clock = await p.evaluate(() => ({
+            open: getComputedStyle(document.getElementById('zman-clock-window')).display !== 'none',
+            chalakim: document.getElementById('zman-chalakim')?.textContent || '',
+        }));
+        await p.evaluate(() => document.getElementById('eink-toggle')?.click());
+        await p.waitForFunction(() => document.querySelector('img.dithered'), null, { timeout: 8000 }).catch(() => {});
+        const dithered = await p.locator('img.dithered').count();
+        await c.close();
+        const w = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const wp = await w.newPage();
+        const wideGot = [];
+        wp.on('request', (r) => { const m = r.url().match(/(zman-clock|eink-dither)\.js/); if (m) wideGot.push(m[1]); });
+        await wp.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
+        await wp.waitForFunction(() => /[א-י]׳/.test(document.getElementById('tray-clock')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+        const tray = await wp.textContent('#tray-clock');
+        await w.close();
+        ok(atLoad.length === 0 && got.includes('zman-clock') && clock.open && /\d/.test(clock.chalakim)
+            && got.includes('eink-dither') && dithered > 0
+            && wideGot.includes('zman-clock') && !wideGot.includes('eink-dither') && /[א-י]׳/.test(tray),
+        `Clock and ditherer load when wanted (${JSON.stringify({ atLoad, got, clock, dithered, wideGot, tray })})`);
+    }
+
     // ============ ZINE ============
     {
         const ctx = await browser.newContext();

@@ -375,6 +375,17 @@
     document.getElementById('tray-clock')?.addEventListener('click', openClock);
     // Arriving at …#zman-clock-window (a link from an article or the zine) opens the clock.
     if (location.hash === '#zman-clock-window') openClock();
+    // However the window is opened (the start menu on phones opens it as any window) or closed,
+    // the clock runs only while it shows. This script loads only when wanted
+    // (scripts/module-loader.js), so the window may already be open.
+    const showing = () => getComputedStyle(win).display !== 'none';
+    new MutationObserver(() => {
+        if (!showing()) stop();
+        else if (rafId === null && slowTimer === null) start();
+    }).observe(win, { attributes: true, attributeFilter: ['style', 'class'] });
+    if (showing() && rafId === null && slowTimer === null) start();
+    // Tell the tray, which until now wrote the civil date and time.
+    document.dispatchEvent(new CustomEvent('zmanclockready'));
     win.querySelector('.close-btn')?.addEventListener('click', stop);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) stop();
