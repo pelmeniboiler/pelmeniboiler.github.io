@@ -26,6 +26,10 @@
         *, *::before, *::after { box-sizing: border-box; }
         [hidden] { display: none !important; }
         button, input, select { font: inherit; color: inherit; border-radius: 0; }
+        /* The page viewer: a double click zooms in, or back out once zoomed; the copy buttons copy. */
+        #vimg, #vzi { cursor: var(--cur-zoom-in, zoom-in); }
+        #vscroll.zoomed #vimg, #vzo { cursor: var(--cur-zoom-out, zoom-out); }
+        #copy, #sharecopy { cursor: var(--cur-copy, copy); }
         button { cursor: var(--cur-pointer, pointer); background: var(--bg-color); border: 1px solid var(--text-color); padding: 4px 10px; }
         button:hover, a.btn:hover { background: var(--text-color); color: var(--bg-color); }
         :focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
@@ -92,7 +96,7 @@
         input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .datebtn { padding: 1px 8px; font: inherit; font-size: .9rem; white-space: nowrap; }
-        .datebtn:disabled { cursor: var(--cur-default, default); }
+        .datebtn:disabled { cursor: var(--cur-not-allowed, not-allowed); }
         .owner-row .ow-d { min-height: 40px; }
         /* The calendar: square cells, the theme's two colours, nothing moves. */
         .cal { position: absolute; z-index: 90; width: 292px; padding: 8px; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--text-color); }
@@ -140,7 +144,7 @@
         .ro-pick { align-items: flex-start; }
         .ro-toggle input, .ro-pick input { width: 18px; height: 18px; accent-color: var(--text-color); flex: none; }
         /* read-only: the site strikes out disabled labels; here the row is still readable */
-        .chk:has(> input:disabled) { text-decoration: none; cursor: var(--cur-default, default); }
+        .chk:has(> input:disabled) { text-decoration: none; cursor: var(--cur-not-allowed, not-allowed); }
         .chk:not(.done):has(> input:disabled) .nm2 * { text-decoration: none; }
         .share-win p { margin: 0; }
         .share-win .share-ways { margin: 0; padding-left: 1.3em; }

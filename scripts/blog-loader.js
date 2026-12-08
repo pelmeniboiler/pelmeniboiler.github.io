@@ -268,6 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadBlogPosts = async () => {
         try {
             postsListContainer.innerHTML = '<p data-key="blog_loading">Loading posts...</p>';
+            postsListContainer.setAttribute('aria-busy', 'true');
             const response = await fetch('/blog/blog-manifest.json');
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             allPosts = await response.json();
@@ -288,6 +289,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (postsListContainer) {
                 postsListContainer.innerHTML = '<p style="color: red;" data-key="blog_error">Could not load blog posts.</p>';
             }
+        } finally {
+            postsListContainer.removeAttribute('aria-busy');
         }
     };
 

@@ -5,7 +5,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
 ## The theme, always
 
 - **Always use the theme. No default browser or OS visuals or animations, ever.** That covers cursors
-  (`var(--cur-pointer, pointer)` and its kin, never a bare `cursor: pointer`), tooltips (scripts/tooltip.js),
+  (`var(--cur-pointer, pointer)` and its kin, never a bare `cursor: pointer`; all 34 CSS names are drawn, in
+  build/generate-cursors.mjs, and each is used for what it says: copy buttons copy, a window's bar grabs, disabled is
+  not-allowed, `aria-busy="true"` on what is working shows progress, `html.pb-wait` the hourglass), tooltips (scripts/tooltip.js),
   dialogs (`pelmeniDialog.alert/confirm/prompt` from scripts/native.js, never `alert()`, `confirm()` or
   `prompt()`), select menus and file buttons (drawn by scripts/native.js), date pickers (the site's own
   calendar), scrollbars, focus rings and checkboxes (styles/pelmeni2025.css).
@@ -30,7 +32,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   up; the homepage doesn't zoom. Settings' tabs have emoji (🌐 Language, also the Language filter). In the tray, full-height lines beside the ShZh and the
   clock; shorter lines between the things in the middle. Settings → Information opens on the mark, logo/shzh-8.svg:
   her ש-Ж, italic and heavier, through the 8 from Plante by Gilang Saputra ("100% free for personal and commercial
-  use", credited there), its front and back evened from her own strokes. "Wendows 8" is a working name.
+  use", credited there), its front and back evened from her own strokes. "Wendoes 8" (Window Environment for Natural Display On E-paper Screens; Wendy, 28 Kislev 5787) is its name.
 - Emoji are monochrome. Every flag's key is two letters, or two letters, a dash and letters or digits (ge-ab, us-gad,
   cz-prague), so it copies as a flag emoji (Regional Indicators, or the black flag and tag letters). A flag in text is a picture
   (baked into built pages by build/emoji.mjs, drawn later by scripts/emoji.js), its theme's colours settled at build, not

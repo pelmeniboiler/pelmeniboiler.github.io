@@ -2169,7 +2169,7 @@ try {
         const html = await p.inputValue('#out-html'), en = JSON.parse(await p.inputValue('#out-json')).en;
         await p.keyboard.press('Escape');
         const look = await p.evaluate(() => {
-            const cur = (el) => { const v = getComputedStyle(el).cursor; return v.startsWith('url') ? decodeURIComponent((v.match(/fill%3D'([^']+)'/) || [])[1] || '') : v; };
+            const cur = (el) => { const v = getComputedStyle(el).cursor; return v.startsWith('url') ? decodeURIComponent((v.match(/fill(?:%3D|=)'([^']+)'/) || [])[1] || '') : v; };
             return { doc: cur(document.querySelector('#doc')) || 'svg', dlgBar: getComputedStyle(document.querySelector('#dlg-props .title-bar')).cursor.slice(0, 3), body: cur(document.body), sheetIsWindow: document.querySelector('.pane-doc').classList.contains('window') };
         });
         await c.close();
@@ -2544,7 +2544,7 @@ try {
                 if (e.isDirectory()) { if (!['node_modules', 'data', 'logo', 'fonts'].includes(e.name)) await walk(f); continue; }
                 if (!/\.(html|css)$/.test(e.name)) continue;
                 const s = (await fs.readFile(f, 'utf8')).replace(/var\(--cur-[\w-]+,\s*[\w-]+\)/g, '').replace(/--cur-[\w-]+:[^;]*;/g, '');
-                for (const m of s.matchAll(/cursor:\s*(pointer|default|grab|grabbing|move|text)\b/g)) plain.push(`${path.relative(ROOT, f)}: ${m[0]}`);
+                for (const m of s.matchAll(/cursor:\s*(default|context-menu|help|pointer|progress|wait|cell|crosshair|text|vertical-text|alias|copy|move|no-drop|not-allowed|grab|grabbing|all-scroll|col-resize|row-resize|[ns]?[ew]?-resize|nesw-resize|nwse-resize|zoom-in|zoom-out)(?![\w-])/g)) plain.push(`${path.relative(ROOT, f)}: ${m[0]}`);
             }
         };
         await walk(ROOT);
@@ -2554,6 +2554,36 @@ try {
         const btn = await p.$eval('button', (b) => getComputedStyle(b).cursor.slice(0, 4));
         await c.close();
         ok(!plain.length && btn === 'url(', `Cursors: every page uses the theme's, and CT125's buttons get its hand (${JSON.stringify({ plain: plain.slice(0, 8), btn })})`);
+    }
+
+    // The whole family, in the theme: every cursor CSS names has its picture, and each says what a click
+    // does where the site does it: the chain in an article's bar copies, a window's bar is dragged with the
+    // open hand (the closed one while held), a disabled button can't be used, a busy page shows the hourglass.
+    {
+        const NAMES = ['default', 'context-menu', 'help', 'pointer', 'progress', 'wait', 'cell', 'crosshair', 'text', 'vertical-text', 'alias', 'copy',
+            'move', 'no-drop', 'not-allowed', 'grab', 'grabbing', 'all-scroll', 'col-resize', 'row-resize', 'n-resize', 'e-resize', 's-resize', 'w-resize',
+            'ne-resize', 'nw-resize', 'se-resize', 'sw-resize', 'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'zoom-in', 'zoom-out'];
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+        const p = await c.newPage();
+        const kind = (v) => (/^url\(/.test(v) ? v.replace(/^url\([\s\S]*\)\s*[\d.]+\s+[\d.]+,\s*/, '') : `bare ${v}`);
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        const set = await p.evaluate((names) => names.filter((n) => !/^url\(/.test(getComputedStyle(document.documentElement).getPropertyValue(`--cur-${n}`).trim())), NAMES);
+        const bar = await p.$eval('#blog-window > .title-bar', (b) => getComputedStyle(b).cursor);
+        const box = await p.$eval('#blog-window > .title-bar', (b) => { const r = b.getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
+        await p.mouse.move(box.x, box.y); await p.mouse.down();
+        const held = await p.$eval('#blog-window > .title-bar', (b) => getComputedStyle(b).cursor);
+        await p.mouse.up();
+        const busy = await p.evaluate(() => { const b = document.createElement('button'); document.body.append(b); b.disabled = true; const off = getComputedStyle(b).cursor;
+            document.documentElement.setAttribute('aria-busy', 'true'); const prog = getComputedStyle(b).cursor; document.documentElement.removeAttribute('aria-busy');
+            document.documentElement.classList.add('pb-wait'); const wait = getComputedStyle(document.body).cursor; document.documentElement.classList.remove('pb-wait'); b.remove();
+            return { off, prog, wait }; });
+        await p.goto(`${BASE}/blog/this-blog-used-to-look-different.html`, { waitUntil: 'load' });
+        await p.waitForSelector('.share-titlebar-btn');
+        const chain = await p.$eval('.share-titlebar-btn', (b) => getComputedStyle(b).cursor);
+        await c.close();
+        const got = { set, bar: kind(bar), held: kind(held), off: kind(busy.off), prog: kind(busy.prog), wait: kind(busy.wait), chain: kind(chain) };
+        ok(!set.length && got.bar === 'grab' && got.held === 'grabbing' && got.off === 'not-allowed' && got.prog === 'progress' && got.wait === 'wait' && got.chain === 'copy',
+            `Cursors: all ${NAMES.length} drawn in the theme; the bar grabs, the chain copies, disabled is not-allowed, busy is the hourglass (${JSON.stringify(got)})`);
     }
 
     // No fades, no motion: no stylesheet or page declares a transition or an animation (but none).

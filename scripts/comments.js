@@ -124,6 +124,7 @@
             const text = area.value.trim();
             if (!text || !mine) return;
             button.disabled = true; said = ''; status.textContent = '';
+            form.setAttribute('aria-busy', 'true');
             fetch(`${endpoint}/comments`, {
                 method: 'POST', headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ thread, text, page: location.origin + location.pathname, t: Math.round(performance.now() - shown), website: hp.value, ...(replyTo ? { parent: replyTo } : {}) }),
@@ -131,7 +132,7 @@
                 area.value = '';
                 if (r.status === 'published' && r.comment) comments.push(r.comment); else said = 'cm_held';
                 replyTo = null;
-            }).catch(() => { said = 'cm_failed'; }).then(draw);
+            }).catch(() => { said = 'cm_failed'; }).then(() => { form.removeAttribute('aria-busy'); draw(); });
         });
     }
 

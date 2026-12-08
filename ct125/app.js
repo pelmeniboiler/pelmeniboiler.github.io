@@ -1042,13 +1042,13 @@ function setZoom(z, cx, cy) {
     cx = cx ?? rect.width / 2; cy = cy ?? rect.height / 2;
     const fx = (vs.scrollLeft + cx) / Math.max(1, vimg.offsetWidth), fy = (vs.scrollTop + cy) / Math.max(1, vimg.offsetHeight);
     zoom = Math.max(0.5, Math.min(5, z));
-    vimg.style.width = (zoom * 100) + '%';
+    vimg.style.width = (zoom * 100) + '%'; vs.classList.toggle('zoomed', zoom > 1.2);
     requestAnimationFrame(() => { vs.scrollLeft = fx * vimg.offsetWidth - cx; vs.scrollTop = fy * vimg.offsetHeight - cy; });
 }
 function zoomToBox(box) {
     const [x, y, w, h] = box, rect = vs.getBoundingClientRect();
     zoom = Math.max(1, Math.min(4, Math.min(1 / w, (rect.height / rect.width) / (h * BYP[cur].ar)) * 0.98));
-    vimg.style.width = (zoom * 100) + '%';
+    vimg.style.width = (zoom * 100) + '%'; vs.classList.toggle('zoomed', zoom > 1.2);
     requestAnimationFrame(() => { vs.scrollLeft = x * vimg.offsetWidth - (rect.width - w * vimg.offsetWidth) / 2; vs.scrollTop = y * vimg.offsetHeight - 8; });
 }
 // Everything in the app that cites a manual page: the other direction of every page link.
@@ -1105,7 +1105,7 @@ $('#vprev').onclick = () => cur > 1 && openPage(cur - 1);
 $('#vnext').onclick = () => cur < LAST && openPage(cur + 1);
 $('#vzi').onclick = () => setZoom(zoom * 1.4);
 $('#vzo').onclick = () => setZoom(zoom / 1.4);
-$('#vfit').onclick = () => { zoom = 1; vimg.style.width = '100%'; };
+$('#vfit').onclick = () => { zoom = 1; vimg.style.width = '100%'; vs.classList.remove('zoomed'); };
 $('#vinfo').onclick = () => { const v = $('#viewer'); v.classList.toggle('hide-info'); store.set('hideInfo', v.classList.contains('hide-info')); };
 if (store.get('hideInfo', false)) $('#viewer').classList.add('hide-info');
 vs.addEventListener('dblclick', (e) => { if (vimg.hidden) return; const r = vs.getBoundingClientRect(); setZoom(zoom > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top); });

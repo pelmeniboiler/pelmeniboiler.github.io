@@ -26,7 +26,8 @@ what gets deployed. A push to `main` builds, checks links and deploys.
 
 ## Written by scripts, not by hand
 
-- The `CURSORS` block in the stylesheet: `npm run cursors`
+- The `CURSORS` block in the stylesheet and the `CURSOR-SHAPES` block in `scripts/settings.js`: `npm run cursors`
+- The cursor sets in the history post (`CURSORS:vN` blocks): `npm run cursor-history` (needs the whole git history)
 - CLAUDE (`/styles/fonts/CLAUDE.*`): not here at all; built in pelmeniboiler/claude-emoji; the build downloads its pinned release (`build/releases.json`, `node build/releases.mjs bump claude-emoji`; see CLAUDE.md)
 - The `FONT-SLICES` block and `styles/fonts/slices/`: `npm run fonts` (needs Python `fonttools`, `brotli`)
 - Anything under `_site/`

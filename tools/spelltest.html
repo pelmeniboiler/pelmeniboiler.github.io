@@ -124,7 +124,7 @@
         if (!n) { $('status').textContent = 'Nothing answered yet.'; return; }
         if (n < words.length && !await pelmeniDialog.confirm(`${words.length - n} word(s) have no answer yet. Send anyway?`)) return;
         if (!c.token) { $('status').textContent = 'Add a GitHub token first (under GitHub).'; document.querySelector('details.gh').open = true; $('gh-token').focus(); return; }
-        sending = true; $('status').textContent = 'sending…';
+        sending = true; $('status').textContent = 'sending…'; document.documentElement.setAttribute('aria-busy', 'true');
         const gh = async (p, opts = {}) => {
             const r = await fetch(`https://api.github.com${p}`, { ...opts, headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
             const j = r.status === 204 ? null : await r.json().catch(() => null);
@@ -143,7 +143,7 @@
                 : e.status === 404 ? '✗ GitHub found no such repository, or the token can’t see it'
                 : e.status === 403 ? '✗ the token isn’t allowed to do that (it needs Contents: read and write)'
                 : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ ${e.message}`;
-        } finally { sending = false; }
+        } finally { sending = false; document.documentElement.removeAttribute('aria-busy'); }
     });
     fetch('/tools/spelltest-words.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
         words = d.order; at = Math.min(state().at || 0, words.length - 1);

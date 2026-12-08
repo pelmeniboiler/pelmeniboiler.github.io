@@ -66,7 +66,8 @@
 .zh-fig .zh-rim { fill: none; stroke: var(--text-color); stroke-width: 2.5; }
 .zh-fig .zh-chord { stroke: var(--text-color); stroke-width: 3; }
 .zh-fig .zh-dot { fill: var(--text-color); }
-.zh-fig .zh-knob { cursor: var(--cur-move, move); touch-action: none; outline: none; }
+.zh-fig .zh-knob { cursor: var(--cur-grab, grab); touch-action: none; outline: none; }
+.zh-fig .zh-knob.dragging { cursor: var(--cur-grabbing, grabbing); }
 .zh-fig .zh-hit { fill: none; pointer-events: all; }
 .zh-fig .zh-ring { fill: none; stroke: var(--text-color); stroke-width: 2; visibility: hidden; }
 .zh-fig .zh-knob:focus-visible .zh-ring { visibility: visible; }
@@ -96,7 +97,8 @@
 .zh-fig .zh-rim { fill: none; stroke: var(--text-color); stroke-width: 2.5; }
 .zh-fig .zh-chord { stroke: var(--text-color); stroke-width: 3; }
 .zh-fig .zh-dot { fill: var(--text-color); }
-.zh-fig .zh-knob { cursor: var(--cur-move, move); touch-action: none; outline: none; }
+.zh-fig .zh-knob { cursor: var(--cur-grab, grab); touch-action: none; outline: none; }
+.zh-fig .zh-knob.dragging { cursor: var(--cur-grabbing, grabbing); }
 .zh-fig .zh-hit { fill: none; pointer-events: all; }
 .zh-fig .zh-ring { fill: none; stroke: var(--text-color); stroke-width: 2; visibility: hidden; }
 .zh-fig .zh-knob:focus-visible .zh-ring { visibility: visible; }

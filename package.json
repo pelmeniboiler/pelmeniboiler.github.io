@@ -14,6 +14,7 @@
     "icons": "node build/generate-icons.mjs",
     "fonts": "python3 build/fonts.py && python3 build/font-slices.py",
     "cursors": "node build/generate-cursors.mjs",
+    "cursor-history": "node build/cursor-history.mjs",
     "tl:auto": "node build/tl-auto.mjs",
     "vault:check": "node build/vault-check.mjs",
     "toasterbench": "build/metrics/history.sh && node build/metrics/chart.mjs",

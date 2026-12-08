@@ -3179,6 +3179,13 @@
       "ja": "b9c20f1faa3f",
       "gt": "b9c20f1faa3f"
     },
+    "history_alt8": {
+      "he": "0176f40d9cd1",
+      "ru": "0176f40d9cd1",
+      "de": "0176f40d9cd1",
+      "ja": "0176f40d9cd1",
+      "gt": "0176f40d9cd1"
+    },
     "history_h2_v1": {
       "gt": "905665feef05"
     },
@@ -3199,6 +3206,9 @@
     },
     "history_h2_v7": {
       "gt": "4b389c0fd61e"
+    },
+    "history_h2_v8": {
+      "gt": "c29fadf59ae7"
     },
     "history_nav_title": {
       "gt": "0e7696009337"
@@ -3224,8 +3234,11 @@
     "history_nav_v7": {
       "gt": "ab96002fc0ff"
     },
+    "history_nav_v8": {
+      "gt": "decda99e4a4a"
+    },
     "history_p1": {
-      "gt": "54441bb7d834"
+      "gt": "a3f6643d80a4"
     },
     "history_title": {
       "gt": "0210a8f668bb"

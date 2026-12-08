@@ -287,6 +287,8 @@ function setupStartMenu() {
                 newBtn.addEventListener('click', () => closeWindow(window, translations, lang));
             }
 
+            // Dragged by its bar where windows float: the bar shows the open hand, the closed one while held.
+            window.classList.toggle('draggable', !isMobile() && !isTiled() && !!titleBar);
             if (!isMobile() && !isTiled() && titleBar) {
                 // Pointer events: mouse, pen and touch (large tablets) alike.
                 // Handlers are assigned as properties so re-initialising is idempotent.
@@ -298,6 +300,7 @@ function setupStartMenu() {
                     const rect = window.getBoundingClientRect();
                     const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
                     try { titleBar.setPointerCapture(e.pointerId); } catch (_) { /* synthetic event */ }
+                    window.classList.add('dragging');
                     titleBar.onpointermove = (ev) => {
                         const p = clampPosition(window, ev.clientX - offX, ev.clientY - offY);
                         window.style.left = `${p.x}px`;
@@ -305,6 +308,7 @@ function setupStartMenu() {
                     };
                     titleBar.onpointerup = titleBar.onpointercancel = () => {
                         titleBar.onpointermove = titleBar.onpointerup = titleBar.onpointercancel = null;
+                        window.classList.remove('dragging');
                         saveLayout();
                     };
                 };
