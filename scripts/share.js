@@ -94,7 +94,7 @@ function setupShareTools() {
             anchorElement = anchorElement.parentElement;
         }
 
-        const lang = localStorage.getItem('pelmeniboiler-lang') || 'en';
+        // The page's own address: a built page is already in its language (/blog/<slug>/<lang>/), no ?l=.
         const baseUrl = window.location.href.split('?')[0].split('#')[0];
         let url;
 
@@ -105,9 +105,9 @@ function setupShareTools() {
             preRange.setEnd(currentSelectionRange.startContainer, currentSelectionRange.startOffset);
             const start = preRange.toString().length;
             const end = start + currentSelectionRange.toString().length;
-            url = `${baseUrl}?l=${lang}#highlight=${dataKey},${start},${end}`;
+            url = `${baseUrl}#highlight=${dataKey},${start},${end}`;
         } else {
-            url = `${baseUrl}?l=${lang}#:~:text=${encodeURIComponent(selectedText)}`;
+            url = `${baseUrl}#:~:text=${encodeURIComponent(selectedText)}`;
         }
 
         copyLink(url);
@@ -144,9 +144,7 @@ function setupShareTools() {
 
             button.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const lang = localStorage.getItem('pelmeniboiler-lang') || 'en';
-                const baseUrl = window.location.href.split('?')[0].split('#')[0];
-                const url = `${baseUrl}?l=${lang}`;
+                const url = window.location.href.split('?')[0].split('#')[0];
                 copyLink(url);
                 tick(button);
             });

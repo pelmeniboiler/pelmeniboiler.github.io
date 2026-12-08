@@ -250,7 +250,7 @@ try {
         await page.click('#share-copy-url-btn');
         await page.waitForTimeout(500);
         const clip = await page.evaluate(() => navigator.clipboard.readText());
-        ok(clip.includes('#highlight='), 'Share: chain button copies precise highlight link');
+        ok(clip.startsWith(`${BASE}/blog/sunshine/en/#highlight=`), `Share: chain button copies precise highlight link, no ?l= (${clip})`);
         await ctx.close();
     }
 
@@ -281,7 +281,7 @@ try {
         await p2.waitForSelector('.shared-highlight', { timeout: 5000 }).catch(() => {});
         const lit = await p2.$$eval('.shared-highlight', (s) => s.map((x) => x.textContent.length));
         await c2.close();
-        ok(atLoad === 0 && onHover === 0 && /\?l=en$/.test(clip) && lit.length === 1 && lit[0] === 12,
+        ok(atLoad === 0 && onHover === 0 && clip === `${BASE}/blog/sunshine/en/` && lit.length === 1 && lit[0] === 12,
             `Share: its tools load only for a highlight, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
     }
 
