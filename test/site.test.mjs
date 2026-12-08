@@ -2518,6 +2518,25 @@ try {
             `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each (${JSON.stringify({ ...r, errs })})`);
     }
 
+    // ShZh: ש ZWJ Ж set in .shzh is the mark, one glyph's width, in left-to-right and right-to-left text and in bold;
+    // without the ZWJ it's two letters.
+    {
+        const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/`, { waitUntil: 'load' });
+        const r = await p.evaluate(async () => {
+            const w = async (t, dir = 'ltr', weight = 'normal') => {
+                const d = document.createElement('div'); d.dir = dir; d.style.cssText = `font-size:100px;font-weight:${weight};white-space:pre`;
+                const s = document.createElement('span'); s.className = 'shzh'; s.textContent = t; d.append(s); document.body.append(d);
+                await document.fonts.load(`${weight} 100px ShZh`, t); const x = s.getBoundingClientRect().width; d.remove(); return Math.round(x);
+            };
+            return { mark: await w('ש‍Ж'), rtl: await w('ש‍Ж', 'rtl'), bold: await w('ש‍Ж', 'ltr', 'bold'), zhe: await w('Ж'), apart: await w('שЖ') };
+        });
+        await c.close();
+        ok(r.mark === 84 && r.rtl === 84 && r.bold === 86 && r.zhe === 84 && r.apart > 140 && errs.length === 0,
+            `ShZh: ש ZWJ Ж in .shzh is the mark, one glyph, in LTR and RTL text and bold (${JSON.stringify({ ...r, errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {
