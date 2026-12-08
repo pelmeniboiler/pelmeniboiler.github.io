@@ -12,7 +12,8 @@ the outline itself. From that:
     logo/shzh.svg        the mark, one path (class s0, which the site's scripts recolour)
     logo/favicon.svg     the same, following the OS colour scheme
     logo/shzh-8.svg      its letters swapped for the merged mark (the 8 and its clip kept)
-    logo/variants/*.svg  more ShZhs: ש and Ж from other fonts, and other styles of the mark
+    logo/variants/*.svg  more ShZhs: ש and Ж from other fonts, other styles of the mark, and a ShZh that
+                         tiles the plane (shzh-tile.svg, shzh-tessellation.svg)
 
 build/shzh-font.py makes the ShZh font from the same drawing.
 """
@@ -303,6 +304,128 @@ def style_variants(mark):
     ]
 
 
+# ---------------------------------------------------------------- tessellation
+
+# A ShZh that tiles the plane, M. C. Escher's way: by translation alone, every ShZh upright. The top edge
+# (the ש's three arms and the counters between them) is one curve, and the bottom edge (the Ж's legs and the
+# gaps between them) is that same curve moved one row down and a sixth of a row left, so each Ж's legs stand
+# in the ש's counters of the ShZh below it, and its arms rise between the legs of the one above. The legs
+# are the shapes of the counters and the arms of the gaps, which is why they are as long as each other: the
+# Hebrew and the Russian take up equal parts. The Ж's outer legs splay as far as the ש's left arm, which
+# stands between one ShZh's right leg and the next one's left leg, leaves room for, so that arm is the
+# widest at its head. Side by side, ShZhs meet along the short neck between their arms and their legs.
+TILE_W, TILE_S, TILE_D, TILE_H = 600, -100, 290, 440      # rows are (W, 0) apart, and (S, H) one under the next
+TILE_ARMS = [(100, 170), (315, 66), (485, 66)]              # the ש's arms: centre, width, at the top
+TILE_FLOORS = [(163, 100), (400, 100), (636, 100)]          # the counters' floors: centre, width (the Ж's feet)
+TILE_R_TOP, TILE_R_FLOOR = 10, 46
+
+
+def tile():
+    """The tile, as one outline, y down, its arms' tops at y=0."""
+    def edge_points(periods):
+        pts = []
+        for k in periods:
+            o = TILE_W * k
+            for (ax, aw), (fx, fw) in zip(TILE_ARMS, TILE_FLOORS):
+                pts += [(o + ax - aw / 2, 0, TILE_R_TOP), (o + ax, 0, None), (o + ax + aw / 2, 0, TILE_R_TOP),
+                        (o + fx - fw / 2, TILE_D, TILE_R_FLOOR), (o + fx, TILE_D, None), (o + fx + fw / 2, TILE_D, TILE_R_FLOOR)]
+        return pts
+
+    pts = edge_points(range(-1, 3))
+    # The curve, corners rounded: a list of ("on", point) and ("q", control, point), split at the corner-less points.
+    curve = []
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        if b[2] is None:
+            curve.append(("mid", b[:2]))
+            continue
+        def toward(p, q, r):
+            d = math.dist(p, q)
+            r = min(r, d / 2.05)
+            return (p[0] + (q[0] - p[0]) * r / d, p[1] + (q[1] - p[1]) * r / d)
+        curve += [("on", toward(b[:2], a[:2], b[2])), ("q", b[:2], toward(b[:2], c[:2], b[2]))]
+
+    def piece(x0, x1, dx=0.0, dy=0.0):
+        out, on = [], False
+        for kind, *ps in curve:
+            ps = [(x + dx, y + dy) for x, y in ps]
+            if kind == "mid" and not on:
+                if abs(ps[0][0] - dx - x0) < 1e-6:
+                    on = True
+                    out.append(("on", ps[0]))
+                continue
+            if on:
+                out.append((kind if kind != "mid" else "on", *ps))
+                if kind == "mid" and abs(ps[0][0] - dx - x1) < 1e-6:
+                    return out
+        raise ValueError("the tile's edge has no point at x=%s" % x0)
+
+    def backwards(seq):
+        cur, items = seq[0][1], []
+        for kind, *ps in seq[1:]:
+            items.append((kind, ps[0] if kind == "q" else None, cur))
+            cur = ps[-1]
+        out = [("on", cur)]
+        for kind, ctrl, prev in reversed(items):
+            out.append(("q", ctrl, prev) if kind == "q" else ("on", prev))
+        return out
+
+    start = TILE_FLOORS[2][0] - TILE_W          # the counter between ShZhs: where the neck starts
+    top = piece(start, start + TILE_W)
+    bottom = backwards(piece(TILE_ARMS[0][0], TILE_ARMS[0][0] + TILE_W, TILE_S, TILE_H))
+    out = pathops.Path()
+    pen = out.getPen()
+    pen.moveTo(top[0][1])
+    for kind, *ps in top[1:] + bottom:
+        if kind == "q":
+            pen.qCurveTo(*ps)
+        else:
+            pen.lineTo(ps[0])
+    pen.closePath()
+    out.simplify(fix_winding=True)
+    return out
+
+
+def check_tile(t):
+    """The tile covers the plane once: its area is the lattice's cell, and it overlaps none of its neighbours."""
+    cell = TILE_W * TILE_H
+    if abs(abs(t.area) - cell) > 1 or len(list(t.contours)) != 1:
+        sys.exit(f"shzh.py: the tile's area is {abs(t.area):.0f}, not {cell}, or it is in pieces")
+    for i in range(-2, 3):
+        for j in range(-2, 3):
+            if (i, j) == (0, 0):
+                continue
+            other = transformed(t, (1, 0, 0, 1, i * TILE_W + j * TILE_S, j * TILE_H))
+            if abs(pathops.op(t, other, pathops.PathOp.INTERSECTION).area) > 1:
+                sys.exit(f"shzh.py: the tile overlaps its neighbour {i},{j}")
+
+
+def write_tessellation():
+    t = tile()
+    check_tile(t)
+    out = ROOT / "logo" / "variants"
+    note = ("build/shzh.py: a ShZh that tiles the plane by translation, M. C. Escher's way: "
+            "each one's legs stand in the counters of the ש below it")
+    write(out / "shzh-tile.svg", mark_svg(svg_d(fit(t)), title="שЖ tile", note=note + "."))
+    # A patch of the tiling, in the theme's two colours and hatching: three fills, so no two ShZhs that touch
+    # share one (the tiling's neighbours are those of a hexagonal grid).
+    d = svg_d(t)
+    size = 2400
+    cells = []
+    for j in range(-1, math.ceil(size / TILE_H) + 1):
+        for i in range(-2, math.ceil(size / TILE_W) + 2):
+            fill = ("shzh-ink", "shzh-paper", "shzh-hatch")[(i + j) % 3]
+            cells.append(f'<use href="#shzh-tile" class="{fill}" x="{i * TILE_W + j * TILE_S}" y="{j * TILE_H}"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size // 2}" height="{size // 2}">\n'
+           f"<title>שЖ tessellation</title>\n<!-- {note}. Painted with .shzh-ink, .shzh-paper and the hatching's two. -->\n"
+           "<style>.shzh-ink{fill:#000}.shzh-paper{fill:#fff}.shzh-hatch{fill:url(#shzh-hatch)}"
+           ".shzh-hatch-paper{fill:#fff}.shzh-hatch-ink{fill:#000}</style>\n<defs>\n"
+           '<pattern id="shzh-hatch" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+           '<rect class="shzh-hatch-paper" width="20" height="20"/><rect class="shzh-hatch-ink" width="7" height="20"/></pattern>\n'
+           f'<path id="shzh-tile" d="{d}"/>\n</defs>\n' + "\n".join(cells) + "\n</svg>\n")
+    write(out / "shzh-tessellation.svg", svg)
+
+
 def write_variants(mark):
     out = ROOT / "logo" / "variants"
     for old in out.glob("*.svg"):
@@ -323,3 +446,4 @@ if __name__ == "__main__":
     mark = bold_mark()
     write_logos(mark)
     write_variants(mark)
+    write_tessellation()
