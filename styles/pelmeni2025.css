@@ -163,9 +163,8 @@
   src: url('fonts/Selyodka_Proportional.woff2') format('woff2'), url('fonts/Selyodka_Proportional.ttf') format('truetype');
   font-display: swap;
 }
-/* ShZh: ש ZWJ Ж is the mark, one glyph (build/shzh-font.py). Bold is version 8's mark, logo/shzh.svg; normal, the drawing
-   as drawn. Browsers shape the Hebrew and the Cyrillic apart and the bidi algorithm turns the ש round, so set it in .shzh:
-   left to right, isolated, bold unless said otherwise, and the ש lands on the Ж. Downloaded only where something is set in it. */
+/* ShZh: Ш ZWJ Ж is the mark, one glyph (build/shzh-font.py). Bold is version 8's mark, logo/shzh.svg; normal, the drawing
+   as drawn. .shzh sets it, bold unless said otherwise. Downloaded only where something is set in it. */
 @font-face {
   font-family: 'ShZh';
   src: url('fonts/ShZh.woff2') format('woff2'), url('fonts/ShZh.otf') format('opentype');
@@ -177,7 +176,7 @@
   font-weight: bold;
   font-display: block;
 }
-.shzh { font-family: 'ShZh'; font-weight: bold; unicode-bidi: isolate-override; direction: ltr; }
+.shzh { font-family: 'ShZh'; font-weight: bold; }
 @font-face {
   font-family: 'SymbolaNoRI';
   src: url('fonts/Symbola-ModifiedNoRI.woff2') format('woff2'), url('fonts/Symbola-ModifiedNoRI.ttf') format('truetype');

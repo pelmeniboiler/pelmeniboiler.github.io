@@ -202,31 +202,61 @@ def span_at(p, y, n=400):
     return (inked[0], inked[-1]) if inked else None
 
 
-def compose(shin, zhe, waist=0.5, sink=0.1, cover=1.1):
-    """Wendy's arrangement with other letters. Her mark is a ש standing on the lower half of a
-    Ж, whose arms run up into the ש and are lost in it. So the Ж is cut at its waist, and the ש
-    sinks its base `sink` of the Ж's height into the cut, lined up by its ink there (a ש's base
-    is seldom in the middle of its box) and, where it's narrower than the Ж at the cut, made
-    `cover` times as wide. Both keep their font's size otherwise, so their strokes stay a match."""
+def underside(p, x, y0, y1, step=2):
+    """The lowest inked y of `p` in the column x, looking from y1 up to y0; None if none."""
+    y = y1
+    while y >= y0:
+        if p.contains((x, y)):
+            return y
+        y -= step
+    return None
+
+
+def compose(shin, zhe, cover=1.05):
+    """Wendy's arrangement with other letters. Her mark is a ש standing on the lower part of a
+    Ж, whose arms run up into the ש and are lost in it, and (her call) the Hebrew and the Russian
+    take up equal parts. So the Ж is cut, and the ש is sized to stand as tall above the cut as
+    the Ж runs below it, its base sunk into the cut and lined up by its ink there (a ש's base
+    is seldom in the middle of its box). It sinks deep enough to be `cover` times as wide as the
+    Ж at the cut; only if no depth does is it widened. Of the cuts and depths that ask the least
+    widening, the shallowest wins, then the cut nearest the Ж's middle."""
     zx0, zy0, zx1, zy1 = zhe.bounds
     h = zy1 - zy0
-    cut = zy0 + waist * h
-    legs = pathops.op(zhe, waist_down(zhe, cut), pathops.PathOp.INTERSECTION, fix_winding=True)
-    lx0, lx1 = span_at(legs, cut + h / 100)
-    k = 1.0
-    for _ in range(6):
-        s = transformed(shin, (k, 0, 0, k, 0, 0))
-        level = s.bounds[3] - sink * h
-        span = span_at(s, level) or (s.bounds[0], s.bounds[2])
-        need = cover * (lx1 - lx0) / (span[1] - span[0])
-        if need <= 1.001:
-            break
-        k = min(k * need, 2.0)
-    s = transformed(shin, (k, 0, 0, k, 0, 0))
-    level = s.bounds[3] - sink * h
-    a, b = span_at(s, level) or (s.bounds[0], s.bounds[2])
-    s = transformed(s, (1, 0, 0, 1, (lx0 + lx1) / 2 - (a + b) / 2, cut - level))
-    return fit(sweep(union(s, legs)))
+    best = None
+    for i in range(7):
+        w = 0.35 + 0.05 * i
+        cut = zy0 + w * h
+        legs = pathops.op(zhe, waist_down(zhe, cut), pathops.PathOp.INTERSECTION, fix_winding=True)
+        lx0, lx1 = span_at(legs, cut + h / 100)
+        part = zy1 - cut
+        for j in range(6):
+            sink = 0.1 + 0.05 * j
+            k = part * (1 + sink) / (shin.bounds[3] - shin.bounds[1])
+            sc = transformed(shin, (k, 0, 0, k, 0, 0))
+            level = sc.bounds[3] - sink * part
+            a, b = span_at(sc, level) or (sc.bounds[0], sc.bounds[2])
+            widen = max(1, cover * (lx1 - lx0) / (b - a))
+            score = (round(widen, 2), sink, abs(w - 0.5))
+            if best is None or score < best[0]:
+                best = (score, cut, legs, (lx0 + lx1) / 2, sc, level, widen, (a + b) / 2)
+    _, cut, legs, mid, sc, level, widen, base = best
+    sc = transformed(sc, (widen, 0, 0, 1, base * (1 - widen), 0))
+    sc = transformed(sc, (1, 0, 0, 1, mid - base, cut - level))
+    # Nothing of the Ж may show inside the ש's counters: in each column it stops a little
+    # above the ש's lowest ink.
+    sx0, sy0, sx1, sy1 = sc.bounds
+    lip = h / 50
+    under = pathops.Path()
+    pen = under.getPen()
+    xs = [zx0 - 1 + (zx1 - zx0 + 2) * i / 300 for i in range(301)]
+    pen.moveTo((xs[0], zy1 + 1))
+    for x in xs:
+        u = underside(sc, x, sy0, sy1, step=h / 300) if sx0 <= x <= sx1 else None
+        pen.lineTo((x, cut if u is None else max(cut, u - lip)))
+    pen.lineTo((xs[-1], zy1 + 1))
+    pen.closePath()
+    legs = pathops.op(legs, under, pathops.PathOp.INTERSECTION, fix_winding=True)
+    return fit(sweep(union(sc, legs)))
 
 
 SYS = Path("/usr/share/fonts")

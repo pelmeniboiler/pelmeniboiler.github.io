@@ -3,19 +3,16 @@
 
     npm run shzh      (needs: pip install fonttools brotli skia-pathops)
 
-    ש U+05E9, ZWJ U+200D, Ж U+0416  ->  the ShZh, one glyph   (rlig)
+    Ш U+0428, ZWJ U+200D, Ж U+0416  ->  the ShZh, one glyph   (rlig)
 
-The mark is her ש and Ж merged into one outline (build/shzh.py). Two weights: Bold is
-version 8's mark, as logo/shzh.svg has it; Regular, the drawing as drawn.
+Both letters Cyrillic (Wendy's call), so a browser shapes the three in one run and the
+ligature just forms: no bidi, no CSS needed. The mark is her ש and Ж merged into one outline
+(build/shzh.py). Two weights: Bold is version 8's mark, as logo/shzh.svg has it; Regular, the
+drawing as drawn.
 
-Browsers shape Hebrew and Cyrillic as separate runs, so they never hand the font all three
-characters at once, and the ligature above only forms where something does. For them, ש
-before a ZWJ becomes the mark's ש with no width of its own, and the Ж after it, drawn in its
-own run, is the rest of the mark: the two lie on each other as in her drawing. The Ж is hers
-with her hidden arms cut away, all but a lip of LIP units running up under the ש, so the two
-overlap a little rather than meet edge to edge (which would leave a hairline seam where their
-antialiasing meets). Alone, ש is hers set down on the baseline; Ж is that same Ж, its top
-the shape of the ש's base, which is a fallback, not a Ж to set text in.
+The font has to hold Ш and Ж on their own too, or a browser would draw them from another font
+and never hand this one the sequence. Alone they're stand-ins, not letters to set text in: Ш
+is her ש, Ж hers with the arms she hid under the ש cut away (its top the shape of the ש's base).
 
 Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2.
 """
@@ -41,7 +38,6 @@ OUT = ROOT / "styles" / "fonts"
 UPM = 1000
 BASE = 783.8          # the Ж's feet in the drawing: the baseline
 SIDE = 40             # side bearings
-LIP = 8               # how far the Ж runs up under the ש in the browsers' two-glyph mark
 ASCENT, DESCENT = 900, -200
 
 
@@ -57,7 +53,7 @@ def build(bold):
     if bold:
         shin, zhe = grow(shin, BOLD / 2), grow(zhe, BOLD / 2)
     mark = sweep(union(shin, zhe))
-    zhe = sweep(difference(zhe, shrink(shin, LIP)))
+    zhe = sweep(difference(zhe, shrink(shin, 1)))
     lift = BOLD / 2 if bold else 0
 
     glyphs = {".notdef": (None, 500), "space": (None, 300), "zwj": (None, 0)}
@@ -67,17 +63,14 @@ def build(bold):
         pen = charstring(p, SIDE - x0, baseline)
         glyphs[name] = (pen, round(x1 - x0 + 2 * SIDE) if advance is None else advance)
 
-    # The mark, the Ж and the mark's own ש share one frame, so the last, with no width of its
-    # own, lands on the Ж exactly as her ש lies on her Ж.
     place("shzh", mark, BASE + lift)
-    place("uni0416", zhe, BASE + lift, frame=mark)
-    place("uni05E9.mark", shin, BASE + lift, frame=mark, advance=0)
-    place("uni05E9", shin, shin.bounds[3])       # ש alone, on the baseline
+    place("uni0428", shin, shin.bounds[3])       # Ш alone: her ש, on the baseline
+    place("uni0416", zhe, BASE + lift)
 
     order = list(glyphs)
     fb = FontBuilder(UPM, isTTF=False)
     fb.setupGlyphOrder(order)
-    fb.setupCharacterMap({0x20: "space", 0x200D: "zwj", 0x05E9: "uni05E9", 0x0416: "uni0416"})
+    fb.setupCharacterMap({0x20: "space", 0x200D: "zwj", 0x0428: "uni0428", 0x0416: "uni0416"})
     style = "Bold" if bold else "Regular"
     ps = "ShZh-" + style
     charstrings = {}
@@ -99,7 +92,7 @@ def build(bold):
         "psName": ps,
         "version": "Version 1.000",
         "copyright": "Copyright (c) 2021-2026 Wendy Zhulkovsky. MIT License.",
-        "description": "The pelmeniboiler mark: ש ZWJ Ж is one glyph.",
+        "description": "The pelmeniboiler mark: Ш ZWJ Ж is one glyph.",
     })
     fb.setupOS2(
         sTypoAscender=ASCENT, sTypoDescender=DESCENT, sTypoLineGap=0,
@@ -111,11 +104,8 @@ def build(bold):
     fb.setupPost()
     addOpenTypeFeaturesFromString(fb.font, """
         languagesystem DFLT dflt;
-        languagesystem hebr dflt;
         languagesystem cyrl dflt;
-        lookup SHZH { sub uni05E9 zwj uni0416 by shzh; } SHZH;
-        lookup SHIN { sub uni05E9' zwj by uni05E9.mark; } SHIN;
-        feature rlig { lookup SHZH; lookup SHIN; } rlig;
+        feature rlig { sub uni0428 zwj uni0416 by shzh; } rlig;
     """)
 
     OUT.mkdir(parents=True, exist_ok=True)
