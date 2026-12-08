@@ -832,6 +832,25 @@ input:focus-visible {
   background: var(--win-bg-color);
   border: 2px solid var(--border-color);
 }
+/* --- OWN SCROLLBAR (scripts/scrollbar.js) ---
+   Where a touch browser draws its own grey, fading overlay bar for the page and ignores the rules above
+   (Chrome on Android), the browser's is hidden and the site draws the same one: the track in the window
+   colour, a bordered thumb, always there, never fading. */
+html.pb-own-sb { scrollbar-width: none; }
+html.pb-own-sb::-webkit-scrollbar { display: none; }
+html.pb-own-sb.pb-sb-shown body { padding-right: 14px; box-sizing: border-box; }
+#pb-scrollbar {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 14px; box-sizing: border-box;
+    background: var(--win-bg-color); border-left: 2px solid var(--border-color);
+    z-index: calc(var(--z-start-menu) - 1); touch-action: none; cursor: var(--cur-default);
+}
+#pb-scrollbar[hidden] { display: none; }
+.pb-sb-thumb { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; background: var(--win-bg-color); border: 2px solid var(--border-color); border-right-width: 0; }
+@media (max-width: 768px) {
+    #pb-scrollbar { bottom: 62px; border-bottom: 2px solid var(--border-color); }   /* it ends at the launcher */
+    html.launcher-away #pb-scrollbar { bottom: 0; border-bottom: 0; }
+}
+
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-color: var(--border-color) var(--win-bg-color);
