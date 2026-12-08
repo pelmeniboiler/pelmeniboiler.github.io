@@ -87,7 +87,7 @@ try {
         ok(/57\d\d/.test(dateText), `Hub: dates render Anno Mundi (got "${dateText}")`);
 
         const about = await page.evaluate(() => document.querySelector('[data-key="about_p"]')?.textContent || '');
-        ok(about.startsWith('Her line is gone out'), `Hub: the about text (Psalms and the greats) baked (got "${about.slice(0, 40)}…")`);
+        ok(about.startsWith('Interlinked interdisciplinary'), `Hub: inter-wordplay about text baked (got "${about.slice(0, 40)}…")`);
 
         await page.evaluate(() => document.querySelector('.custom-dropdown-item[data-value="ja"]').click());
         await page.waitForFunction(() =>
