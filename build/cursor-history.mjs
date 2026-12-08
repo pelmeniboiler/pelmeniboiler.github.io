@@ -20,7 +20,6 @@ const POST = path.join(ROOT, 'blog', 'this-blog-used-to-look-different.html');
 const GEN = 'build/generate-cursors.mjs';
 // Each version's first commit, as in build/metrics/chart.mjs.
 const VERSIONS = ['1a77ffb', 'c82dd40', '190b263', '0cce3ef', '02559ad', '97c4142', '520f8d9', 'c2e802c'];
-const NAMES = ['default', 'pointer', 'text', 'move', 'copy'];
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
 if (git('rev-parse', '--is-shallow-repository').trim() === 'true') {
@@ -56,28 +55,29 @@ const milestones = [];
 for (const line of git('log', '--reverse', '--format=%h %cI', '--', GEN).trim().split('\n')) {
     const [sha, date] = line.split(' ');
     const shapes = shapesAt(sha);
-    const drawn = NAMES.map((n) => cursor(shapes[n]) + JSON.stringify([shapes[n].vb, shapes[n].w, shapes[n].h])).join('|');
+    const drawn = Object.keys(shapes).map((n) => n + cursor(shapes[n]) + JSON.stringify([shapes[n].vb, shapes[n].w, shapes[n].h])).join('|');
     if (milestones.length && milestones.at(-1).drawn === drawn) continue;
     milestones.push({ sha, t: Date.parse(date), shapes, drawn });
 }
 
-const CELL = 96, LABEL = 160, ROW = 104;
-function figure(id, rows) {
-    const h = rows.length * ROW;
-    const body = rows.map((m, r) => {
-        const y = r * ROW;
-        const label = `<text class="tl-t" x="0" y="${y + 40}">${heb(m.t)}</text><text class="tl-t tl-mono" x="0" y="${y + 60}">${m.sha}</text>`;
-        const cells = NAMES.map((n, i) => {
-            const s = m.shapes[n];
+// Five cursors to a line, as many lines as the set needs; the set's date and commit beside its first.
+const CELL = 96, LABEL = 160, ROW = 104, COLS = 5;
+function figure(id, sets) {
+    let y = 0;
+    const body = sets.map((m) => {
+        const names = Object.keys(m.shapes), top = y;
+        const cells = names.map((n, i) => {
+            const s = m.shapes[n], col = i % COLS, yy = top + Math.floor(i / COLS) * ROW;
             const w = (s.w || 24) * 2, hh = (s.h || 24) * 2;
-            const x = LABEL + i * CELL + (CELL - w) / 2;
-            return `<svg x="${x}" y="${y + 6 + (64 - hh) / 2}" width="${w}" height="${hh}" viewBox="${s.vb || '0 0 24 24'}" overflow="visible">${cursor(s)}</svg>`
-                + `<text class="tl-t tl-small" x="${LABEL + i * CELL + CELL / 2}" y="${y + 92}" text-anchor="middle">${n}</text>`;
+            const x = LABEL + col * CELL + (CELL - w) / 2;
+            return `<svg x="${x}" y="${yy + 6 + (64 - hh) / 2}" width="${w}" height="${hh}" viewBox="${s.vb || '0 0 24 24'}" overflow="visible">${cursor(s)}</svg>`
+                + `<text class="tl-t tl-small" x="${LABEL + col * CELL + CELL / 2}" y="${yy + 92}" text-anchor="middle">${n}</text>`;
         }).join('');
-        return label + cells;
+        y += Math.ceil(names.length / COLS) * ROW;
+        return `<text class="tl-t" x="0" y="${top + 40}">${heb(m.t)}</text><text class="tl-t tl-mono" x="0" y="${top + 60}">${m.sha}</text>` + cells;
     }).join('\n');
-    const desc = rows.map((m) => `${heb(m.t)}, ${m.sha}: ${NAMES.join(', ')}.`).join(' ');
-    return `<svg class="tl-fig tl-cursors" viewBox="0 0 640 ${h}" role="img" aria-labelledby="${id}-t ${id}-d"><title id="${id}-t">The cursors</title><desc id="${id}-d">${desc}</desc>\n${body}\n</svg>`;
+    const desc = sets.map((m) => `${heb(m.t)}, ${m.sha}: ${Object.keys(m.shapes).join(', ')}.`).join(' ');
+    return `<svg class="tl-fig tl-cursors" viewBox="0 0 640 ${y}" role="img" aria-labelledby="${id}-t ${id}-d"><title id="${id}-t">The cursors</title><desc id="${id}-d">${desc}</desc>\n${body}\n</svg>`;
 }
 
 let html = fs.readFileSync(POST, 'utf8');

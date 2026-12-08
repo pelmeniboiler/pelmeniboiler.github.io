@@ -81,7 +81,8 @@
 .zh-fig .zh-rim { fill: none; stroke: var(--text-color); stroke-width: 2.5; }
 .zh-fig .zh-chord { stroke: var(--text-color); stroke-width: 3; }
 .zh-fig .zh-dot { fill: var(--text-color); }
-.zh-fig .zh-knob { cursor: var(--cur-move, move); touch-action: none; outline: none; }
+.zh-fig .zh-knob { cursor: var(--cur-grab, grab); touch-action: none; outline: none; }
+.zh-fig .zh-knob.dragging { cursor: var(--cur-grabbing, grabbing); }
 .zh-fig .zh-hit { fill: none; pointer-events: all; }
 .zh-fig .zh-ring { fill: none; stroke: var(--text-color); stroke-width: 2; visibility: hidden; }
 .zh-fig .zh-knob:focus-visible .zh-ring { visibility: visible; }
@@ -273,9 +274,9 @@
         const step = (n) => set(new Date(date.valueOf() + n * dayMs));
         const svgPoint = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
         let dragging = false;
-        knob.addEventListener('pointerdown', (e) => { dragging = true; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+        knob.addEventListener('pointerdown', (e) => { dragging = true; knob.classList.add('dragging'); knob.setPointerCapture(e.pointerId); e.preventDefault(); });
         knob.addEventListener('pointermove', (e) => { if (dragging) set(fromPointer(svgPoint(e), date)); });
-        const stop = () => { dragging = false; };
+        const stop = () => { dragging = false; knob.classList.remove('dragging'); };
         knob.addEventListener('pointerup', stop);
         knob.addEventListener('pointercancel', stop);
         knob.addEventListener('keydown', (e) => {

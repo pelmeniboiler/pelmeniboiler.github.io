@@ -94,7 +94,7 @@
         #doc p[data-note] { border: 2px dashed var(--text-color); padding: 4px 8px; font-family: monospace; font-size: 14px; }
         #doc p[data-note]::before { content: '🤖 '; }
         /* A translator note: shown here, kept out of the article, saved beside the English. */
-        #doc span[data-tl] { text-decoration: underline wavy; text-underline-offset: 3px; cursor: help; }
+        #doc span[data-tl] { text-decoration: underline wavy; text-underline-offset: 3px; cursor: var(--cur-help, help); }
         #doc:empty::before { content: attr(data-empty); }
         /* Kept as is: what an opened post has that the editor doesn't write (a drawn figure, a demo), shown as the post shows it. */
         #doc > div[data-raw] { border: 2px dotted var(--text-color); margin: 12px 0; padding: 4px; overflow: auto; }
@@ -144,7 +144,8 @@
         .sk-tools { display: flex; flex-wrap: wrap; gap: 3px; }
         .sk-tools .sep { align-self: stretch; }
         #sk-wrap { position: relative; border: 2px solid var(--text-color); margin: 8px 0; }
-        #sk { max-width: none; background: var(--win-bg-color); touch-action: none; cursor: var(--cur-default); }
+        #sk { max-width: none; background: var(--win-bg-color); touch-action: none; cursor: var(--cur-crosshair, crosshair); }
+        #sk[data-tool="text"] { cursor: var(--cur-text, text); }
         #sk-text { position: absolute; width: 14em; padding: 2px 4px; }
         .shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
         .shortcuts dt { font-family: monospace; } .shortcuts dd { margin: 0; }
@@ -795,7 +796,7 @@
     const skSnap = () => { skPast.push(sk.innerHTML); if (skPast.length > 200) skPast.shift(); skFuture.length = 0; };
     const skUndo = () => { skCommitText(); if (skPast.length) { skFuture.push(sk.innerHTML); sk.innerHTML = skPast.pop(); } };
     const skRedo = () => { if (skFuture.length) { skPast.push(sk.innerHTML); sk.innerHTML = skFuture.pop(); } };
-    const skSetTool = (t) => { skTool = t; document.querySelectorAll('#sk-tools [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); };
+    const skSetTool = (t) => { skTool = t; $('sk').dataset.tool = t; document.querySelectorAll('#sk-tools [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); };
     const skSetH = (h) => { skH = h; sk.setAttribute('viewBox', `0 0 640 ${h}`); document.querySelectorAll('#sk-tools [data-h]').forEach((b) => b.classList.toggle('on', +b.dataset.h === h)); };
     // A freehand line through its points, smoothed with the midpoints as the ends of each curve.
     function smooth(pts) {
@@ -1217,17 +1218,19 @@
         if (!r.ok) { const e = new Error(`${path}: HTTP ${r.status}`); e.status = r.status; throw e; }
         return r.text();
     }
+    // Opening a post: nothing to do but wait (the hourglass); publishing goes on while she writes (arrow and hourglass).
+    const waiting = (on) => document.documentElement.classList.toggle('pb-wait', on);
     async function openPost(p) {
         if (hasContent() && !await pelmeniDialog.confirm(`Open “${p.title}”? This draft will be replaced.`)) return;
         closeDlg($('dlg-open'));
-        const st = $('pub-status'); st.textContent = 'opening…';
+        const st = $('pub-status'); st.textContent = 'opening…'; waiting(true);
         try {
             const file = p.filename || `${p.slug}.html`, prefix = p.translationSource;
             const [html, json, notes] = await Promise.all([repoFile(`blog/${file}`), repoFile(`localization/${prefix}.json`), repoFile(`localization/notes/${prefix}.json`, true)]);
             loadPost(file.replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'));
             st.textContent = '';
             doc.focus(); placeCaret(doc.firstElementChild || doc);
-        } catch (e) { st.textContent = openError(e); }
+        } catch (e) { st.textContent = openError(e); } finally { waiting(false); }
     }
     const openError = (e) => (e.status === 403 || e.status === 429 ? '✗ GitHub is limiting requests: add a token (File → GitHub settings)'
         : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ couldn’t open it: ${e.message}`);
@@ -1248,7 +1251,7 @@
         const name = pr.title.replace(/^(Post|Edit): /, '');
         if (hasContent() && !await pelmeniDialog.confirm(`Open “${name}”? This draft will be replaced.`)) return;
         closeDlg($('dlg-open'));
-        const st = $('pub-status'); st.textContent = 'opening…';
+        const st = $('pub-status'); st.textContent = 'opening…'; waiting(true);
         try {
             const r = await ghRead(`https://api.github.com/repos/${repoName()}/pulls/${pr.number}/files?per_page=100`);
             if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
@@ -1262,7 +1265,7 @@
             Object.assign(opened, { branch: ref, draft: !posts.some((p) => p.slug === opened.slug), pr: pr.number }); save();
             st.textContent = `in progress: #${pr.number}`;
             doc.focus(); placeCaret(doc.firstElementChild || doc);
-        } catch (e) { st.textContent = openError(e); }
+        } catch (e) { st.textContent = openError(e); } finally { waiting(false); }
     }
     function openList() {
         $('open-list').innerHTML = posts.filter((p) => p.translationSource && p.slug)
@@ -1465,7 +1468,7 @@ ${articleBody}
         if (!$('title').value.trim() || !slugify($('slug').value) || !slugify($('prefix').value)) { openDlg('dlg-props'); checkSlug(); return; }
         if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo || '')) { openGithub(); return; }
         if (slugTaken() && !await pelmeniDialog.confirm('A post with this slug already exists. Publishing replaces its files. Continue?')) return; // (not the post that was opened)
-        const status = $('pub-status'); status.textContent = 'publishing…'; publishing = true;
+        const status = $('pub-status'); status.textContent = 'publishing…'; publishing = true; document.documentElement.setAttribute('aria-busy', 'true');
         const gh = async (path, opts = {}) => {
             const r = await fetch(`https://api.github.com${path}`, { ...opts, headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
             const j = r.status === 204 ? null : await r.json().catch(() => null);
@@ -1507,7 +1510,7 @@ ${articleBody}
                 : e.status === 404 ? '✗ GitHub found no such repository or branch, or the token can’t see it (File → GitHub settings)'
                 : e.status === 403 ? '✗ the token isn’t allowed to do that (it needs Contents and Pull requests: read and write)'
                 : e instanceof TypeError ? '✗ couldn’t reach GitHub' : `✗ ${e.message}`;
-        } finally { publishing = false; }
+        } finally { publishing = false; document.documentElement.removeAttribute('aria-busy'); }
     }
 
     // ---------- menu actions ----------
