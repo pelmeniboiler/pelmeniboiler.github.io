@@ -14,8 +14,8 @@ Wendy's brief, Kislev 5787:
        scroll and vine round it
     6  version 6 brought more styles: the ShZh tessellation (Escher's way) in an upright oval, a sans 6 in the
        paper on it
-    7  refinement, performance, lightness, a new paradigm: a thick sans 7 intertwined with a sans ShZh, its
-       foot on the ShZh's baseline (her sketch)
+    7  refinement, performance, lightness, a new paradigm: a sans 7 intertwined with a sans ShZh, as she
+       sketched it
 4 to 6 were heavy versions, bloating the home page, and look it; 7 is light.
 
 Each is one ink on the paper, the paper as holes: the theme's two colours, whatever they are. They're drawn
@@ -527,32 +527,31 @@ def swelling(pts, w0, w1):
     return poly(left + right[::-1])
 
 
-def v7(bar_y=194, foot_x=234, first_over=True):
-    """Light, and new: version 7's ShZh in a sans (logo/variants/shzh-sans.svg, Liberation Sans Bold), and a sans
-    7 as heavy, woven through it (Wendy's sketch): the bar across the ש's arms, the stem from its end down to the
-    ShZh's own foot, standing on its baseline between the Ж's left leg and its middle; over and under by turns,
-    a gap of the paper where one passes the other."""
+# Wendy's 7, as she drew it over logo/variants/shzh-sans.svg (Kislev 5787), in her sketch's pixels: the
+# ShZh's ink ran from (9, 18) to (292, 274) there.
+SKETCH_BOX = (9, 18, 292, 274)
+SKETCH_7 = [(16, 42), (292, 42), (295, 50), (295, 64), (116, 275), (66, 275), (233, 82), (47, 82), (28, 112),
+            (21, 112), (16, 100)]
+
+
+def v7():
+    """Light, and new: version 7's ShZh in a sans (logo/variants/shzh-sans.svg, Liberation Sans Bold), and Wendy's
+    sans 7 woven through it, as she sketched it: its bar, a beak dropping from its left end, laid across the ש's
+    arms; its stem passing behind the ShZh to stand on its baseline, against the Ж's middle. A gap of the paper
+    where one passes the other."""
     mark = fit(source("../variants/shzh-sans.svg"), (40, 40, 760, 784))
-    w = 84
-    left, right, foot = 10, mark.bounds[2], mark.bounds[3]
-    top = bar_y - w / 2
-    # The stem as thick as the bar across its own slant: wider, measured level.
-    half = w / 2 * math.hypot(right - foot_x, foot - top) / (foot - top)
-    seven = union(rect(left, top, right, top + w),
-                  intersect(poly([(right - 2 * half, top), (right, top), (foot_x + half, foot), (foot_x - half, foot)]),
-                            rect(0, top, 800, foot)))
-    def along(c):
-        x0, y0, x1, y1 = c.bounds
-        return (x0 + x1) / 2 if y1 < bar_y + w else 1000 + (y0 + y1) / 2
-    pieces = sorted(intersect(seven, mark).contours, key=along)
-    gap = 14
-    for i, c in enumerate(pieces):
-        zone = grow(c, 4 * gap)
-        if (i % 2 == 0) == first_over:
-            mark = difference(mark, intersect(grow(seven, gap), zone))
-        else:
-            seven = difference(seven, intersect(grow(mark, gap), zone))
-    return union(mark, seven)
+    mx0, my0, mx1, my1 = mark.bounds
+    sx0, sy0, sx1, sy1 = SKETCH_BOX
+    k = (mx1 - mx0) / (sx1 - sx0)
+    seven = poly([(mx0 + (x - sx0) * k, my0 + (y - sy0) * k) for x, y in SKETCH_7])
+    seven = intersect(seven, rect(0, 0, 800, my1))
+    bar_end = my0 + (82 - sy0) * k + 1
+    bar = intersect(seven, rect(0, 0, 800, bar_end))
+    stem = difference(seven, bar)
+    gap = 12
+    mark = difference(mark, grow(bar, gap))
+    stem = difference(stem, grow(mark, gap))
+    return union(mark, bar, stem)
 
 
 def v8():
