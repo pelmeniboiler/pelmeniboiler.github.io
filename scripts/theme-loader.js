@@ -143,7 +143,7 @@
     // they are drawn once, where they belong, and never jump. (It used to run after the
     // modules and translations had loaded, seconds later on a slow line, and push windows
     // that were already showing down out of each other's way.) Each open window starts at
-    // its own CSS spot and moves down past the ones placed before it; a window that would
+    // its own CSS spot and, taken from the top down, moves down past the ones placed before it; a window that would
     // land off the screen starts closed. Then the visitor's saved positions and closed
     // windows for this page, if they were saved on a screen this size. start-menu.js calls
     // it again with late=true, for windows that arrive later (it places only new ones).
@@ -169,7 +169,9 @@
             const vw = docEl.clientWidth, vh = docEl.clientHeight;
             const shown = (w) => getComputedStyle(w).display !== 'none';
             const wins = [].filter.call(document.querySelectorAll('.window'), (w) => !w.closest('.ledger-modal-overlay, .modal-overlay, dialog'));
-            const fresh = wins.filter((w) => !w.dataset.pbPlaced && !w.classList.contains('init-closed') && shown(w));
+            // Top to bottom: a window higher up keeps its spot and the ones below it move down, never the other way.
+            const fresh = wins.filter((w) => !w.dataset.pbPlaced && !w.classList.contains('init-closed') && shown(w))
+                .map((w) => [w, w.getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]).map((e) => e[0]);
             if (!fresh.length) return;
             const box = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h });
             const placed = wins.filter((w) => w.dataset.pbPlaced && shown(w)).map((w) => { const r = w.getBoundingClientRect(); return box(r.left, r.top, r.width, r.height); });

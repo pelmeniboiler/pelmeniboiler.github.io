@@ -1270,7 +1270,10 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .post-thumb span { position: absolute; inset: 0; background-color: var(--text-color); -webkit-mask-size: 96px 96px; mask-size: 96px 96px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .post-thumb-emoji { border-color: transparent; background: none; display: flex; align-items: center; justify-content: center; color: var(--text-color); text-decoration: none; }
 .post-thumb-emoji svg { width: 68px; height: 68px; fill: currentColor; overflow: visible; }
-a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--win-bg-color); outline: 2px solid var(--text-color); outline-offset: 2px; }
+/* Under the pointer, a tap or keyboard focus a square inverts like any link: the dither swaps its two colours,
+   an emoji's square fills in behind it. */
+a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--link-hover-bg); color: var(--link-hover-color); outline: none; }
+a.post-thumb:hover span, a.post-thumb:focus-visible span { background-color: var(--link-hover-color); }
 .blog-post p { font-size: 15px; }
 
 /* The tray: a 52px bar. Full-height lines at its two ends, beside the ShZh and the clock; between the
