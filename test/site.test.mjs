@@ -961,7 +961,7 @@ try {
             const act = [...document.querySelectorAll('.window.win-active')].map((w) => w.id);
             const bar = (id) => getComputedStyle(document.querySelector(`#${id} > .title-bar`)).backgroundColor;
             const sh = (id) => getComputedStyle(document.getElementById(id)).boxShadow;
-            const sq = [...document.querySelectorAll('#blog-window .blog-post.has-thumb > .post-thumb')];
+            const sq = [...document.querySelectorAll('#blog-window .blog-post.has-thumb > .post-thumb:not(.post-thumb-emoji)')];
             const ms = sq.map((t) => getComputedStyle(t.firstElementChild).maskImage || getComputedStyle(t.firstElementChild).webkitMaskImage);
             const thumbs = { n: sq.length, size: sq[0] && sq[0].offsetWidth, masks: ms.every((m) => /\/img\/thumbs\/[^/]+\.png/.test(m)), left: sq[0] && sq[0].getBoundingClientRect().right <= sq[0].parentElement.querySelector('h3').getBoundingClientRect().left };
             return { act, front: bar('music-window'), back: bar('about-window'), shFront: sh('music-window'), shBack: sh('about-window'), h: document.querySelector('#music-window > .title-bar').offsetHeight, thumbs };
@@ -2868,6 +2868,50 @@ try {
             && eink.v7[0] < 40 && eink.v7[1] === 'true' && eink.back === eink.whole
             && phone.pinched < phone.whole / 2 && phone.text >= 12,
         `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
+    }
+
+    // Version 8 on a phone (Wendy): the launcher is the whole bottom, the ShZh between two grips; settings and
+    // the clock are in its list (no keyboard window, no tray buttons); in a blog post it goes while scrolling
+    // down and is back scrolling up; the homepage doesn't zoom; settings' tabs are one row with their emoji.
+    {
+        const c = await browser.newContext({ ...devices['Moto G4'] });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        const home = await p.evaluate(() => {
+            const m = document.querySelector('.start-menu').getBoundingClientRect(), sb = document.querySelector('.start-button');
+            const logo = sb.querySelector('svg, img').getBoundingClientRect();
+            return { full: Math.round(m.width) === innerWidth && Math.round(m.bottom) === innerHeight, centred: Math.abs((logo.left + logo.right) / 2 - innerWidth / 2) < 2,
+                grips: getComputedStyle(sb, '::before').backgroundImage.includes('radial') && getComputedStyle(sb, '::after').backgroundImage.includes('radial'),
+                tray: getComputedStyle(document.getElementById('tray')).display, zoom: document.querySelector('meta[name=viewport]').content, touch: getComputedStyle(document.documentElement).touchAction };
+        });
+        await p.click('.start-button'); await p.waitForTimeout(200);
+        const list = await p.$$eval('.window-list li', (ls) => ls.map((l) => l.textContent.trim()));
+        await p.evaluate(() => [...document.querySelectorAll('.window-list li')].find((l) => /settings/.test(l.textContent)).click()); await p.waitForTimeout(300);
+        const tabs = await p.evaluate(() => [...document.querySelectorAll('.settings-nav li')].filter((l) => getComputedStyle(l).display !== 'none').map((l) => ({ icon: !!l.querySelector('.symbol .emoji, .symbol svg'), top: Math.round(l.getBoundingClientRect().top) })));
+        const blog = await p.evaluate(() => ({ globe: document.querySelector('.filter-btn[data-keyword="Language"] .emoji-t')?.textContent, hat: !!document.querySelector('.post-thumb-emoji'), hatBorder: document.querySelector('.post-thumb-emoji') && getComputedStyle(document.querySelector('.post-thumb-emoji')).borderTopColor }));
+        await p.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' }); await p.waitForTimeout(600);
+        const shown = () => p.evaluate(() => getComputedStyle(document.querySelector('.start-menu')).display !== 'none');
+        const away = [await shown()];
+        await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(100); away.push(await shown());
+        await p.evaluate(() => scrollBy(0, -100)); await p.waitForTimeout(100); away.push(await shown());
+        await c.close();
+        ok(home.full && home.centred && home.grips && home.tray === 'none' && /user-scalable=no/.test(home.zoom) && /pan-x pan-y/.test(home.touch)
+            && list.some((t) => /settings/.test(t)) && list.some((t) => /zmanim/.test(t)) && !list.some((t) => /keys/.test(t))
+            && tabs.length === 3 && tabs.every((t) => t.icon && t.top === tabs[0].top)
+            && blog.globe === '🌐' && blog.hat && blog.hatBorder === 'rgba(0, 0, 0, 0)'
+            && away.join() === 'true,false,true',
+        `Version 8 phone: the launcher is the bottom, settings in it, tabs in a row, the globe, an emoji for a post with no picture, away while scrolling down (${JSON.stringify({ home, list, tabs, blog, away })})`);
+    }
+
+    // The music heading starts level with the album art, and the developer tab stays hidden until asked for.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        const r = await p.evaluate(() => ({ art: document.getElementById('music-art').getBoundingClientRect().top, h3: document.querySelector('.music-text h3').getBoundingClientRect().top,
+            dev: getComputedStyle(document.getElementById('settings-nav-dev')).display }));
+        await c.close();
+        ok(Math.abs(r.h3 - r.art) < 3 && r.dev === 'none', `Music heading level with the album art; developer tab hidden (${JSON.stringify(r)})`);
     }
 
     await browser.close();
