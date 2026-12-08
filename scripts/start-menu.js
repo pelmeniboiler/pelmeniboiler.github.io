@@ -310,13 +310,27 @@ function setupStartMenu() {
                 };
             }
 
-            // Any click or focus inside a window brings it to the front.
-            window.addEventListener('pointerdown', () => raise(window), true);
+            // Any click or focus inside a window brings it to the front, and keyboard control comes with it
+            // (Wendy): the window drawn in front is always the one W, Esc and the arrows act on. Dragging by the
+            // title bar stops the click from moving focus itself, so it is moved here; a click on something that
+            // takes focus (a field, a link) still gets it, as that happens after this.
+            window.addEventListener('pointerdown', () => {
+                raise(window);
+                if (!window.contains(document.activeElement)) focusTarget(window).focus({ preventScroll: true });
+            }, true);
             window.addEventListener('focusin', () => raise(window));
         });
     }
 
     // --- Window manager helpers -------------------------------------------
+
+    /** What takes a window's keyboard focus: its title bar, or the window itself. */
+    function focusTarget(w) {
+        const bar = w.querySelector(':scope > .title-bar');
+        if (bar && bar.tabIndex === 0) return bar;
+        if (!w.hasAttribute('tabindex')) w.tabIndex = -1;
+        return w;
+    }
 
     function raise(win) {
         markActive(win);
@@ -471,10 +485,7 @@ function setupStartMenu() {
     const isOpen = (w) => getComputedStyle(w).display !== 'none';
     const focusWindow = (w) => {
         raise(w);
-        const bar = w.querySelector(':scope > .title-bar');
-        const target = bar && bar.tabIndex === 0 ? bar : w;
-        if (target === w && !w.hasAttribute('tabindex')) w.tabIndex = -1;
-        target.focus();
+        focusTarget(w).focus();
     };
     const openAndFocus = (w) => { if (!w) return; openWindow(w, lastTranslations, lastLang); focusWindow(w); };
     const currentWindow = () => document.activeElement && document.activeElement.closest('.window');

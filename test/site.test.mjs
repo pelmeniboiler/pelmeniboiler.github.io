@@ -2916,12 +2916,22 @@ try {
             return { off: Math.round(Math.max(Math.abs((ink.left + ink.right) / 2 - (box.left + box.right) / 2), Math.abs((ink.top + ink.bottom) / 2 - (box.top + box.bottom) / 2))), slug: a.dataset.slug };
         }));
         const info = await p.evaluate(() => ({ build: document.querySelector('.info-build')?.textContent, rules: document.querySelectorAll('#settings-page-info .info-rule').length, version: document.querySelector('[data-key="info_version"]')?.textContent }));
+        // Keyboard control follows the pointer: with system.keys focused, a click on another window's title bar
+        // makes that window both the one in front and the one the keys act on.
+        await p.keyboard.press('?'); await p.waitForTimeout(150);
+        const bar = await p.$eval('#about-window > .title-bar .title', (t) => { const r = t.getBoundingClientRect(); return [r.left + 10, r.top + 10]; });
+        await p.mouse.click(bar[0], bar[1]); await p.waitForTimeout(100);
+        const follow = await p.evaluate(() => ({ focus: document.activeElement?.closest('.window')?.id, active: [...document.querySelectorAll('.win-active')].map((w) => w.id).join() }));
+        await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+        follow.afterEsc = await p.evaluate(() => getComputedStyle(document.getElementById('about-window')).display);
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const claude = (Array.isArray(manifest) ? manifest : manifest.posts).find((x) => x.slug === 'claude-emojis');
         await c.close();
         ok(Math.abs(r.h3 - r.art) < 3 && r.dev === 'none', `Music heading level with the album art; developer tab hidden (${JSON.stringify(r)})`);
         ok(em.length >= 5 && em.every((e) => e.off <= 1) && claude.thumbEmoji === '\u{1F31E}\u200D\u{1F920}',
             `Blog list: each emoji square centred on its ink; Claude's post has a Claudemoji (${JSON.stringify({ em, claude: claude.thumbEmoji })})`);
+        ok(follow.focus === 'about-window' && follow.active === 'about-window' && follow.afterEsc === 'none',
+            `Keys: a click on a window's title bar gives it keyboard control too, so Esc closes the window in front (${JSON.stringify(follow)})`);
         ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
     }
 
