@@ -217,6 +217,21 @@ try {
         await ctx.close();
     }
 
+    // ============ SHARE PICTURES (the blog list's square, for link previews and the feeds) ============
+    {
+        const manifest = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8'));
+        const feed = await fs.readFile(path.join(ROOT, 'rss/en/feed.xml'), 'utf-8');
+        const bad = [];
+        for (const p of manifest) {
+            const pic = p.share && `https://pelmeniboiler.github.io${p.share}`;
+            const exists = p.share && await fs.access(path.join(ROOT, p.share)).then(() => true, () => false);
+            const head = await fs.readFile(path.join(ROOT, 'blog', p.slug, 'en', 'index.html'), 'utf-8').catch(() => '');
+            const inFeed = feed.includes(`<media:thumbnail url="${pic}"`) && feed.includes(`<enclosure url="${pic}"`);
+            if (!exists || !head.includes(`<meta property="og:image" content="${pic}">`) || !inFeed) bad.push(p.slug);
+        }
+        ok(manifest.length > 0 && bad.length === 0, `Share pictures: every post's square is its og:image and its feed thumbnail (missing: ${bad.join(', ') || 'none'})`);
+    }
+
     // ============ SHARE (single chain button, copies highlight link) ============
     {
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
@@ -239,9 +254,9 @@ try {
         await ctx.close();
     }
 
-    // Share's heavy half (share-tools.js) waits until it's wanted: not fetched with the page, fetched
-    // when the share button is pointed at; the button then copies the page link, and a #highlight=
-    // link still draws its highlight on arrival.
+    // Share's other half (share-tools.js, drawing highlights) waits until it's wanted: not fetched with the
+    // page nor by the share button, which copies the page link itself; a #highlight= link still draws its
+    // highlight on arrival.
     {
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
         const page = await ctx.newPage();
@@ -266,8 +281,8 @@ try {
         await p2.waitForSelector('.shared-highlight', { timeout: 5000 }).catch(() => {});
         const lit = await p2.$$eval('.shared-highlight', (s) => s.map((x) => x.textContent.length));
         await c2.close();
-        ok(atLoad === 0 && onHover === 1 && /\?l=en$/.test(clip) && lit.length === 1 && lit[0] === 12,
-            `Share: its tools load when wanted, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
+        ok(atLoad === 0 && onHover === 0 && /\?l=en$/.test(clip) && lit.length === 1 && lit[0] === 12,
+            `Share: its tools load only for a highlight, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
     }
 
     // The body font comes in slices: an English page fetches the Latin one and the tray clock's few

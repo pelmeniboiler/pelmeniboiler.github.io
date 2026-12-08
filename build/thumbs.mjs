@@ -54,3 +54,33 @@ export async function postThumb(rootDir, slug, src) {
     await sharp(ga, { raw: { width: info.width, height: info.height, channels: 2 } }).png({ compressionLevel: 9 }).toFile(out);
     return `/img/thumbs/${slug}.png`;
 }
+
+// The same square, for sharing (Wendy): a link to a post, and each post in the RSS feeds, carries the picture the
+// blog list shows for it. Link previews and feed readers want an opaque picture of a decent size, not a 96 px mask,
+// so this is that square in the light theme's two colours, each dither dot SHARE_SCALE pixels wide (nearest
+// neighbour, so the dots stay crisp), or the post's emoji at the size the list draws it (68 of 96), centred.
+export const SHARE_SCALE = 8;
+export const SHARE_PX = THUMB_PX * SHARE_SCALE;
+const SHARE_INK = '#000000', SHARE_PAPER = '#ffffff';
+
+/** Make /img/share/<slug>.png from the post's square: `thumb` (its /img/thumbs/ URL) or `svg` (thumbGlyph's). */
+export async function shareImage(rootDir, slug, { thumb, svg }) {
+    const out = path.join(rootDir, 'img', 'share', `${slug}.png`);
+    await fs.mkdir(path.dirname(out), { recursive: true });
+    let img;
+    if (thumb) {
+        // The mask's alpha is the ink: paint it on paper, then blow it up dot for dot.
+        const { data, info } = await sharp(path.join(rootDir, thumb)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const g = Buffer.alloc(info.width * info.height);
+        for (let p = 0; p < g.length; p++) g[p] = data[4 * p + 3] > 127 ? 0 : 255;
+        img = sharp(g, { raw: { width: info.width, height: info.height, channels: 1 } })
+            .resize(SHARE_PX, SHARE_PX, { kernel: 'nearest' });
+    } else if (svg) {
+        const ink = Math.round(SHARE_PX * 68 / 96);
+        const glyph = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${ink}" height="${ink}" fill="${SHARE_INK}" `);
+        img = sharp({ create: { width: SHARE_PX, height: SHARE_PX, channels: 3, background: SHARE_PAPER } })
+            .composite([{ input: Buffer.from(glyph), gravity: 'centre' }]);
+    } else return null;
+    await img.png({ compressionLevel: 9, palette: true, colours: 2 }).toFile(out);
+    return `/img/share/${slug}.png`;
+}
