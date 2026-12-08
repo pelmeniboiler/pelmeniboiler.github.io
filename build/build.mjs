@@ -14,7 +14,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { processImages, pictureize } from './images.mjs';
-import { buildEmoji, emojifyDocument, emojifySourceFiles, splitSprites, setFlagImages, flagStyles } from './emoji.mjs';
+import { buildEmoji, emojifyDocument, emojifySourceFiles, splitSprites, setFlagImages, flagStyles, INK } from './emoji.mjs';
 import { flagImages, FLAG_DIR } from './flag-images.mjs';
 import { ariaDocument, ariaSourceFiles } from './aria.mjs';
 import { splitThemeCss } from './css-split.mjs';
@@ -22,7 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
-import { postThumb, THUMB_EMOJI } from './thumbs.mjs';
+import { postThumb, thumbGlyph, THUMB_EMOJI } from './thumbs.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -425,6 +425,9 @@ async function main() {
     console.log('Inlining the theme loader into every page...');
     await inlineThemeLoader(ROOT_DIR);
 
+    console.log('Stamping the build id into Settings → Information...');
+    await stampBuildId(ROOT_DIR, assetVersion);
+
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }
 
@@ -555,7 +558,10 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             thumb: await postThumb(path.dirname(blogDir), slug, post.image),
         });
         const item = manifestItems[manifestItems.length - 1];
-        if (!item.thumb) item.thumbEmoji = THUMB_EMOJI[slug] || KEYWORD_ICONS[keywords[0]] || '◆';
+        if (!item.thumb) {
+            item.thumbEmoji = THUMB_EMOJI[slug] || KEYWORD_ICONS[keywords[0]] || '◆';
+            item.thumbSvg = thumbGlyph(item.thumbEmoji, INK);
+        }
     }
 
     manifestItems.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -604,8 +610,8 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         // A post without a picture has its emoji there instead, with no border (THUMB_EMOJI).
         const thumb = p.thumb
             ? `\n  <a class="post-thumb" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true"><span style="-webkit-mask-image:url(${p.thumb});mask-image:url(${p.thumb})"></span></a>`
-            : p.thumbEmoji
-                ? `\n  <a class="post-thumb post-thumb-emoji" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true"><span class="symbol">${p.thumbEmoji}</span></a>`
+            : p.thumbSvg
+                ? `\n  <a class="post-thumb post-thumb-emoji" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true">${p.thumbSvg}</a>`
                 : '';
         return `<article class="blog-post${thumb ? ' has-thumb' : ''}" data-keywords="${kws}">${thumb}
   <h3 aria-level="2"><a href="${href}" data-key="${p.titleKey}" data-slug="${p.slug}" data-langs="${langs}">${title}</a></h3>
@@ -831,6 +837,23 @@ async function stampServiceWorker(rootDir, version) {
 }
 
 /** Apply the asset version to the hub's own CSS/JS references, in place. */
+// Settings → Information says which build this is (Version 8): the same id the assets are versioned by.
+// The settings window is baked into every page as well as served as a module, so every page gets it.
+async function stampBuildId(rootDir, version) {
+    const from = '<span class="info-build">dev</span>', to = `<span class="info-build">${version}</span>`;
+    const walk = async (dir) => {
+        for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
+            const full = path.join(dir, ent.name);
+            if (ent.isDirectory()) await walk(full);
+            else if (ent.name.endsWith('.html')) {
+                const html = await fs.readFile(full, 'utf-8');
+                if (html.includes(from)) await fs.writeFile(full, html.split(from).join(to));
+            }
+        }
+    };
+    await walk(rootDir);
+}
+
 async function versionHubAssets(rootDir, version) {
     const hubPath = path.join(rootDir, 'index.html');
     try {

@@ -2910,8 +2910,19 @@ try {
         await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
         const r = await p.evaluate(() => ({ art: document.getElementById('music-art').getBoundingClientRect().top, h3: document.querySelector('.music-text h3').getBoundingClientRect().top,
             dev: getComputedStyle(document.getElementById('settings-nav-dev')).display }));
+        // A post with no picture: its emoji's ink centred where the square would be; Claude's is a Claudemoji.
+        const em = await p.evaluate(() => [...document.querySelectorAll('#blog-window .post-thumb-emoji')].map((a) => {
+            const box = a.getBoundingClientRect(), ink = a.querySelector('path').getBoundingClientRect();
+            return { off: Math.round(Math.max(Math.abs((ink.left + ink.right) / 2 - (box.left + box.right) / 2), Math.abs((ink.top + ink.bottom) / 2 - (box.top + box.bottom) / 2))), slug: a.dataset.slug };
+        }));
+        const info = await p.evaluate(() => ({ build: document.querySelector('.info-build')?.textContent, rules: document.querySelectorAll('#settings-page-info .info-rule').length, version: document.querySelector('[data-key="info_version"]')?.textContent }));
+        const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
+        const claude = (Array.isArray(manifest) ? manifest : manifest.posts).find((x) => x.slug === 'claude-emojis');
         await c.close();
         ok(Math.abs(r.h3 - r.art) < 3 && r.dev === 'none', `Music heading level with the album art; developer tab hidden (${JSON.stringify(r)})`);
+        ok(em.length >= 5 && em.every((e) => e.off <= 1) && claude.thumbEmoji === '\u{1F31E}\u200D\u{1F920}',
+            `Blog list: each emoji square centred on its ink; Claude's post has a Claudemoji (${JSON.stringify({ em, claude: claude.thumbEmoji })})`);
+        ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
     }
 
     await browser.close();

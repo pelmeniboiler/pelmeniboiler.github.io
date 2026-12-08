@@ -39,6 +39,9 @@ const FLAG_RE = /^(?:\p{RI}\p{RI}|\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007
 // { v: { key: version }, w: { key: width in em }, themes }, from flagImages(); until it is set, flags are left as text.
 let FLAG_IMAGES = { v: {}, w: {}, themes: FLAG_THEMES };
 export const setFlagImages = (info) => { FLAG_IMAGES = info; };
+// Each drawn glyph's outline and ink box (font units, y up), for the build only (never shipped in map.json):
+// build/thumbs.mjs centres an emoji in the blog list's square by its ink, not by the font's advance box.
+export const INK = {};
 function flagOf(seq) {
     const cps = [...seq].map((c) => c.codePointAt(0));
     const key = cps[0] === 0x1F3F4
@@ -184,7 +187,10 @@ export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDi
             const upm = font.unitsPerEm, asc = font.ascent, desc = font.descent; // desc < 0
             const adv = g.advanceWidth || upm;
             const id = idFor(key);
-            symbols.push(`<symbol id="${id}" viewBox="0 ${-asc} ${adv} ${asc - desc}" overflow="visible"><path transform="scale(1,-1)" d="${simplifyHeavy(compactPath(g.path.toSVG()), upm)}"/></symbol>`);
+            const d = simplifyHeavy(compactPath(g.path.toSVG()), upm);
+            symbols.push(`<symbol id="${id}" viewBox="0 ${-asc} ${adv} ${asc - desc}" overflow="visible"><path transform="scale(1,-1)" d="${d}"/></symbol>`);
+            const bb = g.bbox;
+            INK[key] = { d, box: [bb.minX, bb.minY, bb.maxX, bb.maxY] };
             glyphs[key] = [id, r3(adv / upm), r3((asc - desc) / upm), r3(desc / upm)];
             done = true;
             break;
