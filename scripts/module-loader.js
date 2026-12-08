@@ -43,6 +43,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // is asked for (its tray button, the C key, a #zman-clock-window link, the start menu).
     const DITHER = '/scripts/eink-dither.js';
     const CLOCK = '/scripts/zman-clock.js';
+    // The theme's scrollbar for the page where a touch browser won't draw it (Android Chrome's grey overlay).
+    const SCROLLBAR = '/scripts/scrollbar.js';
+    const touch = window.matchMedia('(pointer: coarse)');
 
     /**
      * Fetches the HTML content for a single module and injects it into the DOM.
@@ -101,6 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const wanted = () => [
         ...(document.documentElement.classList.contains('eink-mode') ? [DITHER] : []),
         ...(wide.matches || location.hash === '#zman-clock-window' ? [CLOCK] : []),
+        ...(touch.matches ? [SCROLLBAR] : []),
     ];
     // Asked for later: the ditherer when the mode changes (it then runs at once, as it would have
     // on the event); the clock when the screen widens, its tray button is pressed (the press is

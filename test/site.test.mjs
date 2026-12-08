@@ -2948,6 +2948,26 @@ try {
         `Version 8 phone: the launcher is the bottom, settings in it, tabs in a row, the globe, an emoji for a post with no picture, away while scrolling down (${JSON.stringify({ home, list, tabs, blog, away })})`);
     }
 
+    // Android Chrome draws its own grey, fading bar for the page and ignores ::-webkit-scrollbar: there the site
+    // hides it and draws the theme's (scripts/scrollbar.js), which follows the page and drags. Not on a desktop.
+    {
+        const c = await browser.newContext({ ...devices['Pixel 7'] });
+        const p = await c.newPage();
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        const st = () => p.evaluate(() => { const t = document.getElementById('pb-scrollbar'); return { own: document.documentElement.classList.contains('pb-own-sb'), native: getComputedStyle(document.documentElement).scrollbarWidth, shown: !!t && !t.hidden, top: t && Math.round(t.firstChild.getBoundingClientRect().top), y: Math.round(scrollY) }; });
+        const a = await st();
+        await p.evaluate(() => scrollTo(0, (document.scrollingElement.scrollHeight - innerHeight) / 2)); await p.waitForTimeout(150);
+        const b = await st();
+        await c.close();
+        const d = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const q = await d.newPage();
+        await q.goto(`${BASE}/`, { waitUntil: 'load' }); await q.waitForTimeout(600);
+        const desk = await q.evaluate(() => ({ own: document.documentElement.classList.contains('pb-own-sb'), el: !!document.getElementById('pb-scrollbar') }));
+        await d.close();
+        ok(a.own && a.native === 'none' && a.shown && b.top > a.top + 50 && !desk.own && !desk.el,
+            `Touch screens: the theme's own scrollbar replaces the browser's grey overlay, and follows the page; desktops keep theirs (${JSON.stringify({ a, b, desk })})`);
+    }
+
     // The music heading starts level with the album art, and the developer tab stays hidden until asked for.
     {
         const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
