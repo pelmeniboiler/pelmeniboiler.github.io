@@ -9,9 +9,7 @@ function setupShareTools() {
     const shareCopyUrlBtn = document.getElementById('share-copy-url-btn');
     let currentSelectionRange = null;
 
-    // The heavy half (copying, the share sheet and its picture, highlights) is share-tools.js,
-    // fetched once, the first time anything here needs it, and early: as soon as text is
-    // selected or the share button is pointed at, so it's there by the click.
+    // Drawing a #highlight= link's highlight is share-tools.js, fetched only when a page opens on one.
     let toolsLoading = null;
     const tools = () => toolsLoading || (toolsLoading = new Promise((resolve, reject) => {
         if (window.pbShareTools) return resolve(window.pbShareTools);
@@ -21,7 +19,37 @@ function setupShareTools() {
         s.onerror = () => { toolsLoading = null; reject(new Error('share-tools.js failed to load')); };
         document.head.appendChild(s);
     }));
-    const smartShare = (text, url, message) => tools().then((t) => t.smartShare(text, url, message));
+
+    // Both chain buttons just copy a link (Wendy: no share sheet). Done here, in the click itself,
+    // so the browser still counts it as the reader's own act (Safari refuses a later write).
+    function copyLink(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+            fallbackCopy(text);
+        }
+    }
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) { /* nothing more to try */ }
+        ta.remove();
+    }
+    // A tick on the button for a second: the copy happened.
+    function tick(button, then) {
+        if (button.dataset.ticked) return;              // a second click inside the second: still copied
+        button.dataset.ticked = '1';
+        const was = button.innerHTML;
+        button.innerHTML = '<span class="symbol">✓</span>';
+        if (window.pbEmoji) window.pbEmoji.convert(button);
+        setTimeout(() => { button.innerHTML = was; delete button.dataset.ticked; if (then) then(); }, 1000);
+    }
 
     // --- Popup on Text Selection Logic ---
     // This section is unchanged. It shows the share popup when text is selected.
@@ -43,7 +71,6 @@ function setupShareTools() {
             }
             sharePopup.style.top = `${popupTop}px`;
             sharePopup.style.display = 'flex';
-            tools();
         } else {
             if (!sharePopup.contains(e.target)) {
                  sharePopup.style.display = 'none';
@@ -67,9 +94,9 @@ function setupShareTools() {
             anchorElement = anchorElement.parentElement;
         }
 
-        const lang = localStorage.getItem('pelmeniboiler-lang') || 'en';
+        // The page's own address: a built page is already in its language (/blog/<slug>/<lang>/), no ?l=.
         const baseUrl = window.location.href.split('?')[0].split('#')[0];
-        let url, message;
+        let url;
 
         if (anchorElement) {
             const dataKey = anchorElement.getAttribute('data-key');
@@ -78,18 +105,14 @@ function setupShareTools() {
             preRange.setEnd(currentSelectionRange.startContainer, currentSelectionRange.startOffset);
             const start = preRange.toString().length;
             const end = start + currentSelectionRange.toString().length;
-            url = `${baseUrl}?l=${lang}#highlight=${dataKey},${start},${end}`;
-            message = 'Precise link to selection copied!';
+            url = `${baseUrl}#highlight=${dataKey},${start},${end}`;
         } else {
-            url = `${baseUrl}?l=${lang}#:~:text=${encodeURIComponent(selectedText)}`;
-            message = 'Link to selection copied (fallback)!';
+            url = `${baseUrl}#:~:text=${encodeURIComponent(selectedText)}`;
         }
 
-        sharePopup.style.display = 'none';
-        // One share action: native share sheet with the generated image where
-        // supported, otherwise copy the link.
-        smartShare(selectedText, url, message);
+        copyLink(url);
         currentSelectionRange = null;
+        tick(shareCopyUrlBtn, () => { sharePopup.style.display = 'none'; });
     });
 
     // A #highlight= link: draw it once the page's words are in (the tools do the drawing).
@@ -118,21 +141,12 @@ function setupShareTools() {
             if (window.pbEmoji) window.pbEmoji.convert(button);
 
             titleBar.insertBefore(button, closeButton);
-            button.addEventListener('pointerenter', () => tools(), { once: true });
-            button.addEventListener('focus', () => tools(), { once: true });
 
             button.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const lang = localStorage.getItem('pelmeniboiler-lang') || 'en';
-                const baseUrl = window.location.href.split('?')[0].split('#')[0];
-                const url = `${baseUrl}?l=${lang}`;
-                // Whole-page share: native sheet with the hero image where
-                // supported, otherwise copy the page link.
-                smartShare('', url, 'Page link with language copied!');
-
-                const originalText = button.innerHTML;
-                button.innerHTML = '✓';
-                setTimeout(() => { button.innerHTML = originalText; }, 1000);
+                const url = window.location.href.split('?')[0].split('#')[0];
+                copyLink(url);
+                tick(button);
             });
         });
     }

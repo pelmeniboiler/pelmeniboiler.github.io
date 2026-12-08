@@ -22,7 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
-import { postThumb, thumbGlyph, THUMB_EMOJI } from './thumbs.mjs';
+import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -523,6 +523,7 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
     const manifestItems = [];
     // Each post's square in the blog list (build/thumbs.mjs), remade every build.
     await fs.rm(path.join(path.dirname(blogDir), 'img', 'thumbs'), { recursive: true, force: true });
+    await fs.rm(path.join(path.dirname(blogDir), 'img', 'share'), { recursive: true, force: true });
 
     for (const post of processedPosts) {
         if (!post.translationSource) continue;
@@ -562,6 +563,9 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             item.thumbEmoji = THUMB_EMOJI[slug] || KEYWORD_ICONS[keywords[0]] || '◆';
             item.thumbSvg = thumbGlyph(item.thumbEmoji, INK);
         }
+        // The same square, opaque and bigger, for link previews and the feeds (build/thumbs.mjs, shareImage).
+        item.share = await shareImage(path.dirname(blogDir), slug, { thumb: item.thumb, svg: item.thumbSvg });
+        post.share = item.share;
     }
 
     manifestItems.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -1170,7 +1174,9 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
             const selfUrl = `${SITE_URL}blog/${slug}/${lang}/`;
             const ogTitle = titleText || post.doc.querySelector('title')?.textContent || slug;
             const ogDesc = descText || '';
-            const ogImage = post.image ? new URL(encodeURI(post.image), SITE_URL).href : DEFAULT_OG_IMAGE;
+            // The post's square from the blog list (build/thumbs.mjs), so a shared link looks like the list.
+            const ogImage = post.share ? `${SITE_URL}${post.share.slice(1)}`
+                : post.image ? new URL(encodeURI(post.image), SITE_URL).href : DEFAULT_OG_IMAGE;
             const headBits = [];
             headBits.push(`<link rel="canonical" href="${selfUrl}">`);
             for (const l of hreflangLangs) {
@@ -1187,11 +1193,18 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
             if (ogDesc) headBits.push(`<meta property="og:description" content="${attrEscape(ogDesc)}">`);
             headBits.push(`<meta property="og:url" content="${selfUrl}">`);
             headBits.push(`<meta property="og:image" content="${attrEscape(ogImage)}">`);
+            if (post.share) {
+                headBits.push(`<meta property="og:image:type" content="image/png">`);
+                headBits.push(`<meta property="og:image:width" content="${SHARE_PX}">`);
+                headBits.push(`<meta property="og:image:height" content="${SHARE_PX}">`);
+                // Safari's share sheet and Messages draw the page's icon beside its title: the same square.
+                headBits.push(`<link rel="apple-touch-icon" href="${attrEscape(ogImage)}">`);
+            }
             if (OG_LOCALE[lang]) headBits.push(`<meta property="og:locale" content="${OG_LOCALE[lang]}">`);
             for (const l of langs) if (l !== lang && OG_LOCALE[l]) {
                 headBits.push(`<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`);
             }
-            headBits.push(`<meta name="twitter:card" content="summary_large_image">`);
+            headBits.push(`<meta name="twitter:card" content="${post.share ? 'summary' : 'summary_large_image'}">`);   // a square: the small card
             headBits.push(`<meta name="twitter:title" content="${attrEscape(ogTitle)}">`);
             if (ogDesc) headBits.push(`<meta name="twitter:description" content="${attrEscape(ogDesc)}">`);
             headBits.push(`<meta name="twitter:image" content="${attrEscape(ogImage)}">`);
@@ -1497,7 +1510,13 @@ async function generateFeedForLanguage(langCode, localizationData, processedPost
         // Point each language's feed at that language's pre-built page.
         const slug = post.filename.replace(/\.html$/, '');
         const link = `${channel.link}blog/${slug}/${langCode}/`;
-        translatedItems.push({ title, link, description, pubDate: post.pubDate, guid: link });
+        // The post's square from the blog list (build/thumbs.mjs), for readers that show one per item.
+        let thumb = null;
+        if (post.share) {
+            const { size } = await fs.stat(path.join(ROOT_DIR, post.share));
+            thumb = { url: `${SITE_URL}${post.share.slice(1)}`, size };
+        }
+        translatedItems.push({ title, link, description, pubDate: post.pubDate, guid: link, thumb });
     }
 
     if (translatedItems.length === 0) return false;
@@ -1519,11 +1538,14 @@ function buildRssFeed(channel, items) {
             <link>${item.link}</link>
             <description><![CDATA[${item.description}]]></description>
             <pubDate>${item.pubDate}</pubDate>
-            <guid isPermaLink="true">${item.guid}</guid>
+            <guid isPermaLink="true">${item.guid}</guid>${item.thumb ? `
+            <enclosure url="${item.thumb.url}" length="${item.thumb.size}" type="image/png" />
+            <media:thumbnail url="${item.thumb.url}" width="${SHARE_PX}" height="${SHARE_PX}" />
+            <media:content url="${item.thumb.url}" medium="image" type="image/png" width="${SHARE_PX}" height="${SHARE_PX}" />` : ''}
         </item>`).join('');
 
     return `<?xml version="1.0" encoding="UTF-8" ?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
 <channel>
     <title>${escapeXml(channel.title)}</title>
     <link>${channel.link}</link>
@@ -1532,7 +1554,7 @@ function buildRssFeed(channel, items) {
     <copyright>2021-${currentYear} Wendy Zhulkovsky PIT License, Several Rights Reserved.</copyright>
     <ttl>60</ttl>
     <image>
-        <url>https://pelmeniboiler.github.io/logo/shzh.svg</url>
+        <url>${DEFAULT_OG_IMAGE}</url>
         <title>${escapeXml(channel.title)}</title>
         <link>${channel.link}</link>
     </image>
