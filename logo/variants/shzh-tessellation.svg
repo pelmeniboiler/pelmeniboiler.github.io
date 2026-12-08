@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 2400" width="1200" height="1200">
+<title>שЖ tessellation</title>
+<!-- build/shzh.py: a ShZh that tiles the plane by translation, M. C. Escher's way: each one's legs stand in the counters of the ש below it. Painted with .shzh-ink, .shzh-paper and the hatching's two. -->
+<style>.shzh-ink{fill:#000}.shzh-paper{fill:#fff}.shzh-hatch{fill:url(#shzh-hatch)}.shzh-hatch-paper{fill:#fff}.shzh-hatch-ink{fill:#000}</style>
+<defs>
+<pattern id="shzh-hatch" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="shzh-hatch-paper" width="20" height="20"/><rect class="shzh-hatch-ink" width="7" height="20"/></pattern>
+<path id="shzh-tile" d="M36 290H61.6Q68.1 290 72.1 286.8Q83.1 278.1 75.1 245.3L17.4 9.7Q16.2 4.9 18.1 2.4Q20 0 25 0H175Q180 0 181.9 2.4Q183.8 4.9 182.6 9.7L124.1 245.4Q115.9 278.1 126.9 286.8Q130.9 290 137.4 290H188.6Q213 290 223.6 245.2L279.7 9.7Q282 0 292 0H338Q348 0 348.1 10L349.7 244Q350 290 374.4 290H425.6Q450 290 450.3 244L451.9 10Q452 0 462 0H508Q518 0 520.3 9.7L575.5 245.2Q586 290 610.4 290H636L600 440H525Q520 440 518.1 442.4Q516.2 444.9 517.4 449.7L575.1 685.3Q583.1 718.1 572.1 726.8Q568.1 730 561.6 730H510.4Q486 730 475.5 685.2L420.3 449.7Q418 440 408 440H362Q352 440 351.9 450L350.3 684Q350 730 325.6 730H274.4Q250 730 249.7 684L248.1 450Q248 440 238 440H192Q182 440 179.7 449.7L123.6 685.2Q113 730 88.6 730H37.4Q30.9 730 26.9 726.8Q15.9 718.1 24.1 685.4L82.6 449.7Q83.8 444.9 81.9 442.4Q80 440 75 440H0Z"/>
+</defs>
+<use href="#shzh-tile" class="shzh-ink" x="-1100" y="-440"/>
+<use href="#shzh-tile" class="shzh-paper" x="-500" y="-440"/>
+<use href="#shzh-tile" class="shzh-hatch" x="100" y="-440"/>
+<use href="#shzh-tile" class="shzh-ink" x="700" y="-440"/>
+<use href="#shzh-tile" class="shzh-paper" x="1300" y="-440"/>
+<use href="#shzh-tile" class="shzh-hatch" x="1900" y="-440"/>
+<use href="#shzh-tile" class="shzh-ink" x="2500" y="-440"/>
+<use href="#shzh-tile" class="shzh-paper" x="3100" y="-440"/>
+<use href="#shzh-tile" class="shzh-paper" x="-1200" y="0"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-600" y="0"/>
+<use href="#shzh-tile" class="shzh-ink" x="0" y="0"/>
+<use href="#shzh-tile" class="shzh-paper" x="600" y="0"/>
+<use href="#shzh-tile" class="shzh-hatch" x="1200" y="0"/>
+<use href="#shzh-tile" class="shzh-ink" x="1800" y="0"/>
+<use href="#shzh-tile" class="shzh-paper" x="2400" y="0"/>
+<use href="#shzh-tile" class="shzh-hatch" x="3000" y="0"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-1300" y="440"/>
+<use href="#shzh-tile" class="shzh-ink" x="-700" y="440"/>
+<use href="#shzh-tile" class="shzh-paper" x="-100" y="440"/>
+<use href="#shzh-tile" class="shzh-hatch" x="500" y="440"/>
+<use href="#shzh-tile" class="shzh-ink" x="1100" y="440"/>
+<use href="#shzh-tile" class="shzh-paper" x="1700" y="440"/>
+<use href="#shzh-tile" class="shzh-hatch" x="2300" y="440"/>
+<use href="#shzh-tile" class="shzh-ink" x="2900" y="440"/>
+<use href="#shzh-tile" class="shzh-ink" x="-1400" y="880"/>
+<use href="#shzh-tile" class="shzh-paper" x="-800" y="880"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-200" y="880"/>
+<use href="#shzh-tile" class="shzh-ink" x="400" y="880"/>
+<use href="#shzh-tile" class="shzh-paper" x="1000" y="880"/>
+<use href="#shzh-tile" class="shzh-hatch" x="1600" y="880"/>
+<use href="#shzh-tile" class="shzh-ink" x="2200" y="880"/>
+<use href="#shzh-tile" class="shzh-paper" x="2800" y="880"/>
+<use href="#shzh-tile" class="shzh-paper" x="-1500" y="1320"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-900" y="1320"/>
+<use href="#shzh-tile" class="shzh-ink" x="-300" y="1320"/>
+<use href="#shzh-tile" class="shzh-paper" x="300" y="1320"/>
+<use href="#shzh-tile" class="shzh-hatch" x="900" y="1320"/>
+<use href="#shzh-tile" class="shzh-ink" x="1500" y="1320"/>
+<use href="#shzh-tile" class="shzh-paper" x="2100" y="1320"/>
+<use href="#shzh-tile" class="shzh-hatch" x="2700" y="1320"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-1600" y="1760"/>
+<use href="#shzh-tile" class="shzh-ink" x="-1000" y="1760"/>
+<use href="#shzh-tile" class="shzh-paper" x="-400" y="1760"/>
+<use href="#shzh-tile" class="shzh-hatch" x="200" y="1760"/>
+<use href="#shzh-tile" class="shzh-ink" x="800" y="1760"/>
+<use href="#shzh-tile" class="shzh-paper" x="1400" y="1760"/>
+<use href="#shzh-tile" class="shzh-hatch" x="2000" y="1760"/>
+<use href="#shzh-tile" class="shzh-ink" x="2600" y="1760"/>
+<use href="#shzh-tile" class="shzh-ink" x="-1700" y="2200"/>
+<use href="#shzh-tile" class="shzh-paper" x="-1100" y="2200"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-500" y="2200"/>
+<use href="#shzh-tile" class="shzh-ink" x="100" y="2200"/>
+<use href="#shzh-tile" class="shzh-paper" x="700" y="2200"/>
+<use href="#shzh-tile" class="shzh-hatch" x="1300" y="2200"/>
+<use href="#shzh-tile" class="shzh-ink" x="1900" y="2200"/>
+<use href="#shzh-tile" class="shzh-paper" x="2500" y="2200"/>
+<use href="#shzh-tile" class="shzh-paper" x="-1800" y="2640"/>
+<use href="#shzh-tile" class="shzh-hatch" x="-1200" y="2640"/>
+<use href="#shzh-tile" class="shzh-ink" x="-600" y="2640"/>
+<use href="#shzh-tile" class="shzh-paper" x="0" y="2640"/>
+<use href="#shzh-tile" class="shzh-hatch" x="600" y="2640"/>
+<use href="#shzh-tile" class="shzh-ink" x="1200" y="2640"/>
+<use href="#shzh-tile" class="shzh-paper" x="1800" y="2640"/>
+<use href="#shzh-tile" class="shzh-hatch" x="2400" y="2640"/>
+</svg>

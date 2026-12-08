@@ -1,0 +1,8 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+	<title>שЖ unifont</title>
+	<!-- build/shzh.py: GNU Unifont (SIL OFL 1.1). -->
+	<style>
+		.s0 { fill: #000000 }
+	</style>
+	<path class="s0" d="M237.4 20H283.9V391.6H376.8V20H423.2V391.6H516.1V20H562.6V438H514V476H590V628H666V780H590V628H514V476H438V780H362V476H286V628H210V780H134V628H210V476H286V438H237.4Z"/>
+</svg>

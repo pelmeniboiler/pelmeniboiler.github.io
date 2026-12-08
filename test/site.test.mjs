@@ -2518,6 +2518,26 @@ try {
             `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each (${JSON.stringify({ ...r, errs })})`);
     }
 
+    // ShZh: Ш ZWJ Ж set in .shzh is the mark, one glyph's width, in left-to-right and right-to-left text; bold unless
+    // set otherwise (version 8's mark), the drawing as drawn at normal weight; without the ZWJ it's two letters.
+    {
+        const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/`, { waitUntil: 'load' });
+        const r = await p.evaluate(async () => {
+            const w = async (t, dir = 'ltr', weight = 'bold') => {
+                const d = document.createElement('div'); d.dir = dir; d.style.cssText = 'font-size:100px;white-space:pre';
+                const s = document.createElement('span'); s.className = 'shzh'; s.style.fontWeight = weight; s.textContent = t; d.append(s); document.body.append(d);
+                await document.fonts.load(`${weight} 100px ShZh`, t); const x = s.getBoundingClientRect().width; d.remove(); return Math.round(x);
+            };
+            return { mark: await w('Ш‍Ж'), rtl: await w('Ш‍Ж', 'rtl'), drawn: await w('Ш‍Ж', 'ltr', 'normal'), zhe: await w('Ж'), apart: await w('ШЖ'),
+                bold: getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')), { className: 'shzh' })).fontWeight };
+        });
+        await c.close();
+        ok(r.mark === 86 && r.rtl === 86 && r.drawn === 84 && r.zhe === 86 && r.apart > 140 && r.bold === '700' && errs.length === 0,
+            `ShZh: Ш ZWJ Ж in .shzh is the mark, one glyph, in LTR and RTL text, bold unless set otherwise (${JSON.stringify({ ...r, errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {
