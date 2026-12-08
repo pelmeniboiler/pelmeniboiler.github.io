@@ -23,7 +23,7 @@ cd "$REPO"
 if [ $# -gt 0 ]; then
     pts=("$@")
 else
-    pts=(1a77ffb c82dd40 190b263 0cce3ef 02559ad 97c4142 $V7)
+    pts=(1a77ffb c82dd40 190b263 0cce3ef 02559ad 97c4142 $V7 c2e802c)
     for w in $(TZ=UTC git log --format=%cd --date=format-local:%G-%V --first-parent $V7 | sort -u); do
         pts+=("$(TZ=UTC git log --format='%h %cd' --date=format-local:%G-%V --first-parent $V7 | awk -v w="$w" '$2 == w { print $1; exit }')")
     done

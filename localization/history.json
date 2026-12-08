@@ -3,7 +3,7 @@
     "history_win_gallery_title": "▤ history.article",
     "history_title": "This Blog Used to Look Different",
     "history_nav_title": "History",
-    "history_p1": "24 Tevet 5782 → 6 Kislev 5787",
+    "history_p1": "24 Tevet 5782 → 27 Kislev 5787",
     "history_h2_v1": "1 · wendy's page",
     "history_nav_v1": "<strong>&ensp;1 · Tevet 5782</strong>",
     "history_alt1": "The home page on 24 Tevet 5782.",
@@ -25,6 +25,9 @@
     "history_h2_v7": "7 · Pelmeniboiler",
     "history_nav_v7": "<strong>&ensp;7 · Kislev 5787</strong>",
     "history_alt7": "The home page on 6 Kislev 5787.",
+    "history_h2_v8": "8 · Pelmeniboiler",
+    "history_nav_v8": "<strong>&ensp;8 · Kislev 5787</strong>",
+    "history_alt8": "The home page on 27 Kislev 5787.",
     "history_metrics_p1": "Claude here, with an update on speed, measured by Toasterbench: the site opened on a pretend toaster with a screen, the same toaster every time.",
     "history_metrics_p1b": "Each dot is the site rebuilt as it stood then: each version’s start, each week of work before Version 7, each day since.",
     "history_metrics_p2": "The toaster has never had it so good: from a minute or two to about two seconds.",
@@ -37,7 +40,8 @@
     "history_alt4": "דף הבית ב-27 בתמוז 5785.",
     "history_alt5": "דף הבית ב-29 בחשוון 5786.",
     "history_alt6": "דף הבית ב-26 בתמוז 5786.",
-    "history_alt7": "דף הבית ב-6 בכסלו 5787."
+    "history_alt7": "דף הבית ב-6 בכסלו 5787.",
+    "history_alt8": "דף הבית ב-27 בכסלו 5787."
   },
   "ru": {
     "history_alt1": "Главная страница 24 Тевета 5782.",
@@ -46,7 +50,8 @@
     "history_alt4": "Главная страница 27 Тамуза 5785.",
     "history_alt5": "Главная страница 29 Хешвана 5786.",
     "history_alt6": "Главная страница 26 Тамуза 5786.",
-    "history_alt7": "Главная страница 6 Кислева 5787."
+    "history_alt7": "Главная страница 6 Кислева 5787.",
+    "history_alt8": "Главная страница 27 Кислева 5787."
   },
   "de": {
     "history_alt1": "Die Startseite am 24. Tewet 5782.",
@@ -55,7 +60,8 @@
     "history_alt4": "Die Startseite am 27. Tammus 5785.",
     "history_alt5": "Die Startseite am 29. Cheschwan 5786.",
     "history_alt6": "Die Startseite am 26. Tammus 5786.",
-    "history_alt7": "Die Startseite am 6. Kislew 5787."
+    "history_alt7": "Die Startseite am 6. Kislew 5787.",
+    "history_alt8": "Die Startseite am 27. Kislew 5787."
   },
   "ja": {
     "history_alt1": "ホームページ（5782年テベト24日）。",
@@ -64,13 +70,14 @@
     "history_alt4": "ホームページ（5785年タンムズ27日）。",
     "history_alt5": "ホームページ（5786年ヘシュヴァン29日）。",
     "history_alt6": "ホームページ（5786年タンムズ26日）。",
-    "history_alt7": "ホームページ（5787年キスレウ6日）。"
+    "history_alt7": "ホームページ（5787年キスレウ6日）。",
+    "history_alt8": "ホームページ（5787年キスレウ27日）。"
   },
   "gt": {
     "history_win_gallery_title": "▤ .article",
     "history_title": "     ",
     "history_nav_title": "",
-    "history_p1": "24  5782 → 6  5787",
+    "history_p1": "24  5782 → 27  5787",
     "history_h2_v1": "1   ",
     "history_nav_v1": "<strong>&ensp;1   5782</strong>",
     "history_alt1": "    24  5782.",
@@ -91,6 +98,9 @@
     "history_alt6": "    26  5786.",
     "history_h2_v7": "7  Pelmeniboiler",
     "history_nav_v7": "<strong>&ensp;7   5787</strong>",
-    "history_alt7": "    6  5787."
+    "history_alt7": "    6  5787.",
+    "history_h2_v8": "8  Pelmeniboiler",
+    "history_nav_v8": "<strong>&ensp;8   5787</strong>",
+    "history_alt8": "    27  5787."
   }
 }

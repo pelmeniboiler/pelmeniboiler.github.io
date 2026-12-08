@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POST = path.join(ROOT, 'blog', 'this-blog-used-to-look-different.html');
-const VERSIONS = { '1a77ffb': 1, c82dd40: 2, '190b263': 3, '0cce3ef': 4, '02559ad': 5, '97c4142': 6, '520f8d9': 7 };
+const VERSIONS = { '1a77ffb': 1, c82dd40: 2, '190b263': 3, '0cce3ef': 4, '02559ad': 5, '97c4142': 6, '520f8d9': 7, c2e802c: 8 };
 // What changed, at the commits where the lines jump (found by listing each copy's biggest downloads).
 const NOTES = [
     { sha: '850e33c', text: 'a 2 MB GIF on the home page' },
