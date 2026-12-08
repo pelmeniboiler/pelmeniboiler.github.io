@@ -2924,14 +2924,20 @@ try {
         const follow = await p.evaluate(() => ({ focus: document.activeElement?.closest('.window')?.id, active: [...document.querySelectorAll('.win-active')].map((w) => w.id).join() }));
         await p.keyboard.press('Escape'); await p.waitForTimeout(100);
         follow.afterEsc = await p.evaluate(() => getComputedStyle(document.getElementById('about-window')).display);
+        // A click on a window's text leaves nothing focused: the arrows still move that window, as after W.
+        const mx = () => p.evaluate(() => Math.round(document.getElementById('music-window').getBoundingClientRect().left));
+        const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.top + 8]; });
+        await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
+        const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
+        follow.arrowAfterClick = (await mx()) - m0;
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const claude = (Array.isArray(manifest) ? manifest : manifest.posts).find((x) => x.slug === 'claude-emojis');
         await c.close();
         ok(Math.abs(r.h3 - r.art) < 3 && r.dev === 'none', `Music heading level with the album art; developer tab hidden (${JSON.stringify(r)})`);
         ok(em.length >= 5 && em.every((e) => e.off <= 1) && claude.thumbEmoji === '\u{1F31E}\u200D\u{1F920}',
             `Blog list: each emoji square centred on its ink; Claude's post has a Claudemoji (${JSON.stringify({ em, claude: claude.thumbEmoji })})`);
-        ok(follow.focus === 'about-window' && follow.active === 'about-window' && follow.afterEsc === 'none',
-            `Keys: a click on a window's title bar gives it keyboard control too, so Esc closes the window in front (${JSON.stringify(follow)})`);
+        ok(follow.focus === 'about-window' && follow.active === 'about-window' && follow.afterEsc === 'none' && follow.arrowAfterClick === 24,
+            `Keys: a click on a window gives it keyboard control too: Esc closes it, the arrows move it (${JSON.stringify(follow)})`);
         ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
     }
 

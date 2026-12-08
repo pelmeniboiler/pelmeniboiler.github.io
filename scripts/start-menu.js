@@ -488,7 +488,18 @@ function setupStartMenu() {
         focusTarget(w).focus();
     };
     const openAndFocus = (w) => { if (!w) return; openWindow(w, lastTranslations, lastLang); focusWindow(w); };
-    const currentWindow = () => document.activeElement && document.activeElement.closest('.window');
+    // The window the keys act on: the one holding focus, or, when nothing has it (a click on a window's text
+    // leaves focus nowhere), the window in front, so clicking a window and pressing W gives keys the same
+    // window (Wendy).
+    const nothingFocused = () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement; };
+    const currentWindow = () => (document.activeElement && document.activeElement.closest('.window'))
+        || (nothingFocused() ? document.querySelector('.window.win-active') : null);
+    // Does anything in this window scroll? Then the arrows scroll it, as they would anywhere else.
+    const scrolls = (w) => [w, ...w.querySelectorAll(':scope > *, :scope > * > *')].some((el) => {
+        const cs = getComputedStyle(el);
+        return (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(cs.overflowY))
+            || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(cs.overflowX));
+    });
     // A link to a window (href="#zman-clock-window") opens it in place; so does
     // arriving with that hash. The clock opens through its tray button, as C does.
     const openById = (id) => {
@@ -573,10 +584,13 @@ function setupStartMenu() {
             return;
         }
 
-        if (/^Arrow/.test(e.key) && e.target.classList && e.target.classList.contains('title-bar')) {
+        // Arrows move the window whose title bar has focus, or the window in front when nothing has focus
+        // (unless something in it scrolls: then they scroll, as anywhere else).
+        const onBar = e.target.classList && e.target.classList.contains('title-bar');
+        if (/^Arrow/.test(e.key) && !typing && (onBar || nothingFocused())) {
             if (isMobile() || isTiled()) return;
-            const w = e.target.closest('.window');
-            if (!w) return;
+            const w = onBar ? e.target.closest('.window') : currentWindow();
+            if (!w || (!onBar && scrolls(w))) return;
             e.preventDefault();
             const step = e.shiftKey ? 96 : 24;
             const r = w.getBoundingClientRect();
