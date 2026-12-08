@@ -21,7 +21,8 @@
     "gt:eval": "node build/gt-eval.mjs",
     "review": "node build/review.mjs",
     "preview": "python3 -m http.server 8000 --directory _site",
-    "clean": "rm -rf _site"
+    "clean": "rm -rf _site",
+    "arms": "python3 build/arms.py"
   },
   "dependencies": {
     "fontkit": "^2.0.4",
