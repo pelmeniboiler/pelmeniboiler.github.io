@@ -2538,6 +2538,28 @@ try {
             `ShZh: Ш ZWJ Ж in .shzh is the mark, one glyph, in LTR and RTL text, bold unless set otherwise (${JSON.stringify({ ...r, errs })})`);
     }
 
+    // The versions' logos (build/version-logos.py): Ш ZWJ Ж ZWJ 1 … 8 in .shzh is version N's logo, one glyph, narrower
+    // than Ш, Ж and the digit set apart; the history post sets them before each version's heading and over its pie.
+    {
+        const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.goto(`${BASE}/blog/this-blog-used-to-look-different.html`, { waitUntil: 'load' });
+        const r = await p.evaluate(async () => {
+            const w = async (t) => {
+                const s = document.createElement('span'); s.className = 'shzh'; s.style.cssText = 'font-size:100px;white-space:pre'; s.textContent = t; document.body.append(s);
+                await document.fonts.load('bold 100px ShZh', t); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x);
+            };
+            const letters = await w('ШЖ'), logos = [];
+            for (let n = 1; n <= 8; n++) logos.push({ n, lig: await w(`Ш‍Ж‍${n}`), apart: letters + await w(String(n)) });
+            const want = (n) => `Ш‍Ж‍${n}`;
+            return { logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
+                pies: [...document.querySelectorAll('svg text.tl-n.shzh')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length };
+        });
+        await c.close();
+        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && errs.length === 0,
+            `ShZh: Ш ZWJ Ж ZWJ 1…8 is each version's logo, one glyph, before its heading and over its pie (${JSON.stringify({ ...r, errs })})`);
+    }
+
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
     {

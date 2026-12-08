@@ -4,6 +4,7 @@
     npm run shzh      (needs: pip install fonttools brotli skia-pathops)
 
     Ш U+0428, ZWJ U+200D, Ж U+0416  ->  the ShZh, one glyph   (rlig)
+    Ш ZWJ Ж ZWJ 1 … 8               ->  version 1's logo … 8's (build/version-logos.py, logo/versions/)
 
 Both letters Cyrillic (Wendy's call), so a browser shapes the three in one run and the
 ligature just forms: no bidi, no CSS needed. The mark is her ש and Ж merged into one outline
@@ -13,6 +14,7 @@ drawing as drawn.
 The font has to hold Ш and Ж on their own too, or a browser would draw them from another font
 and never hand this one the sequence. Alone they're stand-ins, not letters to set text in: Ш
 is her ש, Ж hers with the arms she hid under the ש cut away (its top the shape of the ש's base).
+The digits likewise: alone, they're Frank Ruhl's, the site's own.
 
 Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2.
 """
@@ -21,6 +23,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shzh import BOLD, difference, drawn_paths, grow, shrink, sweep, union  # noqa: E402
+import re  # noqa: E402
+import pathops  # noqa: E402
+from fontTools.svgLib.path import parse_path  # noqa: E402
 
 try:
     from fontTools.fontBuilder import FontBuilder
@@ -39,6 +44,7 @@ UPM = 1000
 BASE = 783.8          # the Ж's feet in the drawing: the baseline
 SIDE = 40             # side bearings
 ASCENT, DESCENT = 900, -200
+DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
 
 def charstring(p, dx, dy):
@@ -67,10 +73,31 @@ def build(bold):
     place("uni0428", shin, shin.bounds[3])       # Ш alone: her ש, on the baseline
     place("uni0416", zhe, BASE + lift)
 
+    # The digits alone: Frank Ruhl's, at the weight, in the drawing's units (y down, the baseline at 0).
+    from fontTools.varLib.instancer import instantiateVariableFont
+    fr = instantiateVariableFont(TTFont(OUT / "FrankRuhl.ttf"), {"wght": 700 if bold else 400})
+    frk = UPM / fr["head"].unitsPerEm
+    gs = fr.getGlyphSet()
+    for d in range(10):
+        name = DIGITS[d]
+        p = pathops.Path()
+        gs[name].draw(TransformPen(p.getPen(), (frk, 0, 0, -frk, 0, 0)))
+        p.simplify(fix_winding=True)
+        pen = charstring(p, 0, 0)
+        glyphs[name] = (pen, round(gs[name].width * frk))
+    # The versions' logos, standing on the baseline as the mark does.
+    for n in range(1, 9):
+        src = (ROOT / "logo" / "versions" / f"shzh-v{n}.svg").read_text(encoding="utf-8")
+        p = pathops.Path()
+        parse_path(re.search(r'<path d="([^"]+)"', src).group(1), p.getPen())
+        p.simplify(fix_winding=True)
+        place(f"shzh.v{n}", p, p.bounds[3])
+
     order = list(glyphs)
     fb = FontBuilder(UPM, isTTF=False)
     fb.setupGlyphOrder(order)
-    fb.setupCharacterMap({0x20: "space", 0x200D: "zwj", 0x0428: "uni0428", 0x0416: "uni0416"})
+    fb.setupCharacterMap({0x20: "space", 0x200D: "zwj", 0x0428: "uni0428", 0x0416: "uni0416",
+                          **{0x30 + d: DIGITS[d] for d in range(10)}})
     style = "Bold" if bold else "Regular"
     ps = "ShZh-" + style
     charstrings = {}
@@ -105,7 +132,10 @@ def build(bold):
     addOpenTypeFeaturesFromString(fb.font, """
         languagesystem DFLT dflt;
         languagesystem cyrl dflt;
-        feature rlig { sub uni0428 zwj uni0416 by shzh; } rlig;
+        feature rlig {
+    """ + "".join(f"        sub uni0428 zwj uni0416 zwj {DIGITS[n]} by shzh.v{n};\n" for n in range(1, 9)) + """
+            sub uni0428 zwj uni0416 by shzh;
+        } rlig;
     """)
 
     OUT.mkdir(parents=True, exist_ok=True)
