@@ -4,7 +4,7 @@
 // Telstar's album art in music.ogg (96 px, one dither dot per pixel). Like that art it is a
 // mask, not a picture: opaque where the photo is dark, clear where it is light, so the
 // stylesheet paints it in the theme's two colours (.post-thumb, styles/pelmeni2025.css).
-// A post with no picture has no square.
+// A post with no picture has an emoji instead (THUMB_EMOJI).
 //
 // Written into the built site at /img/thumbs/<slug>.png; small enough to remake every build.
 
@@ -14,6 +14,17 @@ import sharp from 'sharp';
 import { ditherLuminance } from './images.mjs';
 
 export const THUMB_PX = 96;
+
+// A post with no picture shows an emoji in the square's place instead, without the square's border
+// (Wendy). Chosen for each post; a new post without one gets its first keyword's filter icon.
+export const THUMB_EMOJI = {
+    'claude-emojis': '🎩',                                     // Claude learns to put on a hat
+    graflect: '✍',
+    'this-blog-might-support-your-e-reader': '📖',
+    'this-blog-now-supports-rss': '📡',
+    'this-blog-now-supports-your-language': '🌐',
+    'you-should-sometimes-tell-time-using-proportional-hours': '🕰',
+};
 
 /** Make /img/thumbs/<slug>.png from `src` (a site path like /photos/…); returns its URL, or null. */
 export async function postThumb(rootDir, slug, src) {

@@ -22,7 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
-import { postThumb } from './thumbs.mjs';
+import { postThumb, THUMB_EMOJI } from './thumbs.mjs';
 
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
@@ -554,6 +554,8 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             keywords,
             thumb: await postThumb(path.dirname(blogDir), slug, post.image),
         });
+        const item = manifestItems[manifestItems.length - 1];
+        if (!item.thumb) item.thumbEmoji = THUMB_EMOJI[slug] || KEYWORD_ICONS[keywords[0]] || '◆';
     }
 
     manifestItems.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -562,7 +564,7 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
     return manifestItems;
 }
 
-const KEYWORD_ICONS = { Language: '▤', Photos: '🖻', Projects: '🗀', Keyboards: '⌨', Meta: '♻', Motorcycles: '🏍', Time: '⌛' }; // keep in step with scripts/blog-loader.js
+const KEYWORD_ICONS = { Language: '🌐', Photos: '🖻', Projects: '🗀', Keyboards: '⌨', Meta: '♻', Motorcycles: '🏍', Time: '⌛' }; // keep in step with scripts/blog-loader.js
 
 // Static markup for the blog.posts window's guts: the filter buttons and the post
 // cards. Shared by the hub (bakeBlogList) and the /blog/ folder page so both render
@@ -599,10 +601,13 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         const date = formatDisplayDate(p.date, 'en'); // baked default (Anno Mundi); JS re-formats per language
         const kws = (p.keywords || []).join(',');
         // Version 8: the post's first picture, dithered, in a square at its start (build/thumbs.mjs).
+        // A post without a picture has its emoji there instead, with no border (THUMB_EMOJI).
         const thumb = p.thumb
             ? `\n  <a class="post-thumb" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true"><span style="-webkit-mask-image:url(${p.thumb});mask-image:url(${p.thumb})"></span></a>`
-            : '';
-        return `<article class="blog-post${p.thumb ? ' has-thumb' : ''}" data-keywords="${kws}">${thumb}
+            : p.thumbEmoji
+                ? `\n  <a class="post-thumb post-thumb-emoji" href="${href}" data-slug="${p.slug}" data-langs="${langs}" tabindex="-1" aria-hidden="true"><span class="symbol">${p.thumbEmoji}</span></a>`
+                : '';
+        return `<article class="blog-post${thumb ? ' has-thumb' : ''}" data-keywords="${kws}">${thumb}
   <h3 aria-level="2"><a href="${href}" data-key="${p.titleKey}" data-slug="${p.slug}" data-langs="${langs}">${title}</a></h3>
   <p class="post-date" data-date="${isoDate}">${date}</p>
   <p data-key="${p.descriptionKey}">${desc}</p>

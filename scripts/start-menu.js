@@ -94,15 +94,15 @@ function setupStartMenu() {
             } else if (typeof window.zmanHebrewDate === 'function') {
                 dateText = window.zmanHebrewDate(now).replace(/^[^,]+,\s*/, ''); // drop weekday for the tray
             } else {
-                dateText = new Intl.DateTimeFormat(`${lang === 'he' ? 'he' : 'en'}-u-ca-hebrew`, { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+                return;
             }
         } catch (_) {
-            dateText = now.toLocaleDateString();
+            return;
         }
-        // Hebrew time of day (hour-letter + chalakim, from zman-clock.js) — not
-        // the civil clock. Falls back to HH:MM only before zman-clock loads.
-        const time = (typeof window.zmanTime === 'function' && window.zmanTime())
-            || now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        // Hebrew time of day (hour-letter + chalakim, from zman-clock.js) — never the civil clock or the
+        // browser's calendar: until zman-clock.js has loaded, the clock waits (it isn't shown on a phone).
+        const time = typeof window.zmanTime === 'function' && window.zmanTime();
+        if (!time || typeof window.zmanHebrewDate !== 'function' && lang !== 'ja') return;
         trayClockEl.textContent = `${dateText} · ${time}`;
     }
     updateTrayClock();
@@ -146,7 +146,8 @@ function setupStartMenu() {
         // pinned tray buttons of their own. The start-menu list serves mobile.
         const PINNED = ['settings-main-window', 'zman-clock-window', 'keys-window'];
         const toTray = closedWindows.filter((w) => !isMobile() && !PINNED.includes(w.id));
-        const toList = closedWindows.filter((w) => !toTray.includes(w));
+        // A phone has no keyboard to look up (Version 8): system.keys stays out of its launcher.
+        const toList = closedWindows.filter((w) => !toTray.includes(w) && !(isMobile() && w.id === 'keys-window'));
         renderTray(toTray, translations, lang);
 
         toList.forEach((closedItemWindow) => {
@@ -172,6 +173,8 @@ function setupStartMenu() {
                 if (isMobile() && startMenu.classList.contains('open')) {
                     startMenu.classList.remove('open');
                 }
+                // On a phone the windows are one column: show the one just opened, wherever it fell (no smooth scroll).
+                if (isMobile()) closedItemWindow.scrollIntoView({ block: 'start' });
             };
 
             listItem.addEventListener('click', openHandler);
@@ -397,7 +400,23 @@ function setupStartMenu() {
             startButton.addEventListener('click', () => {
                 startMenu.classList.toggle('open');
             });
+            setupLauncherAway();
         }
+    }
+
+    // Phones, in a blog post (Wendy): the launcher goes while the reader scrolls down and is back as soon as
+    // they scroll up, or reach the top or the end. No motion: it is there or it isn't (html.launcher-away).
+    function setupLauncherAway() {
+        if (!/^\/blog\/[^/]+\/[^/]+\/?/.test(location.pathname)) return;
+        const root = document.documentElement;
+        let last = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const y = window.scrollY, end = y + window.innerHeight >= root.scrollHeight - 4;
+            if (y <= 0 || end || y < last - 6) root.classList.remove('launcher-away');
+            else if (y > last + 6 && !startMenu.classList.contains('open')) root.classList.add('launcher-away');
+            else return;   // too small a move to count: keep the last direction
+            last = y;
+        }, { passive: true });
     }
 
     function initialize(translations, lang) {

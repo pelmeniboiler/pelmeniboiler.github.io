@@ -6,7 +6,7 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="preload" href="/styles/fonts/slices/FrankRuhl-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="/scripts/theme-loader.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><!-- the desktop holds still on a phone: no pinch or double-tap zoom (Wendy) -->
     <meta name="translation-source" content="index">
     <meta name="eink-compatibility" content="optimized"> 
     <title>Pelmeniboiler</title>
@@ -28,8 +28,8 @@
     <link rel="alternate" type="application/rss+xml" title="Russian RSS Feed" href="https://pelmeniboiler.github.io/rss/ru/feed.xml">
     
     <style>
-        .logo-image-container { text-align: center; padding: 10px; }
-        .logo-image-container img { width: 100px; height: 100px; object-fit: contain; }
+        /* No pinch or double-tap zoom on the homepage (Wendy): Safari ignores user-scalable, not this. */
+        html { touch-action: pan-x pan-y; }
     </style>
 </head>
 <body id="desktop" class="eink-mode light-mode">

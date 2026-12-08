@@ -121,17 +121,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const postArticle = document.createElement('article');
             postArticle.className = 'blog-post';
             // Version 8: the post's first picture, dithered by the build, in a square at its start (build/thumbs.mjs).
-            if (post.thumb) {
+            if (post.thumb || post.thumbEmoji) {
                 postArticle.classList.add('has-thumb');
                 const thumb = document.createElement('a');
-                thumb.className = 'post-thumb';
+                thumb.className = post.thumb ? 'post-thumb' : 'post-thumb post-thumb-emoji';
                 thumb.href = postUrl(post, currentLang());
                 if (post.slug) thumb.dataset.slug = post.slug;
                 if (Array.isArray(post.languages)) thumb.dataset.langs = post.languages.join(',');
                 thumb.tabIndex = -1;
                 thumb.setAttribute('aria-hidden', 'true');
                 const img = document.createElement('span');
-                img.style.webkitMaskImage = img.style.maskImage = `url(${post.thumb})`;
+                if (post.thumb) img.style.webkitMaskImage = img.style.maskImage = `url(${post.thumb})`;
+                else { img.className = 'symbol'; img.textContent = post.thumbEmoji; if (window.pbEmoji) window.pbEmoji.convert(img); }
                 thumb.appendChild(img);
                 postArticle.appendChild(thumb);
             }
@@ -198,7 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         filterContainer.appendChild(allButton);
 
         const keywordIconMap = {
-            "Language": "▤", "Photos": "🖻", "Projects": "🗀", "Keyboards": "⌨", "Meta" : "♻", "Motorcycles": "🏍", "Time": "⌛" // keep in step with KEYWORD_ICONS in build/build.mjs
+            "Language": "🌐", "Photos": "🖻", "Projects": "🗀", "Keyboards": "⌨", "Meta" : "♻", "Motorcycles": "🏍", "Time": "⌛" // keep in step with KEYWORD_ICONS in build/build.mjs
         };
         keywords.forEach(keyword => {
             const button = document.createElement('button');
