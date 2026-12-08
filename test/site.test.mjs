@@ -2930,6 +2930,10 @@ try {
         await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
         const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
         follow.arrowAfterClick = (await mx()) - m0;
+        // app.library's folders invert under the pointer, like its links.
+        await p.hover('#app-library .app-folder summary'); await p.waitForTimeout(80);
+        const folder = await p.$eval('#app-library .app-folder summary', (e) => { const probe = document.createElement('span'); probe.style.color = 'var(--link-hover-bg)'; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return { bg: getComputedStyle(e).backgroundColor, want }; });
+        await p.mouse.move(2, 2);
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const claude = (Array.isArray(manifest) ? manifest : manifest.posts).find((x) => x.slug === 'claude-emojis');
         await c.close();
@@ -2938,6 +2942,7 @@ try {
             `Blog list: each emoji square centred on its ink; Claude's post has a Claudemoji (${JSON.stringify({ em, claude: claude.thumbEmoji })})`);
         ok(follow.focus === 'about-window' && follow.active === 'about-window' && follow.afterEsc === 'none' && follow.arrowAfterClick === 24,
             `Keys: a click on a window gives it keyboard control too: Esc closes it, the arrows move it (${JSON.stringify(follow)})`);
+        ok(folder.bg === folder.want, `app.library: a folder inverts under the pointer, like the links (${JSON.stringify(folder)})`);
         ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
     }
 
