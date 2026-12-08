@@ -1245,8 +1245,8 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .blog-post.has-thumb > .post-thumb { grid-column: 1; grid-row: 1 / span 4; }
 .post-thumb { display: block; width: 96px; height: 96px; border: 2px solid var(--border-color); background-color: var(--win-bg-color); position: relative; }
 .post-thumb span { position: absolute; inset: 0; background-color: var(--text-color); -webkit-mask-size: 96px 96px; mask-size: 96px 96px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.post-thumb-emoji { border-color: transparent; background: none; display: flex; align-items: center; justify-content: center; font-size: 58px; line-height: 1; color: var(--text-color); text-decoration: none; }
-.post-thumb-emoji span { position: static; background: none; }
+.post-thumb-emoji { border-color: transparent; background: none; display: flex; align-items: center; justify-content: center; color: var(--text-color); text-decoration: none; }
+.post-thumb-emoji svg { width: 68px; height: 68px; fill: currentColor; overflow: visible; }
 a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--win-bg-color); outline: 2px solid var(--text-color); outline-offset: 2px; }
 .blog-post p { font-size: 15px; }
 
@@ -1306,6 +1306,10 @@ a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--win-bg-
 .info-mark .shzh8-halo { fill: var(--win-bg-color); stroke: var(--win-bg-color); }
 .info-mark .shzh8-eight { fill: var(--win-bg-color); stroke: var(--text-color); }
 .info-os { font-size: 34px; font-weight: 900; line-height: 1.1; }
+.info-version { font-size: 15px; margin-top: 6px; }
+.info-site { font-size: 14px; margin-top: 2px; }
+/* The copyright's sections (photographs, everything else, the fonts) each under a line. */
+#settings-page-info .info-rule { margin: 14px 0; }
 
 /* --- MOROZ THEME: frosted glass ---
    The Moroz theme keeps the usual window chrome (square, bordered, themed title

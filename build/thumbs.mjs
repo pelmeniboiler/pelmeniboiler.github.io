@@ -18,13 +18,24 @@ export const THUMB_PX = 96;
 // A post with no picture shows an emoji in the square's place instead, without the square's border
 // (Wendy). Chosen for each post; a new post without one gets its first keyword's filter icon.
 export const THUMB_EMOJI = {
-    'claude-emojis': '🎩',                                     // Claude learns to put on a hat
+    'claude-emojis': '🌞‍🤠',                                    // a Claudemoji (🌞 + ZWJ + a face: CLAUDE draws it): Claude in a hat
     graflect: '✍',
     'this-blog-might-support-your-e-reader': '📖',
     'this-blog-now-supports-rss': '📡',
     'this-blog-now-supports-your-language': '🌐',
     'you-should-sometimes-tell-time-using-proportional-hours': '🕰',
 };
+
+/** The emoji for a post with no picture, as an inline SVG centred on its ink (the font's own box carries
+ *  side-bearings, so centring that left glyphs off to one side). `ink` is build/emoji.mjs's INK. */
+export function thumbGlyph(seq, ink) {
+    const g = ink[seq.replace(/[\uFE0E\uFE0F]/g, '')];
+    if (!g) return null;
+    const [x0, y0, x1, y1] = g.box, s = Math.max(x1 - x0, y1 - y0);
+    const cx = (x0 + x1) / 2, cy = -(y0 + y1) / 2;                        // the path is drawn flipped (y down)
+    const vb = [cx - s / 2, cy - s / 2, s, s].map((n) => Math.round(n)).join(' ');
+    return `<svg viewBox="${vb}" aria-hidden="true" focusable="false"><path transform="scale(1,-1)" d="${g.d}"/></svg>`;
+}
 
 /** Make /img/thumbs/<slug>.png from `src` (a site path like /photos/…); returns its URL, or null. */
 export async function postThumb(rootDir, slug, src) {

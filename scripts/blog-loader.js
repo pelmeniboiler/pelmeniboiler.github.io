@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const postArticle = document.createElement('article');
             postArticle.className = 'blog-post';
             // Version 8: the post's first picture, dithered by the build, in a square at its start (build/thumbs.mjs).
-            if (post.thumb || post.thumbEmoji) {
+            if (post.thumb || post.thumbSvg) {
                 postArticle.classList.add('has-thumb');
                 const thumb = document.createElement('a');
                 thumb.className = post.thumb ? 'post-thumb' : 'post-thumb post-thumb-emoji';
@@ -130,10 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (Array.isArray(post.languages)) thumb.dataset.langs = post.languages.join(',');
                 thumb.tabIndex = -1;
                 thumb.setAttribute('aria-hidden', 'true');
-                const img = document.createElement('span');
-                if (post.thumb) img.style.webkitMaskImage = img.style.maskImage = `url(${post.thumb})`;
-                else { img.className = 'symbol'; img.textContent = post.thumbEmoji; if (window.pbEmoji) window.pbEmoji.convert(img); }
-                thumb.appendChild(img);
+                if (post.thumb) {
+                    const img = document.createElement('span');
+                    img.style.webkitMaskImage = img.style.maskImage = `url(${post.thumb})`;
+                    thumb.appendChild(img);
+                } else thumb.innerHTML = post.thumbSvg;   // the build's own SVG, centred on the emoji's ink
                 postArticle.appendChild(thumb);
             }
             

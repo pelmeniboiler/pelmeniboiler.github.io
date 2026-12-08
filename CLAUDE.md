@@ -25,7 +25,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   logo.canvas lives in user.about: the ShZh, bold, at the start of the name, the text running round it. Telstar's
   dithered picture is its play button (▶, ⏸ while playing); each post in the blog list has its first picture,
   dithered the same way, in a square that size at its start (build/thumbs.mjs; a post with no picture, an emoji
-  chosen for it, without the border). On a phone the launcher is the whole bottom, the ShZh in its middle between two
+  chosen for it, centred on its ink, without the border; Claude's a Claudemoji). On a phone the launcher is the whole bottom, the ShZh in its middle between two
   grips of dots, settings and the clock in its list; in a blog post it goes while scrolling down and is back scrolling
   up; the homepage doesn't zoom. Settings' tabs have emoji (🌐 Language, also the Language filter). In the tray, full-height lines beside the ShZh and the
   clock; shorter lines between the things in the middle. Settings → Information opens on the mark, logo/shzh-8.svg:
