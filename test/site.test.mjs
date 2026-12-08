@@ -87,7 +87,7 @@ try {
         ok(/57\d\d/.test(dateText), `Hub: dates render Anno Mundi (got "${dateText}")`);
 
         const about = await page.evaluate(() => document.querySelector('[data-key="about_p"]')?.textContent || '');
-        ok(about.startsWith('Interlinked interdisciplinary'), `Hub: inter-wordplay about text baked (got "${about.slice(0, 40)}…")`);
+        ok(about.startsWith('Her line is gone out'), `Hub: the about text (Psalms and the greats) baked (got "${about.slice(0, 40)}…")`);
 
         await page.evaluate(() => document.querySelector('.custom-dropdown-item[data-value="ja"]').click());
         await page.waitForFunction(() =>
@@ -2995,6 +2995,14 @@ try {
         await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
         const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
         follow.arrowAfterClick = (await mx()) - m0;
+        // A blog-list square inverts under the pointer like a link: an emoji's square fills in, a picture's dither swaps.
+        const inv = {};
+        await p.evaluate(() => { const k = document.getElementById('keys-window'); if (k && getComputedStyle(k).display !== 'none') k.querySelector('.close-btn').click(); });
+        for (const [k, sel] of [['emoji', '#blog-window .post-thumb-emoji'], ['pic', '#blog-window .post-thumb:not(.post-thumb-emoji)']]) {
+            await p.hover(sel); await p.waitForTimeout(80);
+            inv[k] = await p.$eval(sel, (a) => { const x = getComputedStyle(a), ink = a.querySelector('path') || a.querySelector('span'); const c = getComputedStyle(ink); return { bg: x.backgroundColor, ink: ink.tagName === 'path' ? c.fill : c.backgroundColor }; });
+        }
+        await p.mouse.move(2, 2);
         // app.library's folders invert under the pointer, like its links.
         await p.hover('#app-library .app-folder summary'); await p.waitForTimeout(80);
         const folder = await p.$eval('#app-library .app-folder summary', (e) => { const probe = document.createElement('span'); probe.style.color = 'var(--link-hover-bg)'; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return { bg: getComputedStyle(e).backgroundColor, want }; });
@@ -3007,6 +3015,8 @@ try {
             `Blog list: each emoji square centred on its ink; Claude's post has a Claudemoji (${JSON.stringify({ em, claude: claude.thumbEmoji })})`);
         ok(follow.focus === 'about-window' && follow.active === 'about-window' && follow.afterEsc === 'none' && follow.arrowAfterClick === 24,
             `Keys: a click on a window gives it keyboard control too: Esc closes it, the arrows move it (${JSON.stringify(follow)})`);
+        ok(inv.emoji.bg === folder.want && inv.emoji.ink !== inv.emoji.bg && inv.pic.bg === folder.want && inv.pic.ink !== inv.pic.bg,
+            `Blog list: a square inverts under the pointer, its emoji or dither still showing (${JSON.stringify(inv)})`);
         ok(folder.bg === folder.want, `app.library: a folder inverts under the pointer, like the links (${JSON.stringify(folder)})`);
         ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
     }

@@ -37,7 +37,9 @@
     <!-- Window Content -->
     </div>
 
-    <div id="blog-window" class="window" style="top: 12%; left: 40%; z-index: 2;">
+    <!-- Where the windows start (Wendy's layout, 28 Kislev 5787; theme-loader.js pushes one down if it would overlap).
+         blog.posts keeps clear of user.about (400px wide) on narrower screens, and ends short of the edge. -->
+    <div id="blog-window" class="window" style="top: 11.5%; left: max(34%, 478px); width: min(985px, calc(98% - max(34%, 478px))); z-index: 2;">
         <div class="title-bar">
             <span class="title" data-key="win_blog_title"><span class="symbol">📓</span> blog.posts</span>
             <!-- NEW: RSS Dropdown button and content -->
@@ -62,13 +64,13 @@
         </div>
     </div>
     
-    <div id="app-library" class="window" style="top: 25%; left: 3%; z-index: 1; max-width: 360px;">
+    <div id="app-library" class="window" style="top: 41.5%; left: 10.8%; z-index: 1; max-width: 360px;">
         <div class="title-bar"><span class="title" data-key="win_applib_title"><span class="symbol">🗀</span> app.library</span><button class="close-btn">&times;</button></div>
         <div class="content">
             <!--APPS:START--><!--APPS:END-->
         </div>
     </div>
-    <div id="music-window" class="window" style="top: 58%; left: 69%; z-index: 1;">
+    <div id="music-window" class="window" style="top: 64.5%; left: 49.5%; z-index: 1;">
         <div class="title-bar"><span class="title" data-key="win_music_title">𝄆 music.ogg</span><button class="close-btn">&times;</button></div>
         <div id="music-play-btn" class="music-content">
             <audio id="audio" src="sounds/telstar.ogg" preload="none"></audio>
@@ -83,13 +85,13 @@
             </div>
         </div>
     </div>
-    <div id="about-window" class="window" style="top: 2%; left: 2%; z-index: 1;">
+    <div id="about-window" class="window" style="top: 5.8%; left: 3.8%; z-index: 1;">
         <div class="title-bar"><span class="title" data-key="win_about_title">ℹ user.about</span><button class="close-btn">&times;</button></div>
         <div class="content">
             <!-- Version 8: logo.canvas lives here now, the ShZh at the top of the name, on the side a line starts from. -->
             <img id="logo-img" class="about-logo" src="logo/shzh.svg" alt="">
             <h1 data-key="about_h2">❯ Wendy Shoshana Zhulkovsky ❮</h1>
-            <p data-key="about_p">Interlinked interdisciplinary intermediate internetter interested in interacting with the intersection of interface, intercommunication, and intermedia.</p>
+            <p data-key="about_p">Her line is gone out through all the earth, and her words to the end of the world; her tongue, the pen of a ready writer. She numbers her days by a sun that knoweth his going down, and takes the wings of the morning to the uttermost parts of the sea. Deep calleth unto deep: only connect, and see a world in a grain of sand.</p>
         </div>
     </div>
     <!-- Window bar for the tiled (no-JavaScript) layout: each entry zooms its
