@@ -1231,6 +1231,10 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .app-folder[open] > summary::before { border-block: 7px solid transparent; border-block-start-color: currentColor; border-block-end-width: 0; border-inline: 5px solid transparent; }
 .app-folder summary::-webkit-details-marker { display: none; }
 .app-folder summary { list-style: none; }
+/* A folder inverts under the pointer or keyboard focus, like the links beside it (Wendy). */
+.app-folder summary:hover, .app-folder summary:focus-visible {
+    background-color: var(--link-hover-bg); color: var(--link-hover-color); text-decoration: underline; outline: none;
+}
 .content .app-folder .app-list { padding: 0; padding-inline-start: 22px; }
 /* A folder inside a folder (article.demos → Graflect) steps in like the folder's own entries. */
 .content .app-folder .app-folder { margin-inline-start: 22px; }
