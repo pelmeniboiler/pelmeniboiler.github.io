@@ -1,0 +1,145 @@
+/* Realms: the map and its panels, in the site's theme. Two colours (the text on the window), the theme's own
+   window chrome, the theme's cursors, nothing that moves. Phone first: the map fills the screen and the panel is
+   a sheet under it; on a wide screen the panel stands beside the map. */
+
+[hidden] { display: none !important; }
+html, body.realms { height: 100%; }
+body.realms { margin: 0; padding: 0; overflow: hidden; background: var(--bg-color); color: var(--text-color); overscroll-behavior: none; }
+
+.app {
+    display: grid; height: 100vh; height: 100dvh; box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "modes" "map" "panel";
+}
+.realms .window { position: relative; box-sizing: border-box; }
+body.realms .window.win-active.topbar, body.realms .window.win-active.panel { box-shadow: none; border-left: 0; border-right: 0; }
+
+/* the bar on top: the name, the date, time's buttons */
+.topbar { grid-area: top; border-top: 0; }
+.topbar .title-bar .title { font-size: inherit; margin: 0; }
+.date { padding: 0 6px 0 2px; font-weight: bold; font-size: 1.15em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.turns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; }
+@media (max-width: 899px) { .topbar > .title-bar { display: none; } }
+.turns .normal-btn { min-height: 40px; padding: 4px 12px; }
+.turns .queued { font-weight: bold; }
+
+/* map modes: a row of chips */
+.modes { grid-area: modes; display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; background: var(--win-bg-color); border-bottom: 2px solid var(--border-color); }
+.chip { flex: 0 0 auto; font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); padding: 3px 10px; min-height: 36px; white-space: nowrap; }
+.chip .key { font-size: 0.75em; border: 1px solid currentColor; padding: 0 3px; vertical-align: 0.1em; }
+.chip[aria-pressed="true"], .chip:hover, .chip:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+
+/* the map */
+.stage { grid-area: map; position: relative; min-height: 0; min-width: 0; }
+.map-wrap { position: absolute; inset: 0; overflow: hidden; background: var(--win-bg-color); }
+#map { display: block; touch-action: none; cursor: var(--cur-grab, grab); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#map.grabbing { cursor: var(--cur-grabbing, grabbing); }
+#map:focus-visible { outline: 3px solid var(--text-color); outline-offset: -3px; }
+.map-tools { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
+.map-tools .normal-btn { width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.legend { position: absolute; left: 8px; bottom: 8px; max-width: min(320px, calc(100% - 76px)); max-height: calc(100% - 16px); overflow: auto; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--border-color); box-sizing: border-box; }
+.legend > summary { padding: 4px 8px; font-weight: bold; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; }
+.legend[open] > summary { border-bottom: 2px solid var(--border-color); }
+#legend { padding: 6px 8px; }
+.legend-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
+.legend-head strong { margin-inline-end: auto; }
+.legend-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 3px 10px; }
+.legend-list li { display: flex; align-items: center; gap: 6px; font-size: 0.9em; line-height: 1.2; }
+.legend-list canvas { flex: 0 0 auto; display: block; }
+
+/* the panel */
+.panel { grid-area: panel; display: flex; flex-direction: column; height: 44vh; height: 44dvh; min-height: 0; border-bottom: 0; }
+.panel.folded { height: auto; }
+.panel.folded .panel-body { display: none; }
+.tabs { display: flex; overflow-x: auto; border-bottom: 2px solid var(--border-color); flex-shrink: 0; }
+.tabs [role="tab"] { flex: 1 0 auto; font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 0; border-inline-end: 2px solid var(--border-color); padding: 6px 12px; min-height: 40px; white-space: nowrap; }
+.tabs [role="tab"]:last-child { border-inline-end: 0; }
+.tabs [role="tab"][aria-selected="true"], .tabs [role="tab"]:hover, .tabs [role="tab"]:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+.panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 12px 16px; overscroll-behavior: contain; }
+.panel-body:focus { outline: none; }
+
+@media (min-width: 900px) {
+    .app {
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 30vw);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: "top panel" "modes panel" "map panel";
+    }
+    .panel { height: auto; border-top: 0; border-left: 2px solid var(--border-color); }
+    #sheet-toggle { display: none; }
+    .modes { flex-wrap: wrap; overflow-x: visible; }
+    .tabs { flex-wrap: wrap; overflow-x: visible; }
+    .tabs [role="tab"] { border-bottom: 2px solid var(--border-color); margin-bottom: -2px; }
+    .topbar { display: flex; flex-direction: row; align-items: stretch; border-bottom: 2px solid var(--border-color); }
+    .topbar .title-bar { flex: 1 1 auto; border-bottom: 0; }
+    .turns { flex: 0 0 auto; border-inline-start: 2px solid var(--border-color); }
+}
+
+/* contents */
+.panel-body h2.name { font-size: 1.25em; margin: 6px 0 8px; }
+.panel-body h3 { font-size: 1em; margin: 0 0 4px; padding: 0; }
+.block { margin: 12px 0; overflow-x: auto; }
+details.block > summary { font-weight: bold; min-height: 32px; display: flex; align-items: center; }
+.quiet { font-style: italic; margin: 4px 0; }
+.error { font-weight: bold; margin: 4px 0; }
+.error:empty { display: none; }
+.desc { margin: 0 0 6px; }
+.hint { flex-basis: 100%; font-size: 0.85em; font-style: italic; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.small { padding: 0 8px !important; min-height: 28px; }
+ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
+ul.plain > li, ol.plain > li { padding: 3px 0; border-bottom: 1px solid var(--border-color); }
+ul.plain > li:last-child, ol.plain > li:last-child { border-bottom: 0; }
+ul.cols { columns: 2 10em; column-gap: 16px; }
+ul.cols > li { break-inside: avoid; border-bottom: 0; }
+.events .when { font-weight: bold; font-variant-numeric: tabular-nums; }
+.queue > li, .slots > li, .proposal { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; }
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+.facts dt { font-weight: bold; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts .facts { font-size: 0.95em; }
+
+table.grid { border-collapse: collapse; font-size: 0.9em; min-width: 100%; }
+table.grid th, table.grid td { border: 1px solid var(--border-color); padding: 2px 6px; text-align: left; vertical-align: top; }
+table.grid th { font-weight: bold; }
+table.grid td:not(:first-child) { font-variant-numeric: tabular-nums; }
+table.skills td, table.skills th { text-align: center; }
+
+button.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; text-align: inherit; }
+button.link:hover, button.link:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+
+.realms input:not([type="checkbox"]):not([type="radio"]), .realms textarea { font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); padding: 4px 8px; box-sizing: border-box; min-height: 36px; }
+.realms input[type="number"] { width: 7em; }
+.field { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0; }
+.field > label:first-child { min-width: 6.5em; font-weight: bold; }
+.field-check > label { font-weight: normal; min-width: 0; }
+.field .custom-dropdown.pel-select { max-width: 100%; }
+.picker { margin-top: 0; }
+.cmd { border: 2px solid var(--border-color); margin: 8px 0; }
+.cmd > summary { padding: 6px 10px; font-weight: bold; min-height: 32px; display: flex; align-items: center; }
+.cmd[open] > summary { border-bottom: 2px solid var(--border-color); }
+.cmd > form { padding: 6px 10px; }
+.normal-btn:disabled { text-decoration: line-through; }
+.normal-btn:disabled:hover { background-color: var(--win-bg-color); color: var(--text-color); }
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* a new world, and whom to play */
+.newgame { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 12px; box-sizing: border-box; background: var(--bg-color); }
+.newgame-win { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; }
+.ng-body { padding: 12px; overflow: auto; min-height: 0; }
+.ng-form .field > label:first-child { min-width: 8em; }
+.ng-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.ng-status { min-height: 1.5em; margin: 8px 0 0; font-weight: bold; }
+.pick-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.pick-head input[type="search"] { flex: 1 1 8em; min-width: 6em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick-list { list-style: none; margin: 0; padding: 0; }
+.pick-list > li { margin: 0 0 6px; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; width: 100%; text-align: left; font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); padding: 8px 10px; }
+.pick:hover, .pick:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+.pick-name { font-weight: bold; }
+.pick-wealth { font-variant-numeric: tabular-nums; }
+.pick-sub { grid-column: 1 / -1; font-size: 0.9em; }
+.realms ::placeholder { color: var(--text-color); opacity: 1; font-style: italic; }

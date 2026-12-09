@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+    <link id="dynamic-favicon" rel="icon" href="/logo/favicon.svg">
+    <script src="/scripts/theme-loader.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="eink-compatibility" content="optimized">
+    <meta name="robots" content="noindex">
+    <title>Realms</title>
+    <link rel="stylesheet" href="/styles/pelmeni2025.css">
+    <link rel="stylesheet" href="ui/realms.css">
+    <script src="/scripts/native.js" defer></script>
+    <script src="/scripts/tooltip.js" defer></script>
+    <script type="module" src="ui/main.js"></script>
+</head>
+<body class="realms">
+<div id="app" class="app" hidden>
+    <header class="topbar window win-active">
+        <div class="title-bar">
+            <h1 class="title">⬡ realms</h1>
+        </div>
+        <div class="turns" role="group" aria-label="Time">
+            <span id="date" class="date" aria-live="polite"></span>
+            <button type="button" id="next-month" class="normal-btn">Next month<span id="queued-count" class="queued"></span></button>
+            <button type="button" id="six-months" class="normal-btn">+6 months</button>
+            <button type="button" id="one-year" class="normal-btn">+1 year</button>
+        </div>
+    </header>
+    <nav class="modes" id="modes" aria-label="Map mode"></nav>
+    <main class="stage">
+        <div class="map-wrap" id="map-wrap" aria-busy="false">
+            <canvas id="map" tabindex="0" role="application" aria-roledescription="map" aria-label="Map: drag to move, pinch or + and − to zoom, tap a province to choose it"></canvas>
+            <div class="map-tools" role="group" aria-label="Zoom">
+                <button type="button" id="zoom-in" class="normal-btn" title="Zoom in" aria-label="Zoom in">+</button>
+                <button type="button" id="zoom-out" class="normal-btn" title="Zoom out" aria-label="Zoom out">−</button>
+                <button type="button" id="zoom-home" class="normal-btn" title="Home" aria-label="Back to my province">⌂</button>
+            </div>
+            <details class="legend" id="legend-box" open>
+                <summary>Legend</summary>
+                <div id="legend"></div>
+            </details>
+        </div>
+    </main>
+    <section class="panel window win-active" id="panel" aria-labelledby="panel-title">
+        <div class="title-bar">
+            <span class="title" id="panel-title">Province</span>
+            <button type="button" class="close-btn" id="sheet-toggle" aria-expanded="true" aria-controls="panel-body" title="Fold">▾</button>
+        </div>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Panels"></div>
+        <div class="panel-body" id="panel-body" role="tabpanel" aria-labelledby="panel-title" tabindex="-1"></div>
+    </section>
+</div>
+
+<div id="newgame" class="newgame" hidden>
+    <section class="window win-active newgame-win" aria-labelledby="ng-title">
+        <div class="title-bar"><h1 class="title" id="ng-title">⬡ realms: a new world</h1></div>
+        <div class="ng-body" id="ng-body"></div>
+    </section>
+</div>
+</body>
+</html>
