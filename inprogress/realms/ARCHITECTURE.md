@@ -59,10 +59,12 @@ Cross-module imports allowed: everything may import `defs`, `state`, `rng`. `eco
 Map: hex grid `w × h` (default 56 × 40), odd-r offset. Per-tile typed arrays: `elevation` (<0 water), `moisture`,
 `temperature`, `terrain` (TERRAIN), `river` (flow, 0 none), `resource` (RESOURCE), `province` (id or −1).
 
-**province** `{ id, name, tiles: [tile], center: tile, neighbors: [provId], terrain, coastal, river, resources: [RESOURCE],
-urban: 0..3, owner: realmId|-1, holder: charId|-1, controller: realmId|-1, market: marketId, buildings: [building],
+**province** `{ id, name, tiles: [tile], center: tile, neighbors: [provId], seaNeighbors: [provId], terrain, coastal, river,
+resources: [RESOURCE], urban: 0..3, owner: realmId|-1, holder: charId|-1, controller: realmId|-1, market: marketId, buildings: [building],
 control: 0..100, unrest: 0..100, devastation: 0..100, fort: 0..3, garrison: int, taxCollector: {kind,id}|null }`
-- Geometry fields (`id … urban`) are set by worldgen; `name` by peoples (worldgen leaves `''`).
+- Geometry fields (`id … urban`, `seaNeighbors`) are set by worldgen; `name` by peoples (worldgen leaves `''`).
+  `seaNeighbors` = provinces reachable across ≤3 ocean tiles (sorted, symmetric; may overlap `neighbors`), plus a
+  longer link where needed so no island is cut off from the rest.
 - `owner` = whose realm it belongs to by right; `controller` = who occupies it now (= owner in peace);
   `holder` = the character who governs it (the realm's ruler, or a vassal).
 - `control` = how firmly the holder governs locally; `taxCollector` = who holds the right to collect its tax
