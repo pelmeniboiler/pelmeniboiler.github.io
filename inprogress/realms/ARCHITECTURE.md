@@ -42,7 +42,7 @@ It is self-contained so it can move to its own repository later (as claude-emoji
 | `test/*.test.mjs` | `node --test` suites, one per system | — |
 
 Cross-module imports allowed: everything may import `defs`, `state`, `rng`. `economy` → `politics.compliance`.
-`commands` → `war`, `politics`, `economy`. `ai` → `commands`, `politics`, `economy`, `war`. `politics` → `names`,
+`commands` → `war`, `politics`, `economy`. `ai` → `commands`, `politics`, `economy`, `war`. `politics` → `names`, `peoples` (makeCharacter, addRelation, hops),
 `economy.provinceStats`. `peoples` → `names`. Nothing imports `ui/`.
 
 ## Tick order (engine/sim.js)

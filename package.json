@@ -24,7 +24,7 @@
     "preview": "python3 -m http.server 8000 --directory _site",
     "clean": "rm -rf _site",
     "arms": "python3 build/arms.py",
-    "test:realms": "node --test inprogress/realms/test/"
+    "test:realms": "node --test 'inprogress/realms/test/*.test.mjs'"
   },
   "dependencies": {
     "fontkit": "^2.0.4",
