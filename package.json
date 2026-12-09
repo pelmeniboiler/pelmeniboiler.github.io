@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node test/comments.test.mjs && node test/site.test.mjs",
+    "test": "node test/comments.test.mjs && node test/site.test.mjs && npm run -s test:realms",
     "lint:gt": "node build/validate-gt.mjs",
     "check:links": "node build/check-links.mjs",
     "tl:status": "node build/tl.mjs status",
@@ -23,7 +23,8 @@
     "review": "node build/review.mjs",
     "preview": "python3 -m http.server 8000 --directory _site",
     "clean": "rm -rf _site",
-    "arms": "python3 build/arms.py"
+    "arms": "python3 build/arms.py",
+    "test:realms": "node --test inprogress/realms/test/"
   },
   "dependencies": {
     "fontkit": "^2.0.4",
