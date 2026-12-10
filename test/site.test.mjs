@@ -1075,9 +1075,12 @@ try {
         await sp.mouse.dblclick(...await at('#sa .emoji', 0.5));
         got.double = await sp.evaluate(() => getSelection().toString());
         got.zwj = await sp.evaluate(() => document.getElementById('sc').textContent);
+        // No room before the picture: an article's paragraphs indent their first line, and an inline-block would too.
+        got.flush = await sp.evaluate(() => { const p = document.getElementById('sa'); p.style.textIndent = '2em'; const out = [...p.querySelectorAll('.emoji')].every((e) => Math.abs(e.getBoundingClientRect().left - e.firstElementChild.getBoundingClientRect().left) < 0.5); p.style.textIndent = ''; return out; });
         got.claude = await sp.evaluate(() => document.querySelector('#sc [role="img"]')?.getAttribute('aria-label'));
         ok(got.one === '🌞' && got.flag === '🇫🇷' && got.rtl === '🌞' && got.lineEnd === '🌞🔥🌞', `Emoji: dragging over an emoji, a flag, in Hebrew and to a line's end selects it (${JSON.stringify(got)})`);
         ok(got.drawn, 'Emoji: a selected emoji is drawn in the selection\'s colours');
+        ok(got.flush, 'Emoji: no space before an emoji\'s picture in an indented paragraph');
         ok(got.triple === 'Hello 🌞 world 🔥 cats 🇫🇷 end' && got.double === '🌞', `Emoji: a triple click takes the whole paragraph, a double click the emoji (${JSON.stringify([got.triple, got.double])})`);
         ok(got.zwj === 'x 🔥\u200D🌈 y 🌞\u200D🤓 z' && got.claude === 'Claude, nerd face', `Emoji: a sequence drawn in parts keeps its joiner; a Claudemoji is read by name (${JSON.stringify([got.zwj, got.claude])})`);
         await sctx.close();
