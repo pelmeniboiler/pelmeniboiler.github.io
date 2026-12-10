@@ -45,6 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const CLOCK = '/scripts/zman-clock.js';
     // The theme's scrollbar for the page where a touch browser won't draw it (Android Chrome's grey overlay).
     const SCROLLBAR = '/scripts/scrollbar.js';
+    // search.posts' script, once its window is first shown (the tray's 🔍, the / key, /#search, the start menu).
+    const SEARCH = '/scripts/search.js';
     const touch = window.matchMedia('(pointer: coarse)');
 
     /**
@@ -127,6 +129,17 @@ document.addEventListener('DOMContentLoaded', () => {
         mo.observe(win, { attributes: true, attributeFilter: ['style', 'class'] });
     };
 
+    const watchSearchWindow = () => {
+        const win = document.getElementById('search-window');
+        if (!win) return;
+        const mo = new MutationObserver(() => {
+            if (getComputedStyle(win).display === 'none') return;
+            mo.disconnect();
+            once(SEARCH).catch(() => {});
+        });
+        mo.observe(win, { attributes: true, attributeFilter: ['style', 'class'] });
+    };
+
     /**
      * Main function to load all modules and then all dependent scripts.
      */
@@ -144,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         console.log("Module Loader: All modules settled. Waiting for dependent scripts to load...");
         watchClockWindow();
+        watchSearchWindow();
         
         // UPDATED: Wait for all dependent scripts to finish loading before proceeding.
         try {

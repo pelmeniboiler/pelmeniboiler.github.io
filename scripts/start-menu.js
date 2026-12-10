@@ -31,6 +31,7 @@ function setupStartMenu() {
     // Initial state is recorded up-front because openWindow strips init-closed.
     const trayIconsEl = document.getElementById('tray-icons');
     const trayClockEl = document.getElementById('tray-clock');
+    const traySearch = document.getElementById('tray-search');
     windows.forEach((win) => {
         if (!('startedOpen' in win.dataset)) {
             win.dataset.startedOpen = win.classList.contains('init-closed') ? '0' : '1';
@@ -144,7 +145,7 @@ function setupStartMenu() {
         // On wide screens the tray IS the launcher: every closed window docks
         // there as an icon — except settings and the zmanim clock, which have
         // pinned tray buttons of their own. The start-menu list serves mobile.
-        const PINNED = ['settings-main-window', 'zman-clock-window', 'keys-window'];
+        const PINNED = ['settings-main-window', 'zman-clock-window', 'keys-window', 'search-window'];
         const toTray = closedWindows.filter((w) => !isMobile() && !PINNED.includes(w.id));
         // A phone has no keyboard to look up (Version 8): system.keys stays out of its launcher.
         const toList = closedWindows.filter((w) => !toTray.includes(w) && !(isMobile() && w.id === 'keys-window'));
@@ -480,7 +481,7 @@ function setupStartMenu() {
     //   arrows          move the window whose title bar has focus (Shift: farther)
     //   Esc             close the window that has focus
     //   W / Shift+W     next / previous window (focus lands on its title bar)
-    //   ? S C E T L H   ...these and W are single-letter shortcuts: never while
+    //   ? / S C E T L H ...these and W are single-letter shortcuts: never while
     //                   typing, and the checkbox switches them off (WCAG 2.1.4).
     //                   Tab still reaches every title bar without them.
     const KEYS_KEY = 'pelmeniboiler-keys';
@@ -504,12 +505,22 @@ function setupStartMenu() {
         return (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(cs.overflowY))
             || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(cs.overflowX));
     });
+    // search.posts opens ready to type in (its script loads on the first opening: module-loader.js).
+    function openSearch() {
+        const w = document.getElementById('search-window');
+        if (!w) return;
+        openAndFocus(w);
+        document.getElementById('search-input')?.focus();
+        if (isMobile()) w.scrollIntoView({ block: 'start' });   // one column on a phone: show it, wherever it fell
+    }
     // A link to a window (href="#zman-clock-window") opens it in place; so does
     // arriving with that hash. The clock opens through its tray button, as C does.
     const openById = (id) => {
         const w = id && document.getElementById(id);
         if (!w || !w.classList.contains('window')) return false;
-        if (id === 'zman-clock-window' && trayClockEl) { trayClockEl.click(); focusWindow(w); } else openAndFocus(w);
+        if (id === 'zman-clock-window' && trayClockEl) { trayClockEl.click(); focusWindow(w); }
+        else if (id === 'search-window') openSearch();
+        else openAndFocus(w);
         return true;
     };
     document.addEventListener('click', (e) => {
@@ -520,7 +531,7 @@ function setupStartMenu() {
     // (/settings/information), whose page the build writes to send the reader here (build/build.mjs, ROUTES).
     // Keep the names in step with ROUTES there. /#logo opens user.about, which holds the logo since Version 8.
     const ROUTE_WINDOWS = { about: 'about-window', blog: 'blog-window', library: 'app-library', music: 'music-window', logo: 'about-window',
-        keys: 'keys-window', zmanim: 'zman-clock-window', settings: 'settings-main-window' };
+        keys: 'keys-window', zmanim: 'zman-clock-window', search: 'search-window', settings: 'settings-main-window' };
     const SETTINGS_TABS = { language: 'language', appearance: 'theme', information: 'info' };
     const showSettingsTab = (target) => {
         const tab = document.querySelector(`.settings-nav li[data-target="${target}"]`), page = document.getElementById(`settings-page-${target}`);
@@ -547,9 +558,11 @@ function setupStartMenu() {
         sync();
     }
     document.getElementById('tray-keys')?.addEventListener('click', () => openAndFocus(document.getElementById('keys-window')));
+    traySearch?.addEventListener('click', openSearch);
 
     const LETTERS = {
         '?': () => openAndFocus(document.getElementById('keys-window')),
+        '/': () => traySearch?.click(),
         s: () => openAndFocus(document.getElementById('settings-main-window')),
         c: () => { document.getElementById('tray-clock')?.click(); const w = document.getElementById('zman-clock-window'); if (w) focusWindow(w); },
         e: () => document.getElementById('eink-toggle')?.click(),
@@ -616,10 +629,10 @@ function setupStartMenu() {
             focusWindow(open[(at + (e.shiftKey ? -1 : 1) + open.length) % open.length]);
             return;
         }
-        const run = LETTERS[e.key === '?' ? '?' : e.key.toLowerCase()];
+        const run = LETTERS[/^[?/]$/.test(e.key) ? e.key : e.key.toLowerCase()];
         if (!run) return;
         e.preventDefault();
-        run(e.shiftKey && e.key !== '?');   // (? is itself a shifted key)
+        run(e.shiftKey && !/^[?/]$/.test(e.key));   // (? is itself a shifted key, and / is on some keyboards)
     });
 
     // --- Event Listener ---

@@ -553,6 +553,23 @@ kbd { font: inherit; font-size: .85em; text-indent: 0; line-height: 1.3; display
 /* Letter keys switched off: struck through, the one place a list says "no". */
 .keys-off { text-decoration: line-through; }
 
+/* --- SEARCH (search.posts, scripts/search.js) --- */
+#search-window { width: min(620px, 92vw); max-height: none; }
+#search-window .search-content { display: flex; flex-direction: column; gap: 10px; padding: 12px; max-height: none; overflow: visible; }
+.search-input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 17px; border: 2px solid var(--border-color); border-radius: 0; background-color: var(--win-bg-color); color: var(--text-color); }
+.search-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-filter:empty { display: none; }
+.search-results { max-height: min(55vh, 480px); overflow-y: auto; }
+.search-results:empty { display: none; }
+.search-result { padding: 8px 0; border-top: 1px solid var(--border-color); }
+.search-result:first-child { border-top: 0; padding-top: 0; }
+.search-content .search-result h3 { font-size: 1.15em; margin: 0 0 4px; padding: 0; }
+.search-result p { font-size: 15px; margin: 0 0 4px; max-width: none; }
+.search-result mark, .search-result h3 a:hover mark { background-color: var(--text-color); color: var(--win-bg-color); }
+.search-langs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.search-here { font-weight: bold; }
+.search-none { margin: 0; }
+
 /* --- ZMANIM CLOCK (shaon.zmanim) --- */
 #zman-clock-window { width: 340px; }
 .zman-content { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
@@ -1300,7 +1317,8 @@ a.post-thumb:hover span, a.post-thumb:focus-visible span { background-color: var
 #tray-icons li { display: flex; }
 .tray-icon { position: relative; width: 52px; padding: 0; font-size: 24px; border: 0; }
 #tray-icons li + li .tray-icon::before,
-#tray-icons:not(:empty) ~ #tray-keys::before,
+#tray-icons:not(:empty) ~ #tray-search::before,
+#tray-search ~ #tray-keys::before,
 #tray-keys ~ #tray-settings::before {
     content: ''; position: absolute; inset-inline-start: 0; top: 13px; bottom: 13px; width: 2px; background-color: var(--border-color);
 }
@@ -1336,6 +1354,8 @@ a.post-thumb:hover span, a.post-thumb:focus-visible span { background-color: var
     .filter-btn { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; }
     .filter-btn .symbol { font-size: 1em; }
     .filter-btn .fb-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* search.posts' languages have no emoji of their own: their names stay, the chips as tall as the blog's. */
+    .search-filter .filter-btn:has(.search-lang-name) { width: auto; padding: 0 10px; font-size: 16px; }
 }
 
 /* The Information tab opens on the mark, in the theme's two colours. */

@@ -13,6 +13,7 @@
 <div id="tray" class="tray">
     <a id="tray-logo" class="tray-logo" href="/" title="pelmeniboiler"><img id="tray-logo-img" src="/logo/shzh.svg" alt="ש-Ж"></a>
     <ul id="tray-icons"></ul>
+    <button id="tray-search" class="tray-icon" title="search.posts"><span class="symbol">🔍</span></button>
     <button id="tray-keys" class="tray-icon" title="system.keys"><span class="symbol">⌨</span></button>
     <button id="tray-settings" class="tray-icon" title="system.settings"><span class="symbol">⚙</span></button>
     <button id="tray-clock" title="shaon.zmanim"></button>
@@ -39,6 +40,7 @@
             <div><dt><kbd>W</kbd></dt><dd>window.next</dd></div>
             <div><dt><kbd>⇧</kbd><kbd>W</kbd></dt><dd>window.previous</dd></div>
             <div><dt><kbd>?</kbd></dt><dd><span class="symbol">⌨</span> system.keys</dd></div>
+            <div><dt><kbd>/</kbd></dt><dd><span class="symbol">🔍</span> search.posts</dd></div>
             <div><dt><kbd>S</kbd></dt><dd data-key="win_settings_title">🛠 system.settings</dd></div>
             <div><dt><kbd>C</kbd></dt><dd data-key="win_zman_title"><span class="symbol">🕰</span> shaon.zmanim</dd></div>
             <div><dt><kbd>E</kbd></dt><dd data-key="theme_eink_label">E-Ink Mode</dd></div>
@@ -48,6 +50,20 @@
             <div><dt><kbd>⇧</kbd><kbd>L</kbd></dt><dd><span data-key="lang_select_label">Select Language</span> ←</dd></div>
             <div><dt><kbd>H</kbd></dt><dd><span class="symbol">⌂</span> pelmeniboiler</dd></div>
         </dl>
+    </div>
+</div>
+
+<!-- Post search (opened with / or the tray's 🔍, or at /#search): every post in every language, from the
+     index the build writes (/blog/search-index.json). scripts/search.js draws the language chips and results. -->
+<div id="search-window" class="window init-closed" style="top: 10%; left: 30%; z-index: var(--z-window-active);">
+    <div class="title-bar">
+        <span class="title"><span class="symbol">🔍</span> search.posts</span>
+        <button class="close-btn">&times;</button>
+    </div>
+    <div class="content search-content">
+        <input type="text" id="search-input" class="search-input" role="searchbox" aria-label="search.posts" enterkeyhint="search" autocomplete="off" spellcheck="false">
+        <div id="search-filter" class="search-filter" role="group" aria-label="🌐"></div>
+        <div id="search-results" class="search-results" aria-live="polite"></div>
     </div>
 </div>
 

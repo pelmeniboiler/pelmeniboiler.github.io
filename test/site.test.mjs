@@ -1154,6 +1154,51 @@ try {
         await ctx.close();
     }
 
+    // ============ SEARCH (search.posts) ============
+    {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const page = await ctx.newPage();
+        await page.goto(`${BASE}/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.querySelector('#blog-window > .title-bar')?.tabIndex === 0, null, { timeout: 8000 });
+        const index = await (await fetch(`${BASE}/blog/search-index.json`)).json();
+        const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
+        const every = manifest.every((m) => (m.languages || []).every((l) => index.posts.find((p) => p.slug === m.slug)?.entries[l]?.x));
+        ok(every, `Search: the index has every post in every language it is in (${index.posts.length} posts)`);
+
+        // / does what the tray's 🔍 does: opens the window, ready to type in.
+        await page.keyboard.press('/');
+        await page.waitForFunction(() => document.querySelectorAll('#search-filter .filter-btn').length > 1, null, { timeout: 8000 });
+        const opened = await page.evaluate(() => getComputedStyle(document.getElementById('search-window')).display !== 'none' && document.activeElement?.id === 'search-input');
+        ok(opened, 'Search: / opens search.posts with the field focused');
+
+        // A word from a German page: found under All and under Deutsch, not under 日本語.
+        const de = index.posts.find((p) => p.entries.de && p.entries.ja);
+        const word = de.entries.de.t.split(/\s+/).find((w) => w.length > 4).replace(/[^\p{L}]/gu, '');
+        await page.keyboard.type(word);
+        const count = () => page.evaluate(() => document.querySelectorAll('#search-results .search-result').length);
+        const all = await count();
+        const marks = await page.evaluate(() => document.querySelectorAll('#search-results mark').length);
+        await page.click('#search-filter .filter-btn[data-lang="de"]');
+        const onlyDe = await page.evaluate(() => [...document.querySelectorAll('#search-results .search-result')].every((r) => r.lang === 'de'));
+        const nDe = await count();
+        await page.click('#search-filter .filter-btn[data-lang="ja"]');
+        const jaHasDe = await page.evaluate((s) => [...document.querySelectorAll('#search-results a')].some((a) => a.getAttribute('href') === `/blog/${s}/de/`), de.slug);
+        ok(all > 0 && marks > 0 && nDe > 0 && onlyDe && !jaHasDe, `Search: "${word}" found and marked (${all}); the language chips narrow it (de ${nDe}, ja without the German page)`);
+        await page.click('#search-filter .filter-btn[data-lang="all"]');
+        await page.focus('#search-input');
+        await page.keyboard.press('Escape');
+        const cleared = await page.evaluate(() => document.getElementById('search-input').value === '' && !document.querySelector('#search-results .search-result'));
+        ok(cleared, 'Search: Esc empties the field');
+        await ctx.close();
+
+        const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const p2 = await c2.newPage();
+        await p2.goto(`${BASE}/search/`, { waitUntil: 'load' });
+        await p2.waitForFunction(() => document.getElementById('search-window') && getComputedStyle(document.getElementById('search-window')).display !== 'none', null, { timeout: 8000 }).catch(() => {});
+        ok(await p2.evaluate(() => location.hash === '#search' && getComputedStyle(document.getElementById('search-window')).display !== 'none'), 'Search: /search opens search.posts');
+        await c2.close();
+    }
+
     // ============ ONLY THE SLICES A PAGE NEEDS ============
     // Garamond and FairfaxHD are cut into unicode-range slices, and the emoji
     // sprite into a shared core plus a per-page set (build/font-slices.py,
@@ -3033,7 +3078,8 @@ try {
         follow.afterEsc = await p.evaluate(() => getComputedStyle(document.getElementById('about-window')).display);
         // A click on a window's text leaves nothing focused: the arrows still move that window, as after W.
         const mx = () => p.evaluate(() => Math.round(document.getElementById('music-window').getBoundingClientRect().left));
-        const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.top + 8]; });
+        // (Low in the text: system.keys, still open, reaches down over its top.)
+        const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.bottom - 8]; });
         await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
         const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
         follow.arrowAfterClick = (await mx()) - m0;
