@@ -26,6 +26,7 @@
     "arms": "python3 build/arms.py"
   },
   "dependencies": {
+    "esbuild": "^0.28.2",
     "fontkit": "^2.0.4",
     "jsdom": "^24.0.0",
     "pdfjs-dist": "^4.10.38",
