@@ -138,6 +138,62 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     background: var(--win-bg-color, var(--bg-color));
 }
 #gallery-window .content .claude-mark { font-size: 2em; line-height: 1; }   /* the Claudemoji in a Claudement's corner */
+/* A release (Sofrut II's 📦; filled in by build.mjs bakeReleases): the project's square logo at the start, its title
+   underlined, the version and the last commit under it, and the download button, the box's full height, at the end. */
+#gallery-window .content .release {
+    display: flex;
+    align-items: stretch;
+    gap: 0.75em;
+    border: 2px solid var(--border-color);
+    margin: 1em 0;
+    padding: 6px;
+    font-size: 14px;   /* the paragraphs' size */
+}
+#gallery-window .content .release-logo,
+#gallery-window .content .release picture { flex: none; display: block; width: 96px; height: 96px; }
+#gallery-window .content .release-logo {
+    box-sizing: border-box;
+    border: 2px solid var(--border-color);
+    object-fit: contain;
+    max-width: none;
+    margin: 0;
+}
+#gallery-window .content span.release-logo { display: flex; align-items: center; justify-content: center; font-size: 60px; line-height: 1; }
+#gallery-window .content .release-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+#gallery-window .content .release-title {
+    display: block;
+    font-size: 1.6em;
+    font-weight: bold;
+    line-height: 1.2;
+    border-bottom: 2px solid var(--text-color);
+    padding-bottom: 2px;
+    margin: 0 0 0.3em;
+    overflow-wrap: anywhere;
+}
+#gallery-window .content .release-line { text-indent: 0; margin: 0.15em 0; overflow-wrap: anywhere; }
+#gallery-window .content .release-line code { font-size: 0.95em; }
+#gallery-window .content .release-download {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    border: 2px solid var(--border-color);
+    cursor: var(--cur-pointer, pointer);
+}
+#gallery-window .content .release-download svg { width: 24px; height: 40px; }
+#gallery-window .content .release-download:hover,
+#gallery-window .content .release-download:focus-visible { background-color: var(--text-color); color: var(--win-bg-color); outline: none; }
+@media (max-width: 768px) {
+    #gallery-window .content .release-logo,
+    #gallery-window .content .release picture { width: 64px; height: 64px; }
+    #gallery-window .content .release-title { font-size: 1.3em; }
+    #gallery-window .content span.release-logo { font-size: 40px; }
+    #gallery-window .content .release-download { width: 36px; }
+}
+@media print {
+    #gallery-window .content .release-download { display: none; }
+}
 #gallery-window .content figure > figcaption {
     text-align: center;
 }

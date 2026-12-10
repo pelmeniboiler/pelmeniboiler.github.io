@@ -65,7 +65,8 @@
     "cm_label": "Your comment",
     "cm_reply": "Reply",
     "cm_replying": "Replying to {who}",
-    "cm_cancel": "Cancel"
+    "cm_cancel": "Cancel",
+    "release_download": "Download"
   },
   "he": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> מוזיקה.ogg",
@@ -130,7 +131,8 @@
     "cm_label": "התגובה שלך",
     "cm_reply": "להשיב",
     "cm_replying": "תשובה ל־{who}",
-    "cm_cancel": "ביטול"
+    "cm_cancel": "ביטול",
+    "release_download": "הורדה"
   },
   "ru": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> музыка.ogg",
@@ -195,7 +197,8 @@
     "cm_label": "Твой комментарий",
     "cm_reply": "Ответить",
     "cm_replying": "Ответ для {who}",
-    "cm_cancel": "Отмена"
+    "cm_cancel": "Отмена",
+    "release_download": "Скачать"
   },
   "ja": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> 音楽.ogg",
@@ -260,7 +263,8 @@
     "cm_label": "あなたのコメント",
     "cm_reply": "返信",
     "cm_replying": "{who} への返信",
-    "cm_cancel": "キャンセル"
+    "cm_cancel": "キャンセル",
+    "release_download": "ダウンロード"
   },
   "de": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> musik.ogg",
@@ -325,7 +329,8 @@
     "cm_label": "Dein Kommentar",
     "cm_reply": "Antworten",
     "cm_replying": "Antwort an {who}",
-    "cm_cancel": "Abbrechen"
+    "cm_cancel": "Abbrechen",
+    "release_download": "Herunterladen"
   },
   "gt": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> .ogg",
