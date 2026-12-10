@@ -1047,6 +1047,41 @@ try {
         ok(art > 5, `Emoji: built pages arrive with SVG emoji for no-JS readers (${art})`);
         await nctx.close();
 
+        // Selecting over emoji: each copies, is drawn selected, and a paragraph's triple click takes it all.
+        const sctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+        const sp = await sctx.newPage();
+        await sp.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
+        await sp.waitForFunction(() => window.pbEmoji, null, { timeout: 8000 });
+        await sp.evaluate(() => {
+            const d = document.createElement('div');
+            d.style.cssText = 'position:fixed;top:60px;left:40px;z-index:99999;width:900px;font-size:28px;background:var(--bg-color);color:var(--text-color)';
+            d.innerHTML = '<p id="sa">Hello 🌞 world 🔥 cats 🇫🇷 end</p><p id="sb" dir="rtl" lang="he">שלום 🌞 עולם 🔥 סוף</p><p id="sd">🌞🔥🌞</p><p id="sc">x 🔥‍🌈 y 🌞‍🤓 z</p>';
+            document.body.append(d); window.pbEmoji.convert(d);
+        });
+        const at = (sel, f) => sp.evaluate(([q, f]) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width * f, r.y + r.height / 2]; }, [sel, f]);
+        const drag = async (a, z) => { await sp.evaluate(() => getSelection().removeAllRanges()); await sp.mouse.move(...a); await sp.mouse.down(); await sp.mouse.move(...z, { steps: 6 }); await sp.mouse.up(); return sp.evaluate(() => getSelection().toString()); };
+        const got = {
+            one: await drag(await at('#sa .emoji', 0.1), await at('#sa .emoji', 0.9)),
+            flag: await drag(await at('#sa .emoji-flag', 0.1), await at('#sa .emoji-flag', 0.9)),
+            rtl: await drag(await at('#sb .emoji', 0.9), await at('#sb .emoji', 0.1)),
+            lineEnd: await drag(await at('#sd .emoji', 0.1), await at('#sd', 0.9)),
+        };
+        got.drawn = await sp.evaluate(() => { const p = getComputedStyle(document.getElementById('sd')); return [...document.querySelectorAll('#sd .emoji')].every((e) => { const c = getComputedStyle(e); return e.classList.contains('emoji-sel') && c.backgroundColor === p.color && c.color !== p.color; }); });
+        await sp.evaluate(() => getSelection().removeAllRanges());
+        const [hx, hy] = await at('#sa .emoji', -2);
+        await sp.mouse.click(hx, hy, { clickCount: 3 });
+        got.triple = await sp.evaluate(() => getSelection().toString().trim());
+        await sp.evaluate(() => getSelection().removeAllRanges());
+        await sp.mouse.dblclick(...await at('#sa .emoji', 0.5));
+        got.double = await sp.evaluate(() => getSelection().toString());
+        got.zwj = await sp.evaluate(() => document.getElementById('sc').textContent);
+        got.claude = await sp.evaluate(() => document.querySelector('#sc [role="img"]')?.getAttribute('aria-label'));
+        ok(got.one === '🌞' && got.flag === '🇫🇷' && got.rtl === '🌞' && got.lineEnd === '🌞🔥🌞', `Emoji: dragging over an emoji, a flag, in Hebrew and to a line's end selects it (${JSON.stringify(got)})`);
+        ok(got.drawn, 'Emoji: a selected emoji is drawn in the selection\'s colours');
+        ok(got.triple === 'Hello 🌞 world 🔥 cats 🇫🇷 end' && got.double === '🌞', `Emoji: a triple click takes the whole paragraph, a double click the emoji (${JSON.stringify([got.triple, got.double])})`);
+        ok(got.zwj === 'x 🔥\u200D🌈 y 🌞\u200D🤓 z' && got.claude === 'Claude, nerd face', `Emoji: a sequence drawn in parts keeps its joiner; a Claudemoji is read by name (${JSON.stringify([got.zwj, got.claude])})`);
+        await sctx.close();
+
         const vctx = await browser.newContext();
         const vpage = await vctx.newPage();
         await vpage.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });

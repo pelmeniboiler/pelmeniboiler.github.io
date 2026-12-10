@@ -202,7 +202,15 @@ export async function buildEmoji(rootDir, { log = console.log, scanRoot = rootDi
     const hash = crypto.createHash('sha1').update(sprite).digest('hex').slice(0, 8);
     await fs.mkdir(path.join(rootDir, OUT_DIR), { recursive: true });
     await fs.writeFile(path.join(rootDir, OUT_DIR, 'sprite.svg'), sprite);
-    const map = { sprite: `/${OUT_DIR}/sprite.svg?v=${hash}`, glyphs };
+    // A Claudemoji's spoken name (Wendy): "Claude, " and its face's name (build/emoji-face-names.json, CLDR's).
+    const faceNames = JSON.parse(await fs.readFile(path.join(scanRoot, 'build', 'emoji-face-names.json'), 'utf8')).faces;
+    const names = {};
+    for (const key of Object.keys(glyphs)) {
+        const m = /^(?:\u273B|\u{1F31E})\u200D(.)$/u.exec(key);
+        if (m) names[key] = faceNames[m[1].codePointAt(0).toString(16)] ? `Claude, ${faceNames[m[1].codePointAt(0).toString(16)]}` : 'Claude';
+    }
+    setNames(names);
+    const map = { sprite: `/${OUT_DIR}/sprite.svg?v=${hash}`, glyphs, names };
     await fs.writeFile(path.join(rootDir, OUT_DIR, 'map.json'), JSON.stringify(map));
 
     // 4. Coverage ranges for the emoji viewer.
@@ -291,21 +299,34 @@ export function emojifyDocument(doc, map) {
     return n;
 }
 
-/** A sequence → [{g, text}] (whole ligature) or per-component, or null. */
+/** A sequence → [{g, text}] (whole ligature) or per-component, or null. A sequence no font draws whole is a
+ *  picture per part, each keeping the joiners and variation selectors after it in its text, so the whole still
+ *  copies as it was written (🔥‍🌈, not 🔥🌈). */
 export function glyphsFor(seq, glyphs) {
     const key = keyOf(seq);
     if (glyphs[key]) return [{ g: glyphs[key], text: seq }];
     const comps = [...key].filter((c) => c !== '‍');
-    if (comps.length > 1 && comps.every((c) => glyphs[c] || !/\p{Extended_Pictographic}/u.test(c))) {
-        return comps.map((c) => (glyphs[c] ? { g: glyphs[c], text: c } : c));
+    if (comps.length < 2 || !comps.every((c) => glyphs[c] || !/\p{Extended_Pictographic}/u.test(c))) return null;
+    const out = [];
+    for (const c of seq) {
+        const last = out.length - 1;
+        if (last >= 0 && /[‍︎️]/.test(c)) { if (typeof out[last] === 'string') out[last] += c; else out[last].text += c; continue; }
+        out.push(glyphs[c] ? { g: glyphs[c], text: c } : c);
     }
-    return null;
+    return out;
 }
+
+// Spoken names, by key (the map's names: a Claudemoji's), set by buildEmoji.
+let NAMES = {};
+export const setNames = (n) => { NAMES = n || {}; };
+const nameOf = (text) => NAMES[keyOf(text)];
 
 export function emojiElement(doc, sprite, [id, w, h, va], text) {
     const SVG = 'http://www.w3.org/2000/svg';
     const wrap = doc.createElement('span');
     wrap.className = 'emoji';
+    const name = nameOf(text);
+    if (name) { wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', name); }
     const svg = doc.createElementNS(SVG, 'svg');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -313,7 +334,7 @@ export function emojiElement(doc, sprite, [id, w, h, va], text) {
     const use = doc.createElementNS(SVG, 'use');
     use.setAttribute('href', `${sprite}#${id}`);
     svg.append(use);
-    // The character itself stays in the text (clipped from view) so copy,
+    // The character itself stays in the text (unseen, over its picture) so copy,
     // search, screen readers and textContent all still see it.
     const t = doc.createElement('span');
     t.className = 'emoji-t';
@@ -326,7 +347,7 @@ export function emojiElement(doc, sprite, [id, w, h, va], text) {
 
 const escText = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const emojiHtml = (sprite, [id, w, h, va], text) =>
-    `<span class="emoji"><svg aria-hidden="true" focusable="false" style="width:${w}em;height:${h}em;vertical-align:${va}em"><use href="${sprite}#${id}"></use></svg><span class="emoji-t">${escText(text)}</span></span>`;
+    `<span class="emoji"${nameOf(text) ? ` role="img" aria-label="${escText(nameOf(text)).replace(/"/g, '&quot;')}"` : ''}><svg aria-hidden="true" focusable="false" style="width:${w}em;height:${h}em;vertical-align:${va}em"><use href="${sprite}#${id}"></use></svg><span class="emoji-t">${escText(text)}</span></span>`;
 
 /**
  * Like emojifyDocument(), but on an HTML source string, replacing only the
