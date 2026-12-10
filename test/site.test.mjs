@@ -1189,6 +1189,59 @@ try {
         await ctx.close();
     }
 
+    // ============ SEARCH (the blog list's box) ============
+    {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const page = await ctx.newPage();
+        const asked = [];
+        page.on('request', (r) => { if (/search(-index\.json|\.js)/.test(r.url())) asked.push(r.url()); });
+        await page.goto(`${BASE}/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.querySelector('#blog-window > .title-bar')?.tabIndex === 0, null, { timeout: 8000 });
+        const index = await (await fetch(`${BASE}/blog/search-index.json`)).json();
+        const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
+        const every = manifest.every((m) => (m.languages || []).every((l) => index.posts.find((p) => p.slug === m.slug)?.entries[l]?.x));
+        ok(every, `Search: the index has every post in every language it is in (${index.posts.length} posts)`);
+        // A 🔍 chip after the buttons, the box folded away until it is pressed.
+        const folded = await page.evaluate(() => { const btn = document.getElementById('blog-search-btn'), box = document.getElementById('blog-search-box');
+            const chips = [...document.querySelectorAll('#blog-filter-container button.filter-btn')];
+            return !!btn && chips[chips.length - 1] === btn && getComputedStyle(btn).display !== 'none' && getComputedStyle(box).display === 'none' && btn.offsetHeight === chips[0].offsetHeight; });
+        await page.click('#blog-search-btn');
+        const opened = await page.evaluate(() => document.activeElement?.id === 'blog-search' && getComputedStyle(document.getElementById('blog-search-btn')).display === 'none');
+        await page.keyboard.press('Escape');
+        const back = await page.evaluate(() => document.activeElement?.id === 'blog-search-btn' && getComputedStyle(document.getElementById('blog-search-box')).display === 'none');
+        await page.waitForTimeout(300);
+        ok(folded && opened && back && asked.length === 0, `Search: a 🔍 chip after the buttons opens into the box and Esc folds it back; nothing of it loads before something is typed (${JSON.stringify({ folded, opened, back, asked: asked.length })})`);
+
+        // / presses the 🔍.
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.keyboard.press('/');
+        ok(await page.evaluate(() => document.activeElement?.id === 'blog-search'), 'Search: / opens the box with the cursor in it');
+
+        // A word only a German page has: its post stays, marked, with Deutsch among the languages it was found in.
+        const de = index.posts.find((p) => p.entries.de && p.entries.en);
+        const word = de.entries.de.t.split(/\s+/).map((w) => w.replace(/[^\p{L}]/gu, '')).find((w) => w.length > 4 && !de.entries.en.x.toLowerCase().includes(w.toLowerCase()));
+        await page.keyboard.type(word);
+        await page.waitForFunction(() => document.querySelector('#blog-posts-list .search-miss'), null, { timeout: 8000 });
+        const r = await page.evaluate((s) => {
+            const shown = [...document.querySelectorAll('#blog-posts-list .blog-post')].filter((c) => getComputedStyle(c).display !== 'none');
+            const card = shown.find((c) => c.querySelector(`a[data-slug="${s}"]`));
+            return { shown: shown.length, all: document.querySelectorAll('#blog-posts-list .blog-post').length, mark: !!card?.querySelector('mark'),
+                de: !!card?.querySelector(`.search-langs a[href="/blog/${s}/de/"]`) };
+        }, de.slug);
+        ok(r.shown > 0 && r.shown < r.all && r.mark && r.de, `Search: "${word}" keeps only the posts that have it, marked, in the language it was found in (${JSON.stringify(r)})`);
+        await page.keyboard.press('Escape');
+        const cleared = await page.evaluate(() => document.getElementById('blog-search').value === '' && !document.querySelector('.search-miss, .search-found'));
+        ok(cleared, 'Search: Esc empties the box and every post is back');
+        await ctx.close();
+
+        const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const p2 = await c2.newPage();
+        await p2.goto(`${BASE}/search/`, { waitUntil: 'load' });
+        await p2.waitForFunction(() => document.activeElement?.id === 'blog-search', null, { timeout: 8000 }).catch(() => {});
+        ok(await p2.evaluate(() => location.hash === '#search' && document.activeElement?.id === 'blog-search'), 'Search: /search lands in the box');
+        await c2.close();
+    }
+
     // ============ ONLY THE SLICES A PAGE NEEDS ============
     // Garamond and FairfaxHD are cut into unicode-range slices, and the emoji
     // sprite into a shared core plus a per-page set (build/font-slices.py,
@@ -3068,7 +3121,8 @@ try {
         follow.afterEsc = await p.evaluate(() => getComputedStyle(document.getElementById('about-window')).display);
         // A click on a window's text leaves nothing focused: the arrows still move that window, as after W.
         const mx = () => p.evaluate(() => Math.round(document.getElementById('music-window').getBoundingClientRect().left));
-        const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.top + 8]; });
+        // (Low in the text: system.keys, still open, reaches down over its top.)
+        const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.bottom - 8]; });
         await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
         const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
         follow.arrowAfterClick = (await mx()) - m0;

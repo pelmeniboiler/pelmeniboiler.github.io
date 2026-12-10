@@ -18,7 +18,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
 - Keyboard shortcuts must do exactly what the settings window does (scripts/start-menu.js clicks the same
   controls; anything that reads a theme's colours waits for its stylesheet).
 - Dates come from the site's own calendar, never the browser's.
-- Windows and settings pages have addresses (Wendy): /#about, /#blog, /#library, /#music, /#logo, /#keys, /#zmanim,
+- Windows and settings pages have addresses (Wendy): /#about, /#blog, /#library, /#music, /#logo, /#keys, /#zmanim, /#search,
   /#settings and /#settings/language|appearance|information (scripts/start-menu.js), and the same without the # where
   the build writes a page that forwards there (build/build.mjs, ROUTES; not /blog or /logo, folders of their own).
 - Version 8 (Wendy, Kislev 5787): 44px title bars and window buttons, a 52px tray, blog filters as chips (emoji only on a

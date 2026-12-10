@@ -376,6 +376,9 @@ async function main() {
     const { builtUrls: pageUrls, zineArticles } =
         await generateLanguagePages(processedPosts, localizationData, BLOG_DIR, assetVersion, imageManifest);
 
+    console.log('Writing the search index...');
+    await generateSearchIndex(zineArticles, manifestItems, localizationData, BLOG_DIR);
+
     console.log('Generating zines...');
     await generateZines(zineArticles, ROOT_DIR, assetVersion);
 
@@ -578,6 +581,38 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
     return manifestItems;
 }
 
+/**
+ * /blog/search-index.json, for the blog list's search box (scripts/search.js): every post in every language it is
+ * in, its title, blurb and words as plain text, from the same baked article the zine takes (demos and the like left
+ * out). Fetched only once something is typed in the box.
+ */
+async function generateSearchIndex(zineArticles, manifestItems, localizationData, blogDir) {
+    const byLang = new Map(zineArticles.map((a) => [`${a.slug}/${a.lang}`, a]));
+    // A space where a block starts or ends (table cells, paragraphs…), so their words don't run together.
+    const BLOCK = /<(\/?)(p|div|li|dt|dd|td|th|tr|h[1-6]|br|hr|figure|figcaption|caption|blockquote|pre|section|table|ul|ol|dl|aside|details|summary)\b/gi;
+    // Charts' labels, styles and scripts are not words of the post; its title (h1) is in the index already.
+    const text = (html) => {
+        const root = JSDOM.fragment(`<div>${html.replace(BLOCK, ' <$1$2')}</div>`).firstChild;
+        root.querySelectorAll('svg, style, script, noscript, template, h1').forEach((el) => el.remove());
+        return root.textContent.replace(/\s+/g, ' ').trim();
+    };
+    const posts = manifestItems.map((p) => {
+        const entries = {};
+        for (const lang of p.languages || []) {
+            const a = byLang.get(`${p.slug}/${lang}`);
+            if (!a) continue;
+            const src = localizationData[p.translationSource] || {};
+            const desc = src[lang]?.[p.descriptionKey] ?? src.en?.[p.descriptionKey] ?? p.description;
+            entries[lang] = { t: a.title, d: stripHtml(desc), x: text(a.html) };
+        }
+        return { slug: p.slug, keywords: p.keywords || [], entries };
+    }).filter((p) => Object.keys(p.entries).length);
+    const langs = Object.fromEntries(Object.entries(LANG_NAMES).filter(([l]) => posts.some((p) => p.entries[l])));
+    const json = JSON.stringify({ langs, posts });
+    await fs.writeFile(path.join(blogDir, 'search-index.json'), json);
+    console.log(`  → ${posts.length} posts, ${posts.reduce((n, p) => n + Object.keys(p.entries).length, 0)} pages, ${Math.round(json.length / 1024)} KB.`);
+}
+
 const KEYWORD_ICONS = { Language: '🌐', Photos: '🖻', Projects: '🗀', Keyboards: '⌨', Meta: '♻', Motorcycles: '🏍', Time: '⌛' }; // keep in step with scripts/blog-loader.js
 
 // Static markup for the blog.posts window's guts: the filter buttons and the post
@@ -600,8 +635,14 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         `<label class="filter-btn filter-label" for="bf-${slugKw(kw)}"><span class="symbol">${icon}</span> <span class="fb-name">${kw}</span></label>`;
     const noJsRules = keywords.map((kw) =>
         `html:not(.js) .window:has(#bf-${slugKw(kw)}:checked) .blog-post:not([data-keywords*="${kw}"]){display:none}`).join('\n');
+    // Search (Wendy): a 🔍 chip after the buttons, which opens into the box in its place (scripts/blog-loader.js);
+    // the index (generateSearchIndex) is fetched once something is typed, and scripts/search.js hides the cards
+    // that don't match.
+    const search = '<button class="filter-btn search-toggle" id="blog-search-btn" aria-label="search" aria-expanded="false" aria-controls="blog-search-box"><span class="symbol">🔍</span></button>'
+        + '<label class="blog-search" id="blog-search-box" hidden><span class="symbol">🔍</span><input type="text" id="blog-search" role="searchbox" aria-label="search" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>';
     const filtersHtml = [filterBtn('All', '✧', true),
         ...keywords.map((kw) => filterBtn(kw, KEYWORD_ICONS[kw] || '◆', false)),
+        search,
         filterRadio('All', '✧', true),
         ...keywords.map((kw) => filterRadio(kw, KEYWORD_ICONS[kw] || '◆', false)),
         `<style>\n${noJsRules}\n</style>`].join('');
@@ -1432,7 +1473,7 @@ async function injectLegacyCanonicals(processedPosts, blogDir) {
  * scripts/start-menu.js opens (keep the names in step with ROUTE_WINDOWS and SETTINGS_TABS there). /blog and /logo
  * are folders of their own, so the blog and logo windows go by their hash alone. Not in the sitemap; not indexed.
  */
-const ROUTES = ['about', 'library', 'music', 'keys', 'zmanim', 'settings', 'settings/language', 'settings/appearance', 'settings/information'];
+const ROUTES = ['about', 'library', 'music', 'keys', 'zmanim', 'search', 'settings', 'settings/language', 'settings/appearance', 'settings/information'];
 async function generateRoutePages(rootDir) {
     for (const route of ROUTES) {
         const dir = path.join(rootDir, route), file = path.join(dir, 'index.html');

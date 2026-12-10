@@ -480,7 +480,7 @@ function setupStartMenu() {
     //   arrows          move the window whose title bar has focus (Shift: farther)
     //   Esc             close the window that has focus
     //   W / Shift+W     next / previous window (focus lands on its title bar)
-    //   ? S C E T L H   ...these and W are single-letter shortcuts: never while
+    //   ? / S C E T L H ...these and W are single-letter shortcuts: never while
     //                   typing, and the checkbox switches them off (WCAG 2.1.4).
     //                   Tab still reaches every title bar without them.
     const KEYS_KEY = 'pelmeniboiler-keys';
@@ -520,7 +520,7 @@ function setupStartMenu() {
     // (/settings/information), whose page the build writes to send the reader here (build/build.mjs, ROUTES).
     // Keep the names in step with ROUTES there. /#logo opens user.about, which holds the logo since Version 8.
     const ROUTE_WINDOWS = { about: 'about-window', blog: 'blog-window', library: 'app-library', music: 'music-window', logo: 'about-window',
-        keys: 'keys-window', zmanim: 'zman-clock-window', settings: 'settings-main-window' };
+        keys: 'keys-window', zmanim: 'zman-clock-window', search: 'blog-window', settings: 'settings-main-window' };
     const SETTINGS_TABS = { language: 'language', appearance: 'theme', information: 'info' };
     const showSettingsTab = (target) => {
         const tab = document.querySelector(`.settings-nav li[data-target="${target}"]`), page = document.getElementById(`settings-page-${target}`);
@@ -534,6 +534,7 @@ function setupStartMenu() {
         if (!ROUTE_WINDOWS[name]) return openById(hash);   // a window's own id, as before
         if (!openById(ROUTE_WINDOWS[name])) return false;
         if (name === 'settings' && SETTINGS_TABS[sub]) showSettingsTab(SETTINGS_TABS[sub]);
+        if (name === 'search') { const btn = document.getElementById('blog-search-btn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('blog-search')?.focus(); }
         return true;
     };
     const routeFromHash = () => { if (location.hash.length > 1) { try { route(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed hash */ } } };
@@ -569,6 +570,14 @@ function setupStartMenu() {
             items[(items.findIndex((i) => i.dataset.value === cur) + (back ? -1 : 1) + items.length) % items.length].click();
         },
         h: () => { if (location.pathname !== '/') location.href = '/'; },
+        // The blog list's 🔍, pressed: here, where the page has the list (the home page, /blog/); else the home page's.
+        '/': () => {
+            const btn = document.getElementById('blog-search-btn');
+            if (!btn) { location.href = '/#search'; return; }
+            const w = btn.closest('.window');
+            if (w) openAndFocus(w);
+            if (btn.hidden) document.getElementById('blog-search')?.focus(); else btn.click();
+        },
     };
 
     document.addEventListener('keydown', (e) => {
@@ -616,10 +625,10 @@ function setupStartMenu() {
             focusWindow(open[(at + (e.shiftKey ? -1 : 1) + open.length) % open.length]);
             return;
         }
-        const run = LETTERS[e.key === '?' ? '?' : e.key.toLowerCase()];
+        const run = LETTERS[/^[?/]$/.test(e.key) ? e.key : e.key.toLowerCase()];
         if (!run) return;
         e.preventDefault();
-        run(e.shiftKey && e.key !== '?');   // (? is itself a shifted key)
+        run(e.shiftKey && !/^[?/]$/.test(e.key));   // (? is itself a shifted key, and / is on some keyboards)
     });
 
     // --- Event Listener ---
