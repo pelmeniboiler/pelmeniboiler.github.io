@@ -24,6 +24,8 @@ import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 
+// Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
+let RELEASES = {};
 // Set once per build by main(): theme name → its split-out stylesheet URL.
 let THEME_CSS = {};
 // Set once per build by main(): our emoji glyphs as an SVG sprite + map.
@@ -309,7 +311,9 @@ async function main() {
     await vendorPdfJs();
     // Her other projects' releases (build/releases.json): CLAUDE's font into /styles/fonts/; Standard's fonts there too
     // and its flag drawings into /styles/flags/, through jsDelivr.
-    await fetchReleases(OUT_DIR);
+    RELEASES = await fetchReleases(OUT_DIR);
+    // Sofrut II's 📦 (a release widget) offers these projects and shows what the widget will.
+    await fs.writeFile(path.join(OUT_DIR, 'tools', 'releases.json'), JSON.stringify(RELEASES));
 
     console.log('Splitting the stylesheet per theme...');
     THEME_CSS = await splitThemeCss(ROOT_DIR);
@@ -656,6 +660,46 @@ function formatDisplayDate(date, lang) {
     }
     const loc = ({ he: 'he', de: 'de', ru: 'ru' })[lang] || 'en';
     return new Intl.DateTimeFormat(`${loc}-u-ca-hebrew`, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+}
+
+// A release widget (Sofrut II's 📦): in the post, <figure class="release" data-release="NAME"> (NAME from
+// build/releases.json) with the project's logo and title; data-download="FILE" makes the button fetch that file (a
+// path on this site, or a file of the release on GitHub) instead of opening the release's page. Each build fills in the rest from the release it takes: its version and
+// date, the last commit on main, and the download button at the far right. Dates on the site's calendar.
+const DOWNLOAD_ICON = '<svg viewBox="0 0 24 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><path d="M12 4v24M5 21l7 7 7-7M4 30v6h16v-6"/></svg>';
+function bakeReleases(doc, lang, lookup, slug) {
+    for (const fig of doc.querySelectorAll('figure.release[data-release]')) {
+        const name = fig.getAttribute('data-release'), info = RELEASES[name];
+        if (!info) { console.warn(`  ⚠ ${slug}: a release widget names "${name}", which build/releases.json doesn't have.`); continue; }
+        fig.querySelectorAll('.release-line, .release-download').forEach((el) => el.remove());
+        let body = fig.querySelector('.release-body');
+        if (!body) { body = doc.createElement('div'); body.className = 'release-body'; fig.append(body); }
+        const el = (tag, attrs = {}, text) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+        const when = (iso) => el('time', { datetime: iso.slice(0, 10) }, formatDisplayDate(iso, lang));
+        if (info.tag) {
+            const p = el('p', { class: 'release-line release-version' }, '🏷️ ');
+            p.append(info.release ? el('a', { href: info.release }, info.tag) : info.tag);
+            if (info.date) p.append(' · ', when(info.date));
+            body.append(p);
+        }
+        if (info.commit) {
+            const p = el('p', { class: 'release-line release-commit' }, '📝 ');
+            const a = el('a', { href: info.commit.url }); a.append(el('code', {}, info.commit.sha.slice(0, 7)));
+            p.append(a, ' ', el('span', { dir: 'auto' }, info.commit.message));
+            if (info.commit.date) p.append(' · ', when(info.commit.date));
+            body.append(p);
+        }
+        const file = fig.getAttribute('data-download');
+        // A path on this site (the release's own file, as the build took it: /styles/fonts/CLAUDE.otf) downloads from
+        // here; a bare name is that file of the release on GitHub.
+        const href = file && file.startsWith('/') ? file
+            : file && info.tag ? `${info.url}/releases/download/${encodeURIComponent(info.tag)}/${encodeURIComponent(file)}` : info.release || `${info.url}/releases/latest`;
+        const label = stripHtml(lookup(lang, 'release_download') || 'Download') + (file ? ` ${file.split('/').pop()}` : '');
+        const dl = el('a', { class: 'release-download', href, title: label, 'aria-label': label });
+        if (file && file.startsWith('/')) dl.setAttribute('download', '');
+        dl.innerHTML = DOWNLOAD_ICON;
+        fig.append(dl);
+    }
 }
 
 /**
@@ -1112,6 +1156,9 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
                 const val = lookup(lang, el.getAttribute('data-alt-key'));
                 if (val != null) el.setAttribute('alt', stripHtml(val));
             });
+
+            // Her projects' release widgets, filled in for this release and this page's language.
+            bakeReleases(doc, lang, lookup, slug);
 
             // Photos -> <picture> (AVIF/WebP, intrinsic size, lazy, e-ink variant).
             pictureize(doc, imageManifest);

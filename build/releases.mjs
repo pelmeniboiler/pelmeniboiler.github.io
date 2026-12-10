@@ -6,7 +6,8 @@
 // jsDelivr lists for it. No GitHub API, so no token or rate limit: the latest tag is where github.com's
 // /releases/latest leads.
 //
-//   await fetchReleases(outDir)          (build.mjs) every file, checked, copied into the built site
+//   await fetchReleases(outDir)          (build.mjs) every file, checked, copied into the built site; returns what the
+//                                        release widgets in posts show (see releaseInfo)
 //   node build/releases.mjs latest NAME  print the release NAME's files would come from
 //
 // To try an unreleased build: RELEASES_LOCAL=standard-flags=../standard-flags npm run build takes the files from
@@ -79,9 +80,41 @@ async function latest(repo) {
 }
 const tagOf = (pin) => pin.tag || latest(pin.repo);
 
+// What a post's release widget (<figure class="release" data-release="NAME">, build.mjs bakeReleases) shows: the
+// release taken, when it was published, and the latest commit on main. From github.com's Atom feeds, which are pages
+// like /releases/latest (no API, no token). Best effort: a feed that can't be read leaves its line out of the widget
+// and the build goes on.
+const unxml = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const atomEntries = (xml) => [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
+    title: unxml((e.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || '').trim(),
+    updated: (e.match(/<updated>([^<]+)<\/updated>/) || [])[1] || '',
+    href: unxml((e.match(/<link[^>]*rel="alternate"[^>]*href="([^"]+)"/) || e.match(/<link[^>]*href="([^"]+)"/) || [])[1] || ''),
+}));
+async function atom(url) {
+    const r = await retried(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status} ${r.statusText}`);
+    return atomEntries(await r.text());
+}
+export async function releaseInfo(repo, tag, { log = console.log } = {}) {
+    const info = { repo, url: `https://github.com/${repo}`, tag: tag || null };
+    try {
+        const rel = await atom(`https://github.com/${repo}/releases.atom`);
+        const e = (tag && rel.find((x) => decodeURIComponent(x.href.split('/releases/tag/')[1] || '') === tag)) || (!tag && rel[0]);
+        if (e) { info.tag = decodeURIComponent(e.href.split('/releases/tag/')[1] || '') || e.title; info.date = e.updated; }
+    } catch (e) { log(`  ${repo}: no release date (${e.message})`); }
+    if (info.tag) info.release = `https://github.com/${repo}/releases/tag/${encodeURIComponent(info.tag)}`;
+    try {
+        const [c] = await atom(`https://github.com/${repo}/commits/main.atom`);
+        const sha = (c?.href.match(/\/commit\/([0-9a-f]{7,40})/) || [])[1];
+        if (sha) info.commit = { sha, url: c.href, message: c.title.split('\n')[0].trim(), date: c.updated };
+    } catch (e) { log(`  ${repo}: no last commit (${e.message})`); }
+    return info;
+}
+
 export async function fetchReleases(outDir, { log = console.log } = {}) {
     const pins = JSON.parse(await fs.readFile(PINS, 'utf8'));
     const local = Object.fromEntries((process.env.RELEASES_LOCAL || '').split(',').filter(Boolean).map((x) => x.split('=')));
+    const infos = {};
     for (const [name, pin] of Object.entries(pins)) {
         const where = [...new Set(Object.values(pin.take))].map((t) => `/${t}/`).join(', ');
         if (local[name]) {   // a checkout of the repo: its files as the entry's take maps them
@@ -92,12 +125,15 @@ export async function fetchReleases(outDir, { log = console.log } = {}) {
                 else { await fs.mkdir(path.join(outDir, pin.take[from]), { recursive: true }); await fs.copyFile(src, path.join(outDir, pin.take[from], path.basename(from))); }
             }
             log(`  ${name} from ${dir} (RELEASES_LOCAL, not a release) → ${where}`);
+            infos[name] = await releaseInfo(pin.repo, null, { log });   // the widget still shows the published release
             continue;
         }
         const tag = await tagOf(pin);
         const n = await jsdFetch(outDir, pin, tag);
         log(`  ${name} ${tag} via jsDelivr → ${where} (${n} files)`);
+        infos[name] = await releaseInfo(pin.repo, tag, { log });
     }
+    return infos;
 }
 
 const [cmd, name] = process.argv.slice(2);

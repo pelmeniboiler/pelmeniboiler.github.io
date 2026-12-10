@@ -101,6 +101,14 @@
         /* A sketch: click to draw on it again. */
         #doc > div[data-raw]:has(> figure[data-sketch]) { border-style: dashed; cursor: var(--cur-pointer); }
         #doc figure[data-sketch] { margin: 0; }
+        /* A release, as the post shows it; the build fills in its version, last commit and download button. */
+        #doc figure.release { display: flex; align-items: stretch; gap: 0.75em; border: 2px solid var(--text-color); margin: 0; padding: 6px; min-height: 96px; box-sizing: border-box; }
+        #doc .release-logo { flex: none; width: 96px; height: 96px; box-sizing: border-box; border: 2px solid var(--text-color); object-fit: contain; }
+        #doc span.release-logo.release-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); place-items: center; font-size: 10.5px; line-height: 1; overflow: hidden; }
+        #doc span.release-logo { display: flex; align-items: center; justify-content: center; font-size: 60px; line-height: 1; }
+        #doc .release-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        #doc .release-title { font-size: 1.6em; font-weight: bold; border-bottom: 2px solid var(--text-color); text-decoration: none; }
+        #doc figure.release::after { content: '⇩'; flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--text-color); font-size: 1.6em; }
         figure.sketch svg, #sk { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
         figure.sketch text, #sk text { font-family: var(--font-body); }
         #src { display: none; border: none; resize: none; padding: 10px; min-height: 320px; white-space: pre; font-family: monospace; font-size: 12px; background: var(--win-bg-color); color: var(--text-color); }
@@ -355,7 +363,9 @@
     function ask(title, fields) {
         return new Promise((resolve) => {
             $('ask-title').textContent = title;
-            $('ask-fields').innerHTML = fields.map((f) => `<div class="field"><label for="askf-${f.id}">${esc(f.label)}</label><input type="${f.type || 'text'}" id="askf-${f.id}" value="${esc(f.value || '')}" spellcheck="false"></div>`).join('');
+            $('ask-fields').innerHTML = fields.map((f) => `<div class="field"><label for="askf-${f.id}">${esc(f.label)}</label>${f.type === 'select'
+                ? `<select id="askf-${f.id}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${v === f.value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`
+                : `<input type="${f.type || 'text'}" id="askf-${f.id}" value="${esc(f.value || '')}" spellcheck="false">`}</div>`).join('');
             const d = $('dlg-ask'), form = $('ask-form');
             const done = (v) => { form.onsubmit = null; observer.disconnect(); if (!d.hidden) closeDlg(d); resolve(v); };
             const observer = new MutationObserver(() => { if (d.hidden) done(null); });
@@ -685,7 +695,7 @@
         ['⬇️', 'Subscript', () => toggleInline('sub'), 'mod+,'], ['⬆️', 'Superscript', () => toggleInline('sup'), 'mod+.'],
         ['🏷️', 'Abbreviation', abbr], ['📅', 'Date', timeTag, 'mod+alt+D'], ['🧽', 'Remove formatting', removeFormats, 'mod+\\'],
         null,
-        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['✏️', 'Sketch', sketch, 'mod+alt+S'],
+        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release],
         null,
         ['🌐', 'Note for translators (kept out of the article)', tlNote, 'mod+alt+T'],
         ['🤖', 'Note for Claude (kept out of the article)', () => setBlock('p', true), 'mod+alt+N'],
@@ -784,6 +794,23 @@
         const v = await ask('🎬 video', [{ id: 'url', label: 'YouTube or https address', type: 'url' }, { id: 'title', label: 'title' }]);
         const url = v && youtube(v.url);
         if (url) insertBlock(`<iframe src="${esc(url)}" title="${esc(v.title || 'Video')}"></iframe><p><br></p>`);
+    }
+    // A release widget: one of her projects (build/releases.json, as the build lists them in /tools/releases.json),
+    // its logo and title. Each build fills in its version, last commit and download button (build.mjs bakeReleases).
+    let releaseList = null;
+    async function release() {
+        releaseList = releaseList || await fetch('/tools/releases.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+        const names = Object.keys(releaseList);
+        const v = await ask('📦 release', [
+            names.length ? { id: 'name', label: 'project', type: 'select', options: names.map((n) => [n, `${n} ${releaseList[n].tag || ''}`.trim()]), value: names[0] } : { id: 'name', label: 'project (its name in build/releases.json)' },
+            { id: 'title', label: 'title' },
+            ...pictureFields.map((f) => ({ ...f, label: f.id === 'file' ? 'logo from this device' : 'or its address' })),
+            { id: 'emoji', label: 'or an emoji' },
+            { id: 'dl', label: 'file the button downloads: a path here (/styles/fonts/CLAUDE.otf) or the release\'s (CLAUDE.otf); empty: the release page' },
+        ]);
+        if (!v || !v.name) return;
+        const info = releaseList[v.name] || {}, src = await pictureSrc(v);
+        insertBlock(`<div data-raw="" contenteditable="false"><figure class="release" data-release="${esc(v.name)}"${v.dl ? ` data-download="${esc(v.dl)}"` : ''}>${src ? `<img class="release-logo" src="${esc(src)}" alt="">` : v.emoji ? `<span class="release-logo${[...new Intl.Segmenter().segment(v.emoji)].length > 1 ? ' release-tiles' : ''}" aria-hidden="true">${esc(v.emoji)}</span>` : ''}<div class="release-body"><a class="release-title" href="${esc(info.url || `https://github.com/pelmeniboiler/${v.name}`)}">${esc(v.title || v.name)}</a></div></figure></div><p><br></p>`);
     }
     // ---------- sketches ----------
     // Drawn here, kept in the post as an SVG in the text colour. Mostly for a
@@ -923,6 +950,8 @@
         const html = await sketchPad(null);
         if (html) insertBlock(`<div data-raw="" contenteditable="false">${html}</div><p><br></p>`);
     }
+    // A release's title is a link in the post, not here.
+    doc.addEventListener('click', (e) => { if (e.target.closest('figure.release a')) e.preventDefault(); });
     // A sketch in the document: click it to draw on it again.
     doc.addEventListener('click', async (e) => {
         const fig = e.target.closest('figure[data-sketch]'), block = fig && fig.parentNode;
@@ -1323,7 +1352,15 @@
             const text = el.textContent.trim();
             const keyed = (tag, make) => { const key = keyFor(el, 'data-key', make); en[key] = textOf(el, key); body.push(line(`${tag}|${key}`, `<${tag} data-key="${key}"></${tag}>`)); };
             if (el.hasAttribute('data-note')) { if (text) body.push(`${I}<!-- note for Claude: ${text.replace(/--/g, '—')} -->`); continue; }
-            if (isRaw(el)) { const h = el.innerHTML; if (h.trim()) body.push(kept.has(h) ? kept.get(h).replace(/^\n/, '') : I + h.trim()); continue; }
+            if (isRaw(el)) {
+                let h = el.innerHTML;
+                if (!kept.has(h) && el.querySelector(`img[src^="${UP}"]`)) {   // a release's logo from this device: placed beside the post
+                    const c = el.cloneNode(true);
+                    c.querySelectorAll(`img[src^="${UP}"]`).forEach((im) => { im.setAttribute('src', placed(im.getAttribute('src'))); im.removeAttribute('srcset'); });
+                    h = c.innerHTML;
+                }
+                if (h.trim()) body.push(kept.has(h) ? kept.get(h).replace(/^\n/, '') : I + h.trim()); continue;
+            }
             switch (el.tagName) {
                 case 'H2': case 'H3': case 'H4': { if (!text) break; const lv = el.tagName[1]; let id = el.id && !used.has(el.id) ? el.id : mkId(text); used.add(id);
                     const hk = keyFor(el, 'data-key', () => `${prefix}_h${lv}_${id}`);
