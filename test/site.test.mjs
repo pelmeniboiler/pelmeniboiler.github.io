@@ -1166,13 +1166,21 @@ try {
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const every = manifest.every((m) => (m.languages || []).every((l) => index.posts.find((p) => p.slug === m.slug)?.entries[l]?.x));
         ok(every, `Search: the index has every post in every language it is in (${index.posts.length} posts)`);
-        const above = await page.evaluate(() => { const box = document.getElementById('blog-search'), btn = document.querySelector('#blog-filter-container .filter-btn'); return !!box && box.getBoundingClientRect().bottom <= btn.getBoundingClientRect().top; });
+        // A 🔍 chip after the buttons, the box folded away until it is pressed.
+        const folded = await page.evaluate(() => { const btn = document.getElementById('blog-search-btn'), box = document.getElementById('blog-search-box');
+            const chips = [...document.querySelectorAll('#blog-filter-container button.filter-btn')];
+            return !!btn && chips[chips.length - 1] === btn && getComputedStyle(btn).display !== 'none' && getComputedStyle(box).display === 'none' && btn.offsetHeight === chips[0].offsetHeight; });
+        await page.click('#blog-search-btn');
+        const opened = await page.evaluate(() => document.activeElement?.id === 'blog-search' && getComputedStyle(document.getElementById('blog-search-btn')).display === 'none');
+        await page.keyboard.press('Escape');
+        const back = await page.evaluate(() => document.activeElement?.id === 'blog-search-btn' && getComputedStyle(document.getElementById('blog-search-box')).display === 'none');
         await page.waitForTimeout(300);
-        ok(above && asked.length === 0, `Search: the box is above the filter buttons, and nothing of it loads before something is typed (${asked.length})`);
+        ok(folded && opened && back && asked.length === 0, `Search: a 🔍 chip after the buttons opens into the box and Esc folds it back; nothing of it loads before something is typed (${JSON.stringify({ folded, opened, back, asked: asked.length })})`);
 
-        // / goes to the box, as clicking it does.
+        // / presses the 🔍.
+        await page.evaluate(() => document.activeElement?.blur());
         await page.keyboard.press('/');
-        ok(await page.evaluate(() => document.activeElement?.id === 'blog-search'), 'Search: / puts the cursor in the box');
+        ok(await page.evaluate(() => document.activeElement?.id === 'blog-search'), 'Search: / opens the box with the cursor in it');
 
         // A word only a German page has: its post stays, marked, with Deutsch among the languages it was found in.
         const de = index.posts.find((p) => p.entries.de && p.entries.en);

@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         filterContainer.addEventListener('click', (e) => {
-            const clickedButton = e.target.closest('.filter-btn');
+            const clickedButton = e.target.closest('.filter-btn:not(.search-toggle)');
             if (!clickedButton) return;
 
             filterContainer.querySelectorAll('.filter-btn').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false'); });
@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // the (already-rendered) cards by their data-keywords. No manifest fetch.
     const setupBakedFiltering = () => {
         filterContainer.addEventListener('click', (e) => {
-            const btn = e.target.closest('.filter-btn');
+            const btn = e.target.closest('.filter-btn:not(.search-toggle)');
             if (!btn) return;
             filterContainer.querySelectorAll('.filter-btn').forEach((b) => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
             btn.classList.add('active');
@@ -294,8 +294,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // The search box above the buttons: its script, and the index it fetches, only once something is typed.
+    // Search: the 🔍 after the buttons opens into the box in its place, and an empty box that loses the cursor (or
+    // gets Esc) folds back into the 🔍. Its script, and the index it fetches, only once something is typed.
     const searchBox = document.getElementById('blog-search');
+    const searchBtn = document.getElementById('blog-search-btn');
+    const searchWrap = document.getElementById('blog-search-box');
+    if (searchBox && searchBtn && searchWrap) {
+        const fold = (refocus) => {
+            searchWrap.hidden = true; searchBtn.hidden = false;
+            searchBtn.setAttribute('aria-expanded', 'false');
+            if (refocus) searchBtn.focus();
+        };
+        searchBtn.addEventListener('click', () => {
+            searchBtn.hidden = true; searchWrap.hidden = false;
+            searchBtn.setAttribute('aria-expanded', 'true');
+            searchBox.focus();
+        });
+        searchBox.addEventListener('blur', () => { if (!searchBox.value.trim()) fold(false); });
+        searchBox.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !searchBox.value) { e.preventDefault(); fold(true); } });
+    }
     if (searchBox) {
         const loadSearch = () => {
             searchBox.removeEventListener('input', loadSearch);

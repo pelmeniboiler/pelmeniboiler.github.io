@@ -534,7 +534,7 @@ function setupStartMenu() {
         if (!ROUTE_WINDOWS[name]) return openById(hash);   // a window's own id, as before
         if (!openById(ROUTE_WINDOWS[name])) return false;
         if (name === 'settings' && SETTINGS_TABS[sub]) showSettingsTab(SETTINGS_TABS[sub]);
-        if (name === 'search') document.getElementById('blog-search')?.focus();
+        if (name === 'search') { const btn = document.getElementById('blog-search-btn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('blog-search')?.focus(); }
         return true;
     };
     const routeFromHash = () => { if (location.hash.length > 1) { try { route(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed hash */ } } };
@@ -570,13 +570,13 @@ function setupStartMenu() {
             items[(items.findIndex((i) => i.dataset.value === cur) + (back ? -1 : 1) + items.length) % items.length].click();
         },
         h: () => { if (location.pathname !== '/') location.href = '/'; },
-        // The blog list's search box: here, where the page has the list (the home page, /blog/); else the home page's.
+        // The blog list's 🔍, pressed: here, where the page has the list (the home page, /blog/); else the home page's.
         '/': () => {
-            const box = document.getElementById('blog-search');
-            if (!box) { location.href = '/#search'; return; }
-            const w = box.closest('.window');
+            const btn = document.getElementById('blog-search-btn');
+            if (!btn) { location.href = '/#search'; return; }
+            const w = btn.closest('.window');
             if (w) openAndFocus(w);
-            box.focus();
+            if (btn.hidden) document.getElementById('blog-search')?.focus(); else btn.click();
         },
     };
 

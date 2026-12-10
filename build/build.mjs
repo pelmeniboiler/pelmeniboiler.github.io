@@ -631,11 +631,14 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         `<label class="filter-btn filter-label" for="bf-${slugKw(kw)}"><span class="symbol">${icon}</span> <span class="fb-name">${kw}</span></label>`;
     const noJsRules = keywords.map((kw) =>
         `html:not(.js) .window:has(#bf-${slugKw(kw)}:checked) .blog-post:not([data-keywords*="${kw}"]){display:none}`).join('\n');
-    // Search, above the buttons (Wendy): scripts/blog-loader.js fetches the index (generateSearchIndex) once
-    // something is typed, and scripts/search.js hides the cards that don't match.
-    const searchBox = '<label class="blog-search"><span class="symbol">🔍</span><input type="text" id="blog-search" role="searchbox" aria-label="search" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>';
-    const filtersHtml = [searchBox, filterBtn('All', '✧', true),
+    // Search (Wendy): a 🔍 chip after the buttons, which opens into the box in its place (scripts/blog-loader.js);
+    // the index (generateSearchIndex) is fetched once something is typed, and scripts/search.js hides the cards
+    // that don't match.
+    const search = '<button class="filter-btn search-toggle" id="blog-search-btn" aria-label="search" aria-expanded="false" aria-controls="blog-search-box"><span class="symbol">🔍</span></button>'
+        + '<label class="blog-search" id="blog-search-box" hidden><span class="symbol">🔍</span><input type="text" id="blog-search" role="searchbox" aria-label="search" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>';
+    const filtersHtml = [filterBtn('All', '✧', true),
         ...keywords.map((kw) => filterBtn(kw, KEYWORD_ICONS[kw] || '◆', false)),
+        search,
         filterRadio('All', '✧', true),
         ...keywords.map((kw) => filterRadio(kw, KEYWORD_ICONS[kw] || '◆', false)),
         `<style>\n${noJsRules}\n</style>`].join('');
