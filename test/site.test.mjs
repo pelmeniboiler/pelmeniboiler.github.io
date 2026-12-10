@@ -1201,16 +1201,16 @@ try {
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const every = manifest.every((m) => (m.languages || []).every((l) => index.posts.find((p) => p.slug === m.slug)?.entries[l]?.x));
         ok(every, `Search: the index has every post in every language it is in (${index.posts.length} posts)`);
-        // A 🔍 chip after the buttons, the box folded away until it is pressed.
+        // A 🔍 chip before the buttons, the box folded away until it is pressed.
         const folded = await page.evaluate(() => { const btn = document.getElementById('blog-search-btn'), box = document.getElementById('blog-search-box');
             const chips = [...document.querySelectorAll('#blog-filter-container button.filter-btn')];
-            return !!btn && chips[chips.length - 1] === btn && getComputedStyle(btn).display !== 'none' && getComputedStyle(box).display === 'none' && btn.offsetHeight === chips[0].offsetHeight; });
+            return !!btn && chips[0] === btn && getComputedStyle(btn).display !== 'none' && getComputedStyle(box).display === 'none' && btn.offsetHeight === chips[1].offsetHeight; });
         await page.click('#blog-search-btn');
         const opened = await page.evaluate(() => document.activeElement?.id === 'blog-search' && getComputedStyle(document.getElementById('blog-search-btn')).display === 'none');
         await page.keyboard.press('Escape');
         const back = await page.evaluate(() => document.activeElement?.id === 'blog-search-btn' && getComputedStyle(document.getElementById('blog-search-box')).display === 'none');
         await page.waitForTimeout(300);
-        ok(folded && opened && back && asked.length === 0, `Search: a 🔍 chip after the buttons opens into the box and Esc folds it back; nothing of it loads before something is typed (${JSON.stringify({ folded, opened, back, asked: asked.length })})`);
+        ok(folded && opened && back && asked.length === 0, `Search: a 🔍 chip before the buttons opens into the box and Esc folds it back; nothing of it loads before something is typed (${JSON.stringify({ folded, opened, back, asked: asked.length })})`);
 
         // / presses the 🔍.
         await page.evaluate(() => document.activeElement?.blur());
@@ -1364,7 +1364,7 @@ try {
                 tabs: document.querySelectorAll('.settings-nav [role="tab"][aria-controls]').length,
                 listbox: q('.custom-dropdown-menu')?.getAttribute('role'),
                 expanded: q('.custom-dropdown-toggle')?.getAttribute('aria-expanded'),
-                pressed: [...document.querySelectorAll('button.filter-btn')].map((b) => b.getAttribute('aria-pressed')).join(','),
+                pressed: [...document.querySelectorAll('button.filter-btn:not(.search-toggle)')].map((b) => b.getAttribute('aria-pressed')).join(','),
             };
         });
         ok(st.unlabelled.length === 0 && st.close, `ARIA: every window is labelled by its title and every close button is named (unlabelled: ${st.unlabelled.join(',') || 'none'})`);
@@ -1379,13 +1379,13 @@ try {
         });
         await page.evaluate(() => {
             document.querySelector('#settings-tab-theme').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-            document.querySelectorAll('button.filter-btn')[1].click();
+            document.querySelectorAll('button.filter-btn:not(.search-toggle)')[1].click();
         });
         const live = await page.evaluate(() => ({
             expanded: document.querySelector('.custom-dropdown-toggle').getAttribute('aria-expanded'),
             tab: document.querySelector('#settings-tab-theme').getAttribute('aria-selected'),
             panel: document.querySelector('#settings-page-theme').classList.contains('active'),
-            pressed: [...document.querySelectorAll('button.filter-btn')].map((b) => b.getAttribute('aria-pressed')).slice(0, 2).join(','),
+            pressed: [...document.querySelectorAll('button.filter-btn:not(.search-toggle)')].map((b) => b.getAttribute('aria-pressed')).slice(0, 2).join(','),
         }));
         ok(opened === 'true' && live.expanded === 'false' && live.tab === 'true' && live.panel && live.pressed === 'false,true',
             `ARIA: states follow the UI — dropdown, keyboard tab switch, filter toggle (${JSON.stringify(live)})`);
