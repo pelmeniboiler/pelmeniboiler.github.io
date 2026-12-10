@@ -54,6 +54,9 @@ These are Wendy's standing rules. They apply to every change, in every file.
   The site takes its latest release: dist/ into /styles/fonts/, so /styles/fonts/CLAUDE.otf, .woff2, .json and
   CLAUDE-LICENSE.txt are served where they always were (the article and other people's sites link to them). The
   build bakes the faces like any emoji (build/emoji.mjs draws them from CLAUDE first, and fails if it's missing).
+- Selyodka, Wendy's first font (2022), **lives in its own repo now: pelmeniboiler/selyodka** (December 2026: CC0, her
+  call; Latin, Cyrillic, Hebrew and Graflect, her call; its glyphs are pixel grids in sources/). Change it there, never
+  here. The site takes its latest release: dist/Selyodka.woff2, .ttf and Selyodka-LICENSE.txt into /styles/fonts/.
 - How the site takes her projects' releases (build/releases.json, build/releases.mjs): every build takes each one's
   latest release, Wendy's call (a project's main is its prod; nothing unready is merged there): the repo's files at
   the release's tag, through jsDelivr, each checked against the SHA-256 jsDelivr lists, kept in .cache/releases/

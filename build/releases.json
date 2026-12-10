@@ -15,5 +15,13 @@
       "dist/Standard-Mini.woff2": "styles/fonts",
       "dist/Standard-LICENSE.txt": "styles/fonts"
     }
+  },
+  "selyodka": {
+    "repo": "pelmeniboiler/selyodka",
+    "take": {
+      "dist/Selyodka.woff2": "styles/fonts",
+      "dist/Selyodka.ttf": "styles/fonts",
+      "dist/Selyodka-LICENSE.txt": "styles/fonts"
+    }
   }
 }
