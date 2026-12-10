@@ -15,5 +15,8 @@
       "dist/Standard-Mini.woff2": "styles/fonts",
       "dist/Standard-LICENSE.txt": "styles/fonts"
     }
+  },
+  "shaon-zmanim": {
+    "repo": "pelmeniboiler/shaon-zmanim"
   }
 }

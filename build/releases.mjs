@@ -1,6 +1,6 @@
 // build/releases.mjs — what the site takes from her other projects' releases (build/releases.json): for each, its
-// repo and "take", which maps a path in the repo (a folder ending in /, or a file) to the folder in the site it goes
-// to. Every build takes each project's latest release (a project's main is its prod: what it releases is ready);
+// repo and "take" (none: only a release widget, as for an app), which maps a path in the repo (a folder ending in /,
+// or a file) to the folder in the site it goes to. Every build takes each project's latest release (a project's main is its prod: what it releases is ready);
 // "tag" in an entry holds one back at that release instead. The files are the repo's at the release's tag (each
 // project's CI commits its dist/ before tagging), served by jsDelivr's CDN, each checked against the SHA-256
 // jsDelivr lists for it. No GitHub API, so no token or rate limit: the latest tag is where github.com's
@@ -116,6 +116,15 @@ export async function fetchReleases(outDir, { log = console.log } = {}) {
     const local = Object.fromEntries((process.env.RELEASES_LOCAL || '').split(',').filter(Boolean).map((x) => x.split('=')));
     const infos = {};
     for (const [name, pin] of Object.entries(pins)) {
+        // No "take": the site takes no files from it (an app: shaon-zmanim), only its widget's lines. Best effort,
+        // as the widget is: no release yet leaves the version line out, and the build goes on.
+        if (!pin.take) {
+            let tag = pin.tag || null;
+            if (!tag) try { tag = await latest(pin.repo); } catch (e) { log(`  ${name}: ${e.message}`); }
+            infos[name] = await releaseInfo(pin.repo, tag, { log });
+            log(`  ${name} ${tag || '(no release)'}: the widget only`);
+            continue;
+        }
         const where = [...new Set(Object.values(pin.take))].map((t) => `/${t}/`).join(', ');
         if (local[name]) {   // a checkout of the repo: its files as the entry's take maps them
             const dir = path.resolve(local[name]);
