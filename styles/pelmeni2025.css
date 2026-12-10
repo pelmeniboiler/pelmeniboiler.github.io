@@ -1804,13 +1804,16 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
         overflow: visible !important;
         padding: 0 !important;
     }
-    /* Hide the interactive desktop: title bars, nav/TOC window, menus, popups. */
+    /* Hide the interactive desktop: title bars, nav/TOC window, menus, popups,
+       the tray and the drawn scrollbar, buttons, and the comment form. */
     .start-menu, #nav-window, .title-bar, .close-btn, .rss-dropdown-container,
     #share-popup, .share-titlebar-btn, #settings-main-window,
-    #blog-filter-container { display: none !important; }
-    /* Every window becomes normal document flow. */
+    #blog-filter-container, #tray, .tray, #pb-scrollbar, button,
+    .cm-form, .cm-bar, .cm-status { display: none !important; }
+    /* Closed windows (keys, zmanim…) stay closed; open ones become normal document flow. */
+    .window.init-closed, .window[style*="display: none"] { display: none !important; }
     .window {
-        position: static !important; display: block !important;
+        position: static !important;
         border: none !important; box-shadow: none !important;
         left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
         width: auto !important; height: auto !important; margin: 0 0 1em 0 !important;
@@ -1818,6 +1821,27 @@ html:not(.js) body#desktop { padding-bottom: 36px; }
     .content, article.content {
         max-height: none !important; overflow: visible !important;
         background: #fff !important; color: #000 !important; padding: 0 !important;
+    }
+    /* Readable on paper: page margins, print-sized type, no fixed widths. */
+    @page { margin: 18mm 16mm; }
+    article.content {
+        font-size: 11pt !important; line-height: 1.5 !important;
+        max-width: none !important; width: auto !important;
+    }
+    article.content p, article.content li { orphans: 3; widows: 3; }
+    pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+    /* Show where links go: external ones as written, the site's own with its address. */
+    article.content a[href^="http"]:not(:has(img, picture))::after,
+    article.content a[href^="mailto:"]::after {
+        content: " (" attr(href) ")";
+    }
+    article.content a[href^="/"]:not(:has(img, picture))::after {
+        content: " (pelmeniboiler.github.io" attr(href) ")";
+    }
+    article.content a[href^="http"]::after, article.content a[href^="mailto:"]::after,
+    article.content a[href^="/"]::after {
+        font-size: 0.85em; overflow-wrap: anywhere;
+        direction: ltr; unicode-bidi: isolate;
     }
     /* Real images (no e-ink monochrome filter), fit to the page. */
     img, iframe { filter: none !important; max-width: 100% !important; height: auto !important; }
