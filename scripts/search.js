@@ -1,20 +1,17 @@
-// /scripts/search.js — search.posts: every post, in every language it is in.
-// Loaded by module-loader.js once the window is first shown (the tray's 🔍, the / key, /#search). The index,
-// /blog/search-index.json, is written by the build (build/build.mjs, generateSearchIndex) and fetched here
-// once. The language chips are the blog list's own (.filter-btn); 🌐 is all of them.
+// /scripts/search.js — the blog list's search box (Wendy: a box above the filter buttons).
+// Loaded by blog-loader.js the first time something is typed in it; fetches /blog/search-index.json once (written by
+// the build: build/build.mjs, generateSearchIndex), every post in every language it is in. A card that doesn't match
+// is hidden (.search-miss), whatever the filter buttons show; one that does gets the words around the match, and the
+// languages it matched in when that isn't only the reader's.
 (() => {
-    const win = document.getElementById('search-window');
-    const input = document.getElementById('search-input');
-    const chips = document.getElementById('search-filter');
-    const list = document.getElementById('search-results');
-    if (!win || !input || !chips || !list || win.dataset.ready) return;
-    win.dataset.ready = '1';
+    const input = document.getElementById('blog-search');
+    const list = document.getElementById('blog-posts-list');
+    if (!input || !list || input.dataset.ready) return;
+    input.dataset.ready = '1';
 
     const RTL = new Set(['he', 'ar', 'fa', 'ur']);
-    const MAX = 30;          // results drawn at once
     const AROUND = 70;       // characters of context on each side of a match
     let index = null;
-    let chosen = 'all';
 
     // Case, accents and niqqud don't count: each character's folded form, and where in the original it came from.
     const fold = (s) => {
@@ -30,53 +27,8 @@
         return { s: out, at };
     };
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
     const readerLang = () => document.documentElement.lang || 'en';
-
-    const load = async () => {
-        list.setAttribute('aria-busy', 'true');
-        try {
-            const res = await fetch('/blog/search-index.json');
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            for (const p of data.posts) for (const e of Object.values(p.entries)) {
-                e.ft = fold(e.t); e.fd = fold(e.d); e.fx = fold(e.x);
-            }
-            index = data;
-            drawChips();
-            run();
-        } catch (err) {
-            console.error('search.posts: no index', err);
-            list.innerHTML = '<p class="search-none">∅</p>';
-        } finally {
-            list.removeAttribute('aria-busy');
-        }
-    };
-
-    function drawChips() {
-        const chip = (value, html, lang) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = `filter-btn${value === chosen ? ' active' : ''}`;
-            b.dataset.lang = value;
-            b.setAttribute('aria-pressed', String(value === chosen));
-            if (lang && lang !== 'gt') b.lang = lang;
-            b.innerHTML = html;
-            return b;
-        };
-        chips.innerHTML = '';
-        chips.appendChild(chip('all', '<span class="symbol" aria-hidden="true">🌐</span>'));
-        chips.lastChild.setAttribute('aria-label', 'all');
-        for (const [l, name] of Object.entries(index.langs)) chips.appendChild(chip(l, `<span class="search-lang-name">${name || l}</span>`, l));
-    }
-
-    chips.addEventListener('click', (e) => {
-        const b = e.target.closest('.filter-btn');
-        if (!b) return;
-        chosen = b.dataset.lang;
-        chips.querySelectorAll('.filter-btn').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-        run();
-    });
+    const langAttrs = (l) => `${l === 'gt' ? '' : ` lang="${l}"`} dir="${RTL.has(l) ? 'rtl' : 'ltr'}"`;
 
     // Every word of the query in the title, blurb or text; the title counts most.
     function score(e, terms) {
@@ -89,7 +41,7 @@
         return s;
     }
 
-    // The original text, its matches marked.
+    // The original text between from and to, its matches marked.
     function marked(f, orig, terms, from, to) {
         const hits = [];
         for (const t of terms) {
@@ -115,48 +67,71 @@
         return `${from > 0 ? '… ' : ''}${marked(e.fx, e.x, terms, from, to)}${to < e.x.length ? ' …' : ''}`;
     }
 
-    const href = (slug, lang) => `/blog/${slug}/${lang}/`;
-    const langAttrs = (l) => `${l === 'gt' ? '' : ` lang="${l}"`} dir="${RTL.has(l) ? 'rtl' : 'ltr'}"`;
+    const cards = () => [...list.querySelectorAll('.blog-post')];
+    const slugOf = (card) => card.querySelector('a[data-slug]')?.dataset.slug;
+
+    function clear() {
+        list.querySelectorAll('.search-found, .search-none').forEach((el) => el.remove());
+        cards().forEach((c) => c.classList.remove('search-miss'));
+    }
 
     function run() {
         if (!index) return;
-        const q = fold(input.value.trim()).s;
-        const terms = q.split(/\s+/).filter(Boolean);
-        list.innerHTML = '';
+        clear();
+        const terms = fold(input.value.trim()).s.split(/\s+/).filter(Boolean);
         if (!terms.length) return;
         const reader = readerLang();
-        const found = [];
-        for (const p of index.posts) {
-            const langs = chosen === 'all' ? Object.keys(p.entries) : (p.entries[chosen] ? [chosen] : []);
-            const hits = langs.map((l) => ({ l, s: score(p.entries[l], terms) })).filter((h) => h.s);
-            if (!hits.length) continue;
-            // One result per post: in the reader's language where it matches, else English, else the best match.
+        let shown = 0;
+        for (const card of cards()) {
+            const p = index.posts[slugOf(card)];
+            const hits = p ? Object.keys(p.entries).map((l) => ({ l, s: score(p.entries[l], terms) })).filter((h) => h.s) : [];
+            if (!hits.length) { card.classList.add('search-miss'); continue; }
+            if (card.style.display !== 'none') shown++;
+            // The words around the match: in the reader's language where it matches, else English, else the best.
             const best = hits.find((h) => h.l === reader) || hits.find((h) => h.l === 'en') || hits.reduce((a, b) => (b.s > a.s ? b : a));
-            found.push({ p, best, others: hits.filter((h) => h !== best).map((h) => h.l), s: Math.max(...hits.map((h) => h.s)) });
+            const langs = hits.length === 1 && best.l === reader ? ''
+                : `<span class="search-langs">${hits.map((h) => `<a href="/blog/${p.slug}/${h.l}/"${langAttrs(h.l)}${h === best ? ' class="search-here"' : ''}>${index.langs[h.l] || h.l}</a>`).join('')}</span>`;
+            const found = document.createElement('p');
+            found.className = 'search-found';
+            found.innerHTML = `<span class="search-snippet"${langAttrs(best.l)}>${snippet(p.entries[best.l], terms)}</span>${langs}`;
+            const more = card.querySelector('a[href]:not([data-key]):not(.post-thumb)')?.closest('p');
+            card.insertBefore(found, more || null);
         }
-        found.sort((a, b) => b.s - a.s);
-        if (!found.length) { list.innerHTML = '<p class="search-none">∅</p>'; return; }
-        list.innerHTML = found.slice(0, MAX).map(({ p, best, others }) => {
-            const e = p.entries[best.l];
-            const more = others.map((l) => `<a class="search-other" href="${href(p.slug, l)}"${langAttrs(l)}>${index.langs[l] || l}</a>`).join('');
-            return `<article class="search-result"${langAttrs(best.l)}>
-  <h3 aria-level="2"><a href="${href(p.slug, best.l)}">${marked(e.ft, e.t, terms, 0, e.t.length)}</a></h3>
-  <p class="search-snippet">${snippet(e, terms)}</p>
-  <p class="search-langs"><span class="search-here">${index.langs[best.l] || best.l}</span>${more}</p>
-</article>`;
-        }).join('');
+        if (!shown) list.insertAdjacentHTML('beforeend', '<p class="search-none">∅</p>');
     }
+
+    const load = async () => {
+        list.setAttribute('aria-busy', 'true');
+        try {
+            const res = await fetch('/blog/search-index.json');
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const posts = {};
+            for (const p of data.posts) {
+                for (const e of Object.values(p.entries)) { e.ft = fold(e.t); e.fd = fold(e.d); e.fx = fold(e.x); }
+                posts[p.slug] = p;
+            }
+            index = { langs: data.langs, posts };
+            run();
+        } catch (err) {
+            console.error('blog search: no index', err);
+        } finally {
+            list.removeAttribute('aria-busy');
+        }
+    };
 
     input.addEventListener('input', run);
     input.addEventListener('keydown', (e) => {
-        // Enter opens the first result. Esc empties the field; on an empty one it hands the keys back to the
-        // window's title bar, where Esc closes it as it does any window.
-        if (e.key === 'Enter') { const a = list.querySelector('.search-result a'); if (a) { e.preventDefault(); a.click(); } }
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            if (input.value) { input.value = ''; run(); } else win.querySelector(':scope > .title-bar')?.focus();
+        // Enter opens the first post found; Esc empties the box.
+        if (e.key === 'Enter') {
+            const card = cards().find((c) => !c.classList.contains('search-miss') && c.style.display !== 'none');
+            const a = card && card.querySelector('h3 a');
+            if (a && input.value.trim()) { e.preventDefault(); a.click(); }
         }
+        if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; run(); }
     });
+    // A filter button pressed while searching: count again what is left to see.
+    document.getElementById('blog-filter-container')?.addEventListener('click', (e) => { if (e.target.closest('.filter-btn')) setTimeout(run); });
     // The reader's language changed: their language leads again.
     document.addEventListener('translationsReady', run);
 

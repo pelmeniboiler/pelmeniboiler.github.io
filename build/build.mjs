@@ -578,18 +578,18 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
 }
 
 /**
- * /blog/search-index.json, for search.posts (scripts/search.js): every post in every language it is in, its
- * title, blurb and words as plain text, from the same baked article the zine takes (demos and the like left out).
- * Fetched only when the window is opened.
+ * /blog/search-index.json, for the blog list's search box (scripts/search.js): every post in every language it is
+ * in, its title, blurb and words as plain text, from the same baked article the zine takes (demos and the like left
+ * out). Fetched only once something is typed in the box.
  */
 async function generateSearchIndex(zineArticles, manifestItems, localizationData, blogDir) {
     const byLang = new Map(zineArticles.map((a) => [`${a.slug}/${a.lang}`, a]));
     // A space where a block starts or ends (table cells, paragraphs…), so their words don't run together.
     const BLOCK = /<(\/?)(p|div|li|dt|dd|td|th|tr|h[1-6]|br|hr|figure|figcaption|caption|blockquote|pre|section|table|ul|ol|dl|aside|details|summary)\b/gi;
-    // Charts' labels, styles and scripts are not words of the post.
+    // Charts' labels, styles and scripts are not words of the post; its title (h1) is in the index already.
     const text = (html) => {
         const root = JSDOM.fragment(`<div>${html.replace(BLOCK, ' <$1$2')}</div>`).firstChild;
-        root.querySelectorAll('svg, style, script, noscript, template').forEach((el) => el.remove());
+        root.querySelectorAll('svg, style, script, noscript, template, h1').forEach((el) => el.remove());
         return root.textContent.replace(/\s+/g, ' ').trim();
     };
     const posts = manifestItems.map((p) => {
@@ -631,7 +631,10 @@ function buildBlogListMarkup(manifestItems, localizationData) {
         `<label class="filter-btn filter-label" for="bf-${slugKw(kw)}"><span class="symbol">${icon}</span> <span class="fb-name">${kw}</span></label>`;
     const noJsRules = keywords.map((kw) =>
         `html:not(.js) .window:has(#bf-${slugKw(kw)}:checked) .blog-post:not([data-keywords*="${kw}"]){display:none}`).join('\n');
-    const filtersHtml = [filterBtn('All', '✧', true),
+    // Search, above the buttons (Wendy): scripts/blog-loader.js fetches the index (generateSearchIndex) once
+    // something is typed, and scripts/search.js hides the cards that don't match.
+    const searchBox = '<label class="blog-search"><span class="symbol">🔍</span><input type="text" id="blog-search" role="searchbox" aria-label="search" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>';
+    const filtersHtml = [searchBox, filterBtn('All', '✧', true),
         ...keywords.map((kw) => filterBtn(kw, KEYWORD_ICONS[kw] || '◆', false)),
         filterRadio('All', '✧', true),
         ...keywords.map((kw) => filterRadio(kw, KEYWORD_ICONS[kw] || '◆', false)),

@@ -1154,48 +1154,48 @@ try {
         await ctx.close();
     }
 
-    // ============ SEARCH (search.posts) ============
+    // ============ SEARCH (the blog list's box) ============
     {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const page = await ctx.newPage();
+        const asked = [];
+        page.on('request', (r) => { if (/search(-index\.json|\.js)/.test(r.url())) asked.push(r.url()); });
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
         await page.waitForFunction(() => document.querySelector('#blog-window > .title-bar')?.tabIndex === 0, null, { timeout: 8000 });
         const index = await (await fetch(`${BASE}/blog/search-index.json`)).json();
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
         const every = manifest.every((m) => (m.languages || []).every((l) => index.posts.find((p) => p.slug === m.slug)?.entries[l]?.x));
         ok(every, `Search: the index has every post in every language it is in (${index.posts.length} posts)`);
+        const above = await page.evaluate(() => { const box = document.getElementById('blog-search'), btn = document.querySelector('#blog-filter-container .filter-btn'); return !!box && box.getBoundingClientRect().bottom <= btn.getBoundingClientRect().top; });
+        await page.waitForTimeout(300);
+        ok(above && asked.length === 0, `Search: the box is above the filter buttons, and nothing of it loads before something is typed (${asked.length})`);
 
-        // / does what the tray's 🔍 does: opens the window, ready to type in.
+        // / goes to the box, as clicking it does.
         await page.keyboard.press('/');
-        await page.waitForFunction(() => document.querySelectorAll('#search-filter .filter-btn').length > 1, null, { timeout: 8000 });
-        const opened = await page.evaluate(() => getComputedStyle(document.getElementById('search-window')).display !== 'none' && document.activeElement?.id === 'search-input');
-        ok(opened, 'Search: / opens search.posts with the field focused');
+        ok(await page.evaluate(() => document.activeElement?.id === 'blog-search'), 'Search: / puts the cursor in the box');
 
-        // A word from a German page: found under All and under Deutsch, not under 日本語.
-        const de = index.posts.find((p) => p.entries.de && p.entries.ja);
-        const word = de.entries.de.t.split(/\s+/).find((w) => w.length > 4).replace(/[^\p{L}]/gu, '');
+        // A word only a German page has: its post stays, marked, with Deutsch among the languages it was found in.
+        const de = index.posts.find((p) => p.entries.de && p.entries.en);
+        const word = de.entries.de.t.split(/\s+/).map((w) => w.replace(/[^\p{L}]/gu, '')).find((w) => w.length > 4 && !de.entries.en.x.toLowerCase().includes(w.toLowerCase()));
         await page.keyboard.type(word);
-        const count = () => page.evaluate(() => document.querySelectorAll('#search-results .search-result').length);
-        const all = await count();
-        const marks = await page.evaluate(() => document.querySelectorAll('#search-results mark').length);
-        await page.click('#search-filter .filter-btn[data-lang="de"]');
-        const onlyDe = await page.evaluate(() => [...document.querySelectorAll('#search-results .search-result')].every((r) => r.lang === 'de'));
-        const nDe = await count();
-        await page.click('#search-filter .filter-btn[data-lang="ja"]');
-        const jaHasDe = await page.evaluate((s) => [...document.querySelectorAll('#search-results a')].some((a) => a.getAttribute('href') === `/blog/${s}/de/`), de.slug);
-        ok(all > 0 && marks > 0 && nDe > 0 && onlyDe && !jaHasDe, `Search: "${word}" found and marked (${all}); the language chips narrow it (de ${nDe}, ja without the German page)`);
-        await page.click('#search-filter .filter-btn[data-lang="all"]');
-        await page.focus('#search-input');
+        await page.waitForFunction(() => document.querySelector('#blog-posts-list .search-miss'), null, { timeout: 8000 });
+        const r = await page.evaluate((s) => {
+            const shown = [...document.querySelectorAll('#blog-posts-list .blog-post')].filter((c) => getComputedStyle(c).display !== 'none');
+            const card = shown.find((c) => c.querySelector(`a[data-slug="${s}"]`));
+            return { shown: shown.length, all: document.querySelectorAll('#blog-posts-list .blog-post').length, mark: !!card?.querySelector('mark'),
+                de: !!card?.querySelector(`.search-langs a[href="/blog/${s}/de/"]`) };
+        }, de.slug);
+        ok(r.shown > 0 && r.shown < r.all && r.mark && r.de, `Search: "${word}" keeps only the posts that have it, marked, in the language it was found in (${JSON.stringify(r)})`);
         await page.keyboard.press('Escape');
-        const cleared = await page.evaluate(() => document.getElementById('search-input').value === '' && !document.querySelector('#search-results .search-result'));
-        ok(cleared, 'Search: Esc empties the field');
+        const cleared = await page.evaluate(() => document.getElementById('blog-search').value === '' && !document.querySelector('.search-miss, .search-found'));
+        ok(cleared, 'Search: Esc empties the box and every post is back');
         await ctx.close();
 
         const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const p2 = await c2.newPage();
         await p2.goto(`${BASE}/search/`, { waitUntil: 'load' });
-        await p2.waitForFunction(() => document.getElementById('search-window') && getComputedStyle(document.getElementById('search-window')).display !== 'none', null, { timeout: 8000 }).catch(() => {});
-        ok(await p2.evaluate(() => location.hash === '#search' && getComputedStyle(document.getElementById('search-window')).display !== 'none'), 'Search: /search opens search.posts');
+        await p2.waitForFunction(() => document.activeElement?.id === 'blog-search', null, { timeout: 8000 }).catch(() => {});
+        ok(await p2.evaluate(() => location.hash === '#search' && document.activeElement?.id === 'blog-search'), 'Search: /search lands in the box');
         await c2.close();
     }
 

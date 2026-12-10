@@ -294,6 +294,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // The search box above the buttons: its script, and the index it fetches, only once something is typed.
+    const searchBox = document.getElementById('blog-search');
+    if (searchBox) {
+        const loadSearch = () => {
+            searchBox.removeEventListener('input', loadSearch);
+            const s = document.createElement('script');
+            s.src = '/scripts/search.js';
+            document.body.appendChild(s);
+        };
+        searchBox.addEventListener('input', loadSearch);
+    }
+
     // If the blog list was baked in at build time, enhance it in place (no fetch);
     // otherwise fall back to fetching the manifest and rendering client-side.
     if (postsListContainer.querySelector('.blog-post')) {
