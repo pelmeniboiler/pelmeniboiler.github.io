@@ -232,7 +232,9 @@ export function disbandArmy(world, army, why = 'disbanded') {
     world.armies = world.armies.filter((a) => a !== army);
 }
 function destroyArmy(world, army) {
-    army.levy = [];   // the dead do not come home
+    // a routed army scatters: its surviving levies straggle home (the fallen are already gone from army.size)
+    if (army.size > 0 && army.levy && army.levy.length) returnLevy(world, army);
+    army.levy = [];
     if (army.company >= 0) { const inst = instById(world, army.company); if (inst) inst.men = 0; endContract(world, inst, army, 'destroyed'); }
     world.armies = world.armies.filter((a) => a !== army);
 }
@@ -289,7 +291,7 @@ export function resolveBattle(world, prov, attackers, defenders, rng = rngOf(wor
     const attackersWin = sA > sD;
     const win = attackersWin ? attackers : defenders, lose = attackersWin ? defenders : attackers;
     const ratio = Math.max(sA, sD) / Math.max(1, Math.min(sA, sD));
-    const loseFrac = Math.min(0.7, 0.15 + 0.1 * ratio), winFrac = Math.max(0.03, 0.15 / ratio);
+    const loseFrac = Math.min(0.5, 0.08 + 0.07 * ratio), winFrac = Math.max(0.02, 0.1 / ratio);
     let winLoss = 0, loseLoss = 0;
     for (const a of win) { const l = Math.floor(a.size * winFrac); a.size -= l; winLoss += l; a.morale = clamp(num(a.morale) - 10, 0, 100); }
     for (const a of lose) { const l = Math.floor(a.size * loseFrac); a.size -= l; loseLoss += l; a.morale = clamp(num(a.morale) - 35, 0, 100); }

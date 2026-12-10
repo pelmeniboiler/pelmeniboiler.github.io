@@ -19,6 +19,7 @@ import { logEvent, newId, addModifier, nameIsAllowed } from './state.js';
 import { rngOf } from './rng.js';
 import * as war from './war.js';
 import * as politics from './politics.js';
+import { spendOnConstruction } from './economy.js';
 
 const { provOf, realmById, charById, armyById, warById, instById, rulerRealm } = war;
 export const PROPOSAL_MONTHS = 3;
@@ -268,7 +269,7 @@ export const COMMANDS = {
         apply(world, actor, { province, building }) {
             const p = provOf(world, province); const b = builder(world, actor, p);
             const lvl = nextLevel(p, building, b.owner); const cost = buildCost(building, lvl);
-            pay(world, actor, b.source, cost);
+            pay(world, actor, b.source, cost); spendOnConstruction(world, p.id, cost);
             p.buildings ||= [];
             if (lvl === 1) p.buildings.push({ type: building, level: 1, owner: b.owner, workers: 0, profit: 0 });
             else p.buildings.find((x) => x.type === building && sameOwner(x.owner, b.owner)).level = lvl;
@@ -288,7 +289,7 @@ export const COMMANDS = {
         },
         apply(world, actor, { province }) {
             const p = provOf(world, province); const b = builder(world, actor, p); const cost = fortCost(num(p.fort));
-            pay(world, actor, b.source, cost); p.fort = num(p.fort) + 1;
+            pay(world, actor, b.source, cost); spendOnConstruction(world, p.id, cost); p.fort = num(p.fort) + 1;
             return [logEvent(world, 'fort', `${cname(actor)} raises the walls of ${pname(p)} to level ${p.fort}.`, { who: [actor.id], provinces: [p.id], realms: [p.owner] })];
         },
         options(world, actor) { return COMMANDS.build.options(world, actor); },
@@ -307,7 +308,7 @@ export const COMMANDS = {
         },
         apply(world, actor, { province, size }) {
             const p = provOf(world, province); const l = levyFor(world, actor, p);
-            pay(world, actor, l.source, war.raiseCost(size));
+            pay(world, actor, l.source, war.raiseCost(size)); spendOnConstruction(world, p.id, war.raiseCost(size));
             const army = war.raiseLevy(world, l.realm, p.id, size, actor.id);
             return [logEvent(world, 'levy', `${cname(actor)} raises ${army.size} men in ${pname(p)}.`, { who: [actor.id], provinces: [p.id], realms: [l.realm], data: { army: army.id, size: army.size } })];
         },
@@ -802,7 +803,7 @@ export const COMMANDS = {
         },
         apply(world, actor, { kind, province, job }) {
             const p = provOf(world, province), cost = FOUND_COST[kind];
-            actor.wealth -= cost;
+            actor.wealth -= cost; spendOnConstruction(world, p.id, cost - Math.floor(cost / 2));
             const base = kind === 'guild' ? `${pname(p)} ${job}s' guild` : kind === 'merchant_house' ? `${actor.family || actor.name} trading house of ${pname(p)}` : `${pname(p)} free company`;
             const name = nameIsAllowed(base) ? base : `Institution ${world.nextId}`;
             const inst = { id: newId(world), kind, name, leader: actor.id, seat: p.id, culture: actor.culture, religion: actor.religion, job: kind === 'guild' ? job : null, wealth: Math.floor(cost / 2), influence: 10 };
@@ -835,7 +836,7 @@ export const COMMANDS = {
             const p = provOf(world, province);
             const owner = using === 'institution' ? { kind: 'inst', id: actor.institution } : { kind: 'char', id: actor.id };
             const lvl = nextLevel(p, building, owner), cost = buildCost(building, lvl);
-            pay(world, actor, using, cost);
+            pay(world, actor, using, cost); spendOnConstruction(world, p.id, cost);
             p.buildings ||= [];
             if (lvl === 1) p.buildings.push({ type: building, level: 1, owner, workers: 0, profit: 0 });
             else p.buildings.find((x) => x.type === building && sameOwner(x.owner, owner)).level = lvl;
