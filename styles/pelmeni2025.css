@@ -247,7 +247,7 @@
 /*FONT-SLICES:END*/
 @font-face {
   font-family: 'Selyodka';
-  src: url('fonts/Selyodka_Proportional.woff2') format('woff2'), url('fonts/Selyodka_Proportional.ttf') format('truetype');
+  src: url('fonts/Selyodka.woff2') format('woff2'), url('fonts/Selyodka.ttf') format('truetype');
   font-display: swap;
 }
 /* ShZh: Ш ZWJ Ж is the mark, one glyph (build/shzh-font.py). Bold is version 8's mark, logo/shzh.svg; normal, the drawing
