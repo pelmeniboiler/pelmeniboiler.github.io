@@ -1009,7 +1009,7 @@ return { SHAPES, cursorURI };
             if (!glyph) return;
             glyph.textContent = playing ? '⏸' : '▶';
             if (window.pbEmoji) window.pbEmoji.convert(glyph);
-            art.setAttribute('aria-label', `${playing ? '⏸' : '▶'} Telstar`);
+            art.setAttribute('aria-pressed', playing ? 'true' : 'false');   // its name is Telstar; ▶ and ⏸ are decoration
         };
         if (audioPlayer) {
             audioPlayer.addEventListener('play', () => show(true));

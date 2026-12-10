@@ -8,10 +8,13 @@
 .comments .cm-item { border-top: 2px dashed var(--border-color, currentColor); padding: 0.6em 0; }
 .comments .cm-who { font-family: monospace; font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; }
 .comments .cm-flag { position: relative; white-space: nowrap; }
+.comments .cm-pic { display: inline-block; }
 /* Off this site, a flag is its stencil (scripts/comments.js): its dark in the text colour, its light the page. */
 .comments .cm-fl { display: inline-block; height: 1em; vertical-align: -0.125em; background: currentColor;
     -webkit-mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; }
-.comments .cm-pic .cm-emoji { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The emoji over its picture, unseen, so selecting the picture copies it (as styles/pelmeni2025.css does .emoji-t). */
+.comments .cm-fl { pointer-events: none; }
+.comments .cm-pic .cm-emoji { position: absolute; inset: 0; overflow: hidden; opacity: 0; white-space: nowrap; text-align: center; font-family: sans-serif; }
 .comments .cm-ip { font-family: monospace; }
 .comments .cm-text { margin: 0.3em 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comments .cm-form { display: flex; flex-direction: column; gap: 0.5em; }

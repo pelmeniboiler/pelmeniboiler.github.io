@@ -18,6 +18,8 @@
 //   .settings-nav          → tablist / tab / tabpanel, wired to each other
 //   .filter-btn            → aria-pressed
 //   .folder-crumbs         → aria-label="Breadcrumb"
+//   a home link of symbols → aria-label="back to index" (Wendy)
+//   (Ornaments framing a label, ❯ name ❮, are hidden at runtime by scripts/emoji.js, after translations.)
 //
 // Every rule only ever ADDS an attribute that is not already there, so the
 // step is idempotent and anything written by hand in the source wins.
@@ -154,6 +156,11 @@ export function ariaDocument(doc) {
     // Filter buttons are toggles.
     for (const btn of root.querySelectorAll('button.filter-btn')) {
         set(btn, 'aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
+    }
+
+    // The home link in a post's nav is only symbols (⌂←), read as "house, leftwards arrow": Wendy's name for it.
+    for (const a of root.querySelectorAll('a[href="/index.html"], a[href="/"], a[href="../index.html"]')) {
+        if (!a.title && !/[\p{L}\p{N}]/u.test(a.textContent)) set(a, 'aria-label', 'back to index');
     }
 
     for (const nav of root.querySelectorAll('nav.folder-crumbs')) {

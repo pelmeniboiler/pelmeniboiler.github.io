@@ -412,12 +412,24 @@ body.eink-mode .symbol {
    that is about to become SVG. Nothing is hidden — letters used as icons (ש)
    and already-drawn SVG show at once. */
 html.emoji-pending .symbol { font-family: sans-serif; }
-.emoji { position: relative; white-space: nowrap; }
+.emoji { position: relative; display: inline-block; white-space: nowrap; }
 .emoji > svg { fill: currentColor; overflow: visible; }
-/* font-family: the hidden character must NOT inherit the emoji stack from
+.emoji > svg, .emoji > .fl { pointer-events: none; }
+/* The character lies over its picture, unseen, the picture's size: what the pointer meets there is the character, so
+   a drag, a double click or a line's end selects and copies it (as a 1px box beside the picture, it was left out
+   whenever a selection ended on an emoji). .emoji is an inline-block so the end of a line is after the character,
+   not between it and the picture.
+   font-family: the hidden character must NOT inherit the emoji stack from
    .symbol, or the browser downloads megabytes of emoji fonts to draw a
    glyph nobody sees. */
-.emoji-t { font-family: sans-serif; position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.emoji-t { font-family: sans-serif; position: absolute; inset: 0; overflow: hidden; opacity: 0; white-space: nowrap; text-align: center; }
+/* Selected (scripts/emoji.js marks it): drawn as selected text is, in ::selection's colours below; a flag in its two
+   colours swapped, through its stencil, as Funky and Zikit draw flags. */
+.emoji-sel { background-color: var(--text-color); color: var(--bg-color); --fl-sel-light: var(--flag-dark); --fl-sel-dark: var(--flag-light); }
+:root .emoji.emoji-sel > .fl { background: none; --flag-light: var(--fl-sel-light); --flag-dark: var(--fl-sel-dark); }
+:root .emoji.emoji-sel > .fl::before, :root .emoji.emoji-sel > .fl::after { content: ''; position: absolute; inset: 0; -webkit-mask: var(--fl-st) 0 0 / 100% 300% no-repeat; mask: var(--fl-st) 0 0 / 100% 300% no-repeat; }
+:root .emoji.emoji-sel > .fl::before { background: var(--flag-light); }
+:root .emoji.emoji-sel > .fl::after { background: var(--flag-dark); -webkit-mask-position: 0 50%; mask-position: 0 50%; }
 /* Flags in text (build/flag-images.mjs): a picture per theme, coloured at build, named by the page's rule
    for each flag (--fl-<theme>); Funky and Zikit, whose colours the browser picks, paint a stencil
    (--fl-st: the shape, then the dark with the edge dark, then with the edge light) in --flag-light and
@@ -732,14 +744,15 @@ p { font-size: 14px; margin-bottom: 0.8em; }
 *:focus { outline: none; }
 ::selection { background-color: var(--text-color); color: var(--bg-color); }
 
-:root.funky-mode ::selection,
-:root.champagne-mode ::selection,
-:root.bubblegum-mode ::selection,
-:root.techelet-mode ::selection,
-:root.zelyonny-mode ::selection,
-:root.akai-mode ::selection,
-:root.rindswurst-mode ::selection,
-:root.tapuz-mode ::selection {
+/* .emoji-sel: a selected emoji (scripts/emoji.js), in the same colours. */
+:root.funky-mode ::selection, :root.funky-mode .emoji-sel,
+:root.champagne-mode ::selection, :root.champagne-mode .emoji-sel,
+:root.bubblegum-mode ::selection, :root.bubblegum-mode .emoji-sel,
+:root.techelet-mode ::selection, :root.techelet-mode .emoji-sel,
+:root.zelyonny-mode ::selection, :root.zelyonny-mode .emoji-sel,
+:root.akai-mode ::selection, :root.akai-mode .emoji-sel,
+:root.rindswurst-mode ::selection, :root.rindswurst-mode .emoji-sel,
+:root.tapuz-mode ::selection, :root.tapuz-mode .emoji-sel {
     background-color: var(--theme-accent-color);
     color: var(--theme-bg-color);
 }
