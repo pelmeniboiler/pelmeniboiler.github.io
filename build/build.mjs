@@ -23,6 +23,7 @@ import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
+import { minifyAssets, minifyJs } from './minify.mjs';
 
 // Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
 let RELEASES = {};
@@ -434,6 +435,9 @@ async function main() {
 
     console.log('Stamping the build id into Settings → Information...');
     await stampBuildId(ROOT_DIR, assetVersion);
+
+    console.log('Minifying the scripts and stylesheets...');
+    await minifyAssets(ROOT_DIR);
 
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }
@@ -1062,7 +1066,8 @@ async function inlineThemeLoader(rootDir) {
     // Fill in the theme → stylesheet table (see build/css-split.mjs).
     const filled = (await fs.readFile(loaderPath, 'utf-8')).replace('/*THEME-CSS*/{}', JSON.stringify(THEME_CSS));
     await fs.writeFile(loaderPath, filled);
-    const code = filled.replace(/<\/script/gi, '<\\/script');
+    // Each page carries it, so it goes in minified (build/minify.mjs).
+    const code = (await minifyJs(filled, 'scripts/theme-loader.js')).replace(/<\/script/gi, '<\\/script');
     // ...and have each page link the active theme's sheet right after the main one.
     // A script may hold such a <link> as text (sofrut's export template): skip whole scripts.
     const MAIN_CSS = /(<script\b[^>]*>[\s\S]*?<\/script>)|(<link\b[^>]*\bhref="[^"]*pelmeni2025\.css[^"]*"[^>]*>)(?!<script>window\.pbThemeLink)/g;

@@ -18,6 +18,13 @@ slices whose range covers a character actually on that page:
     FrankRuhl  (the body font, every page) latin · hebrew · rest: 74 KB whole, 48 KB for an
                English page; and FrankRuhlTray, the tray clock's eleven Hebrew characters
 
+FrankRuhl is variable (weights 300–900), and its weight axis is most of each slice's bytes. A
+page sets it in regular and bold, so its Latin, the slice every page loads, is also cut at those two
+weights (STATIC): about 16 KB each against 45 KB for the whole. Every other weight (the Information
+tab's 900) still comes from the variable slice, so nothing looks different. A family's faces must
+share their weights, or bold Hebrew would leave FrankRuhl: so each FrankRuhl slice is declared once per
+weight and per range between them, the same file where it has no cut of its own (fetched once).
+
 Slices follow Unicode blocks, so one stray character (an IPA ɪ, a ①) costs a
 few KB, not the hundred-odd its neighbours would add.
 
@@ -26,11 +33,13 @@ are written into styles/pelmeni2025.css between the FONT-SLICES markers.
 """
 from pathlib import Path
 import re
+import io
 import sys
 
 try:
     from fontTools.ttLib import TTFont
     from fontTools import subset
+    from fontTools.varLib import instancer
     import brotli  # noqa: F401
 except ImportError:
     sys.exit("font-slices.py needs: pip install fonttools brotli")
@@ -77,6 +86,25 @@ PLAN = [
     # couldn't do it: on a Hebrew page its letters would come from one file and their points from another.
     ("FrankRuhlTray", "FrankRuhl.ttf", [("tray", TRAY)], 0, ["*"]),
 ]
+
+
+# Families whose slices are also cut at fixed weights, and which slices get the cuts (see above).
+STATIC = {"FrankRuhl": ([400, 700], {"latin"})}
+
+
+def weight_faces(axis, cuts):
+    """The variable font's weight range → [(font-weight descriptor, cut weight or None)], each cut
+    weight on its own and the ranges between them, so that every face of the family has the same ones."""
+    lo, hi = axis
+    out, at = [], lo
+    for w in cuts:
+        if at < w:
+            out.append((f"{at} {w - 1}" if at < w - 1 else f"{at}", None))
+        out.append((f"{w}", w))
+        at = w + 1
+    if at <= hi:
+        out.append((f"{at} {hi}" if at < hi else f"{at}", None))
+    return out
 
 
 def to_ranges(cps, gap=0, keep_out=()):
@@ -129,12 +157,35 @@ def main():
             sub.populate(unicodes=sorted(want))
             sub.subset(font)
             font.flavor = "woff2"
-            out = OUT / f"{Path(src).stem}-{name}.woff2"
-            font.save(out)
-            print(f"  {out.name:30} {out.stat().st_size / 1e3:7.1f} KB  ({len(want)} characters)")
-            rules.append(
-                f"@font-face {{\n  font-family: '{family}';\n  src: url('fonts/slices/{out.name}') format('woff2');\n"
-                f"  font-display: swap;\n  unicode-range: {css_range(to_ranges(want, gap if ranges is None else 0, cmap - want))};\n}}")
+            urange = css_range(to_ranges(want, gap if ranges is None else 0, cmap - want))
+            face = lambda file, weight=None: (
+                f"@font-face {{\n  font-family: '{family}';\n  src: url('fonts/slices/{file}') format('woff2');\n"
+                + (f"  font-weight: {weight};\n" if weight else "")
+                + f"  font-display: swap;\n  unicode-range: {urange};\n}}")
+            if family not in STATIC:
+                out = OUT / f"{Path(src).stem}-{name}.woff2"
+                font.save(out)
+                print(f"  {out.name:30} {out.stat().st_size / 1e3:7.1f} KB  ({len(want)} characters)")
+                rules.append(face(out.name))
+                continue
+            # A slice of a family cut at fixed weights: the variable slice, and the cuts where this slice has them.
+            cuts, cut_slices = STATIC[family]
+            axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
+            buf = io.BytesIO()
+            font.save(buf)
+            var = f"{Path(src).stem}-{name}{'-var' if name in cut_slices else ''}.woff2"
+            (OUT / var).write_bytes(buf.getvalue())
+            print(f"  {var:30} {(OUT / var).stat().st_size / 1e3:7.1f} KB  ({len(want)} characters)")
+            for weight, cut in weight_faces((int(axis.minValue), int(axis.maxValue)), cuts):
+                file = var
+                if cut is not None and name in cut_slices:
+                    # The regular cut keeps the slice's plain name: the pages preload it.
+                    file = f"{Path(src).stem}-{name}{'' if cut == 400 else f'-{cut}'}.woff2"
+                    inst = instancer.instantiateVariableFont(TTFont(io.BytesIO(buf.getvalue())), {"wght": cut})
+                    inst.flavor = "woff2"
+                    inst.save(OUT / file)
+                    print(f"  {file:30} {(OUT / file).stat().st_size / 1e3:7.1f} KB  (weight {cut})")
+                rules.append(face(file, weight))
     block = "/*FONT-SLICES:START (generated by build/font-slices.py — do not edit) */\n" + "\n".join(rules) + "\n/*FONT-SLICES:END*/"
     css = CSS.read_text(encoding="utf-8")
     if "/*FONT-SLICES:START" not in css:

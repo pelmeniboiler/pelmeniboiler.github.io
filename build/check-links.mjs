@@ -56,7 +56,8 @@ const external = new Map(); // url -> first source
 // The home page's addresses for its windows and settings pages (#about, #settings/information): app state, read from
 // the script that opens them, so the two can't drift apart.
 const ROUTE_FRAGS = await (async () => {
-    const js = await fs.readFile(path.join(ROOT, 'scripts', 'start-menu.js'), 'utf8');
+    // The source: /_site's copy is minified (build/minify.mjs).
+    const js = await fs.readFile(path.join(ROOT, '..', 'scripts', 'start-menu.js'), 'utf8');
     const keys = (name) => [...((js.match(new RegExp(`const ${name} = \\{([^}]*)\\}`)) || [])[1] || '').matchAll(/(\w+):/g)].map((m) => m[1]);
     const windows = keys('ROUTE_WINDOWS'), tabs = keys('SETTINGS_TABS');
     if (!windows.length || !tabs.length) throw new Error('check-links: no ROUTE_WINDOWS or SETTINGS_TABS in scripts/start-menu.js');
