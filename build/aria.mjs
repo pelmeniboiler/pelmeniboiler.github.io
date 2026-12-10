@@ -153,8 +153,8 @@ export function ariaDocument(doc) {
         }
     }
 
-    // Filter buttons are toggles.
-    for (const btn of root.querySelectorAll('button.filter-btn')) {
+    // Filter buttons are toggles (not the 🔍 among them, which opens the search box: aria-expanded).
+    for (const btn of root.querySelectorAll('button.filter-btn:not(.search-toggle)')) {
         set(btn, 'aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
     }
 

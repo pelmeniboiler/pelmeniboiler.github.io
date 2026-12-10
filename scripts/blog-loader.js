@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const clickedButton = e.target.closest('.filter-btn:not(.search-toggle)');
             if (!clickedButton) return;
 
-            filterContainer.querySelectorAll('.filter-btn').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false'); });
+            filterContainer.querySelectorAll('.filter-btn:not(.search-toggle)').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false'); });
             clickedButton.classList.add('active');
             clickedButton.setAttribute('aria-pressed', 'true');
 
@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         filterContainer.addEventListener('click', (e) => {
             const btn = e.target.closest('.filter-btn:not(.search-toggle)');
             if (!btn) return;
-            filterContainer.querySelectorAll('.filter-btn').forEach((b) => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+            filterContainer.querySelectorAll('.filter-btn:not(.search-toggle)').forEach((b) => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
             btn.classList.add('active');
             btn.setAttribute('aria-pressed', 'true');
             const kw = btn.dataset.keyword;
@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Search: the 🔍 after the buttons opens into the box in its place, and an empty box that loses the cursor (or
+    // Search: the 🔍 before the buttons opens into the box in its place, and an empty box that loses the cursor (or
     // gets Esc) folds back into the 🔍. Its script, and the index it fetches, only once something is typed.
     const searchBox = document.getElementById('blog-search');
     const searchBtn = document.getElementById('blog-search-btn');
