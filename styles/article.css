@@ -159,6 +159,12 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     margin: 0;
 }
 #gallery-window .content span.release-logo { display: flex; align-items: center; justify-content: center; font-size: 60px; line-height: 1; }
+/* A logo of many emoji (Standard's: a flag each), tiled in rows of six. */
+#gallery-window .content span.release-logo.release-tiles {
+    display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); place-items: center;
+    padding: 2px; font-size: 10.5px; line-height: 1; overflow: hidden;   /* a flag is 1.333em wide: six to a row fill the square */
+}
+#gallery-window .content span.release-logo.release-tiles > * { line-height: 1; }
 #gallery-window .content .release-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 #gallery-window .content .release-title {
     display: block;
@@ -189,6 +195,7 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     #gallery-window .content .release picture { width: 64px; height: 64px; }
     #gallery-window .content .release-title { font-size: 1.3em; }
     #gallery-window .content span.release-logo { font-size: 40px; }
+    #gallery-window .content span.release-logo.release-tiles { font-size: 7px; padding: 1px; }
     #gallery-window .content .release-download { width: 36px; }
 }
 @media print {

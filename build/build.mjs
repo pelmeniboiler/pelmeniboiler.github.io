@@ -663,8 +663,8 @@ function formatDisplayDate(date, lang) {
 }
 
 // A release widget (Sofrut II's 📦): in the post, <figure class="release" data-release="NAME"> (NAME from
-// build/releases.json) with the project's logo and title; data-download="FILE" makes the button fetch that file of
-// the release instead of opening its page. Each build fills in the rest from the release it takes: its version and
+// build/releases.json) with the project's logo and title; data-download="FILE" makes the button fetch that file (a
+// path on this site, or a file of the release on GitHub) instead of opening the release's page. Each build fills in the rest from the release it takes: its version and
 // date, the last commit on main, and the download button at the far right. Dates on the site's calendar.
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><path d="M12 4v24M5 21l7 7 7-7M4 30v6h16v-6"/></svg>';
 function bakeReleases(doc, lang, lookup, slug) {
@@ -690,9 +690,13 @@ function bakeReleases(doc, lang, lookup, slug) {
             body.append(p);
         }
         const file = fig.getAttribute('data-download');
-        const href = file && info.tag ? `${info.url}/releases/download/${encodeURIComponent(info.tag)}/${encodeURIComponent(file)}` : info.release || `${info.url}/releases/latest`;
-        const label = stripHtml(lookup(lang, 'release_download') || 'Download') + (file ? ` ${file}` : '');
+        // A path on this site (the release's own file, as the build took it: /styles/fonts/CLAUDE.otf) downloads from
+        // here; a bare name is that file of the release on GitHub.
+        const href = file && file.startsWith('/') ? file
+            : file && info.tag ? `${info.url}/releases/download/${encodeURIComponent(info.tag)}/${encodeURIComponent(file)}` : info.release || `${info.url}/releases/latest`;
+        const label = stripHtml(lookup(lang, 'release_download') || 'Download') + (file ? ` ${file.split('/').pop()}` : '');
         const dl = el('a', { class: 'release-download', href, title: label, 'aria-label': label });
+        if (file && file.startsWith('/')) dl.setAttribute('download', '');
         dl.innerHTML = DOWNLOAD_ICON;
         fig.append(dl);
     }

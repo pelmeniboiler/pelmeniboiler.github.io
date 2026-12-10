@@ -104,6 +104,7 @@
         /* A release, as the post shows it; the build fills in its version, last commit and download button. */
         #doc figure.release { display: flex; align-items: stretch; gap: 0.75em; border: 2px solid var(--text-color); margin: 0; padding: 6px; min-height: 96px; box-sizing: border-box; }
         #doc .release-logo { flex: none; width: 96px; height: 96px; box-sizing: border-box; border: 2px solid var(--text-color); object-fit: contain; }
+        #doc span.release-logo.release-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); place-items: center; font-size: 10.5px; line-height: 1; overflow: hidden; }
         #doc span.release-logo { display: flex; align-items: center; justify-content: center; font-size: 60px; line-height: 1; }
         #doc .release-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
         #doc .release-title { font-size: 1.6em; font-weight: bold; border-bottom: 2px solid var(--text-color); text-decoration: none; }
@@ -805,11 +806,11 @@
             { id: 'title', label: 'title' },
             ...pictureFields.map((f) => ({ ...f, label: f.id === 'file' ? 'logo from this device' : 'or its address' })),
             { id: 'emoji', label: 'or an emoji' },
-            { id: 'dl', label: 'file the button downloads (empty: the release page)' },
+            { id: 'dl', label: 'file the button downloads: a path here (/styles/fonts/CLAUDE.otf) or the release\'s (CLAUDE.otf); empty: the release page' },
         ]);
         if (!v || !v.name) return;
         const info = releaseList[v.name] || {}, src = await pictureSrc(v);
-        insertBlock(`<div data-raw="" contenteditable="false"><figure class="release" data-release="${esc(v.name)}"${v.dl ? ` data-download="${esc(v.dl)}"` : ''}>${src ? `<img class="release-logo" src="${esc(src)}" alt="">` : v.emoji ? `<span class="release-logo" aria-hidden="true">${esc(v.emoji)}</span>` : ''}<div class="release-body"><a class="release-title" href="${esc(info.url || `https://github.com/pelmeniboiler/${v.name}`)}">${esc(v.title || v.name)}</a></div></figure></div><p><br></p>`);
+        insertBlock(`<div data-raw="" contenteditable="false"><figure class="release" data-release="${esc(v.name)}"${v.dl ? ` data-download="${esc(v.dl)}"` : ''}>${src ? `<img class="release-logo" src="${esc(src)}" alt="">` : v.emoji ? `<span class="release-logo${[...new Intl.Segmenter().segment(v.emoji)].length > 1 ? ' release-tiles' : ''}" aria-hidden="true">${esc(v.emoji)}</span>` : ''}<div class="release-body"><a class="release-title" href="${esc(info.url || `https://github.com/pelmeniboiler/${v.name}`)}">${esc(v.title || v.name)}</a></div></figure></div><p><br></p>`);
     }
     // ---------- sketches ----------
     // Drawn here, kept in the post as an SVG in the text colour. Mostly for a
