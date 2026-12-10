@@ -412,7 +412,9 @@ body.eink-mode .symbol {
    that is about to become SVG. Nothing is hidden — letters used as icons (ש)
    and already-drawn SVG show at once. */
 html.emoji-pending .symbol { font-family: sans-serif; }
-.emoji { position: relative; display: inline-block; white-space: nowrap; }
+/* text-indent: 0, as an inline-block is a block of its own and would otherwise indent its picture by its paragraph's
+   first-line indent (articles indent every paragraph). */
+.emoji { position: relative; display: inline-block; white-space: nowrap; text-indent: 0; }
 .emoji > svg { fill: currentColor; overflow: visible; }
 .emoji > svg, .emoji > .fl { pointer-events: none; }
 /* The character lies over its picture, unseen, the picture's size: what the pointer meets there is the character, so

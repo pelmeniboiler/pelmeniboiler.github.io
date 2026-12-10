@@ -8,7 +8,7 @@
 .comments .cm-item { border-top: 2px dashed var(--border-color, currentColor); padding: 0.6em 0; }
 .comments .cm-who { font-family: monospace; font-size: 0.9em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; }
 .comments .cm-flag { position: relative; white-space: nowrap; }
-.comments .cm-pic { display: inline-block; }
+.comments .cm-pic { display: inline-block; text-indent: 0; }
 /* Off this site, a flag is its stencil (scripts/comments.js): its dark in the text colour, its light the page. */
 .comments .cm-fl { display: inline-block; height: 1em; vertical-align: -0.125em; background: currentColor;
     -webkit-mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; mask: var(--cm-fl) 0 50% / 100% 300% no-repeat; }
