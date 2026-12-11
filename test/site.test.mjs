@@ -382,6 +382,23 @@ try {
         ok(m && m[1].endsWith('/blog/sunshine/en/'), `Legacy page canonical → per-language URL (got ${m && m[1]})`);
     }
 
+    // ============ SELYODKA: the font's own characters stay in the font ============
+    // Its arrows and maths (← → ⇒ ≠ ≤ …) are in the emoji baker's range; in the inventory and the specimen they're
+    // Selyodka's, not the site's emoji pictures, at build or after the scripts run.
+    {
+        const ctx = await browser.newContext();
+        const page = await ctx.newPage();
+        await page.goto(`${BASE}/blog/selyodka/en/`, { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const s = await page.evaluate(() => ({
+            chars: document.querySelectorAll('.font-inventory-block span').length,
+            arrows: [...document.querySelectorAll('.font-inventory-block')].some((b) => /[←→⇒≠≤]/.test(b.textContent)),
+            baked: document.querySelectorAll('.font-inventory .emoji, .selyodka-specimen .emoji').length,
+        }));
+        ok(s.chars > 300 && s.arrows && s.baked === 0, `Selyodka: its inventory's arrows and maths are set in the font, not as emoji (${JSON.stringify(s)})`);
+        await ctx.close();
+    }
+
     // ============ NOTIFY BELL (dev-forced standalone) ============
     {
         const ctx = await browser.newContext({ permissions: ['notifications'] });

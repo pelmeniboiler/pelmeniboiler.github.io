@@ -5,6 +5,9 @@
 // class="font-growth" data-font=… data-from="94"></figure> is a diagram: what the font first had (data-from characters of
 // printable ASCII) and an arrow to each script it has now, with its count. Both come from the release's file, so a new
 // release shows itself in the post at the next build.
+//
+// The inventory is the font's own, so it is marked no-emoji: the emoji baker (build/emoji.mjs, scripts/emoji.js) would
+// otherwise trade its arrows and maths (← → ↔ ⇒ − ≈ ≠ ≤ …) for the site's emoji pictures, and they'd not be in the font.
 
 import path from 'node:path';
 import * as fontkit from 'fontkit';
@@ -32,7 +35,7 @@ function groups(rootDir, src) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function inventory(gs) {
-    return gs.map((g) => `<p class="font-inventory-block" data-script="${g.id}"${g.id === 'hebrew' ? ' dir="rtl"' : ''}>`
+    return gs.map((g) => `<p class="font-inventory-block no-emoji" data-script="${g.id}"${g.id === 'hebrew' ? ' dir="rtl"' : ''}>`
         + g.cps.map((c) => `<span>${esc(String.fromCodePoint(c))}</span>`).join(' ') + '</p>').join('');
 }
 
