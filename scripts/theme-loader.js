@@ -258,6 +258,31 @@
         });
     }
 
+    // Settings are the site's, not the page's. localStorage is shared by every page, but a page
+    // that is already open doesn't read it again: another tab, or a page the browser brings back
+    // from its back-forward cache on Back, kept the theme it was loaded with. So when a setting
+    // changes elsewhere, or such a page is shown again, it takes them up: through settings.js
+    // where the page has it (pbSyncSettings), and where it doesn't, by loading the page again if
+    // its theme or mode is out of date.
+    {
+        const SYNCED = [THEME_KEY, MODE_KEY, 'pelmeniboiler-lang', 'pelmeniboiler-gallery'];
+        let pending = 0;
+        const sync = () => {
+            clearTimeout(pending);
+            // One change can write several keys (e-ink: the theme, then the mode); act once, on the last.
+            pending = setTimeout(() => {
+                if (typeof window.pbSyncSettings === 'function') { window.pbSyncSettings(); return; }
+                let mode, saved;
+                try { mode = localStorage.getItem(MODE_KEY) || 'lcd'; saved = localStorage.getItem(THEME_KEY); } catch (_) { return; }
+                const want = mode === 'eink' ? (saved === 'dark' ? 'dark' : 'light') : saved;
+                const cl = document.documentElement.classList;
+                if (!cl.contains(`${mode}-mode`) || (want && !cl.contains(`${want}-mode`))) location.reload();
+            }, 50);
+        };
+        window.addEventListener('storage', (e) => { if (e.key === null || SYNCED.includes(e.key)) sync(); });
+        window.addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
+    }
+
     // The site's own tooltips in place of the system's (see tooltip.js). Started
     // here, on its own, because this script is the one every page has.
     {
