@@ -2801,8 +2801,10 @@ try {
             await p.waitForFunction(() => document.getElementById('symbol-container').style.visibility === '' && document.querySelector('.glyph[data-flag]'), null, { timeout: 20000 });
             const viewer = await p.evaluate(() => {
                 const gs = [...document.querySelectorAll('.glyph[data-flag]')];
-                return { flags: gs.length, drawn: gs.filter((g) => /^'?Standard'?$/.test(getComputedStyle(g).fontFamily) && g.textContent.length >= 4).length,
-                    font: document.fonts.check('40px Standard', '\u{1F1EB}\u{1F1F7}'), pictures: document.querySelectorAll('#symbol-container .emoji-flag, #symbol-container .fl').length, pbFlags: !!window.pbFlags };
+                // Standard where its ink is the darker colour (a light theme), Standard Dark where it's the lighter (a dark one).
+                const want = document.documentElement.classList.contains('dark-mode') ? /^["']?Standard Dark["']?$/ : /^["']?Standard["']?$/;
+                return { flags: gs.length, drawn: gs.filter((g) => want.test(getComputedStyle(g).fontFamily) && g.textContent.length >= 4).length,
+                    font: document.fonts.check(want.source.includes('Dark') ? '40px "Standard Dark"' : '40px Standard', '\u{1F1EB}\u{1F1F7}'), pictures: document.querySelectorAll('#symbol-container .emoji-flag, #symbol-container .fl').length, pbFlags: !!window.pbFlags };
             });
             await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.pbEmoji);
             // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
@@ -2837,8 +2839,8 @@ try {
             gaWindows: ((await fs.readFile(path.join(ROOT, 'styles/flags/us-tx.svg'), 'utf8')).match(/<svg x=/g) || []).length };
         res.picks = { wrongTwo: two, wrongHatched: hatched, wrongOutlined: outlined, shape, badKeys };
         const L = res.light, D = res.dark;
-        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.font && !L.pictures && !L.pbFlags && L.pic && D.pic && L.noScript && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
-            `Flags in the theme's two colours: flag emoji anywhere as pictures, dark and light swapped by theme, hatching only where it reads; the viewer's flags in Standard (${JSON.stringify(res)})`);
+        ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.font && D.font && !L.pictures && !L.pbFlags && L.pic && D.pic && L.noScript && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
+            `Flags in the theme's two colours: flag emoji anywhere as pictures, dark and light swapped by theme, hatching only where it reads; the viewer's flags in Standard, in a dark theme Standard Dark (${JSON.stringify(res)})`);
     }
 
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.

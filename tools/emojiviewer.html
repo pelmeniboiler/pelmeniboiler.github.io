@@ -107,6 +107,12 @@
         @font-face { font-family: 'CLAUDE'; src: url('/styles/fonts/CLAUDE.woff2') format('woff2'); }
         /* Standard (build/flagfont.mjs): the flags as a font; the viewer shows each flag emoji typed in it. */
         @font-face { font-family: 'Standard'; src: url('/styles/fonts/Standard.woff2') format('woff2'); }
+        /* Standard's ink is a flag's dark, so it is drawn right only where the ink is the darker colour. Where the ink is
+           the lighter (a dark theme, Funky or Zikit with light text, or a light theme's square under the pointer), the
+           flag is typed in Standard Dark, whose ink is the flag's light and its edge. */
+        @font-face { font-family: 'Standard Dark'; src: url('/styles/fonts/Standard-Dark.woff2') format('woff2'); }
+        :root:is(.dark-mode, .flag-inv) .symbol-item:not(:hover, :focus-visible) .glyph[data-flag],
+        :root:not(.dark-mode, .flag-inv) .symbol-item:is(:hover, :focus-visible) .glyph[data-flag] { font-family: 'Standard Dark' !important; }
     </style>
 </head>
 <!-- no-emoji: this page shows how this machine draws each character, so the build bakes nothing here and

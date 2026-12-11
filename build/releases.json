@@ -13,6 +13,10 @@
       "dist/Standard.woff2": "styles/fonts",
       "dist/Standard-Mini.otf": "styles/fonts",
       "dist/Standard-Mini.woff2": "styles/fonts",
+      "dist/Standard-Dark.otf": "styles/fonts",
+      "dist/Standard-Dark.woff2": "styles/fonts",
+      "dist/Standard-Mini-Dark.otf": "styles/fonts",
+      "dist/Standard-Mini-Dark.woff2": "styles/fonts",
       "dist/Standard-LICENSE.txt": "styles/fonts"
     }
   },
