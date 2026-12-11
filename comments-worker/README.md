@@ -59,14 +59,10 @@ Everything below is free.
 - **Every comment waits instead:** set `REVIEW = "manual"`.
 - **A different AI:** with no Workers AI (on another host), set an `ANTHROPIC_API_KEY` secret and Claude reviews.
   That one isn't free. With neither, every comment waits for you.
-- **Region flags** go by who governs a place in fact (your rule). A place that runs itself, whose people say so, with
-  nobody else in control, gets its own flag: Northern Cyprus, Transnistria, Somaliland, Abkhazia, South Ossetia.
-  Judea and Samaria get Israel's flag, Gaza the IDF's (until a deal), Tibet China's; Crimea and Sevastopol Russia's.
-  On the front in Ukraine it goes town by town: a town Russia holds gets the flag of what runs it (the DPR's, the
-  LPR's, Russia's Zaporozhye or Kherson), a town Ukraine holds its oblast's Ukrainian flag; towns still fought over get their oblast's
-  usual one. The front moves, so the town lists (`front(…)` in `worker.mjs`) need keeping up. These are `DE_FACTO` at
-  the top of `worker.mjs`. Regions whose own government flies a flag (US states, UK nations, Russia's republics,
+- **Region flags** go by who governs a place in fact. A place that runs itself, whose people say so, with
+  nobody else in control, gets its own flag: Northern Cyprus, Transnistria, Somaliland, Abkhazia, etc.
+  These are `DE_FACTO` at the top of `worker.mjs`.
+  Regions whose own government flies a flag (US states, UK nations, Russia's republics,
   oblasts and krais, Ukraine's oblasts…) are `REGIONS`.
-- **The Name** is hyphenated in comments as it is everywhere on the site.
 - **Bots** that fill a hidden field, or post faster than anyone types, are told it worked and nothing happens.
 - **The emails' links last 30 days.**
