@@ -953,6 +953,9 @@ return { SHAPES, cursorURI };
                 const lang = item.dataset.value;
                 setLangMenuOpen(false);
                 if (pageBase) {
+                    // The choice is the visitor's language everywhere, not only this post's
+                    // (the hub and other posts' pickers read it).
+                    try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* storage unavailable */ }
                     // Built per-language page: navigate to the sibling-language
                     // page. If this post isn't translated into `lang`, fall back
                     // to English (or do nothing if even that doesn't exist).
@@ -995,6 +998,31 @@ return { SHAPES, cursorURI };
             location.reload();
         });
     }
+
+    // Settings are the site's, not the page's. A page that was already open when they changed
+    // elsewhere (another tab, or this page brought back by Back from the browser's
+    // back-forward cache) takes them up again: theme-loader.js calls this on 'storage' and on
+    // 'pageshow' from that cache. Only what differs is applied, so nothing is written back that
+    // isn't already saved.
+    window.pbSyncSettings = () => {
+        let mode, theme, lang, gallery;
+        try {
+            mode = localStorage.getItem(MODE_KEY) || 'lcd';
+            theme = localStorage.getItem(THEME_KEY);
+            lang = localStorage.getItem(LANG_KEY);
+            gallery = localStorage.getItem(GALLERY_KEY) === '1';
+        } catch (_) { return; }
+        if (docEl.classList.contains('eink-mode') !== (mode === 'eink')) applyMode(mode);
+        // As theme-loader.js picks it: e-ink has only light and dark.
+        const want = mode === 'eink' ? (theme === 'dark' ? 'dark' : 'light') : theme;
+        if (want && !docEl.classList.contains(`${want}-mode`)) applyTheme(want);
+        if (galleryToggle && galleryToggle.checked !== gallery) {
+            galleryToggle.checked = gallery;
+            if (gallery) galleryStart(); else galleryStop();
+        }
+        // A built page's address fixes its language; the hub follows the setting.
+        if (!builtLang && lang && lang !== docEl.lang) loadAndSetLanguage(lang);
+    };
 
     // Run the main initialization.
     initialize();

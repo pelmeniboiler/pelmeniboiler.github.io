@@ -546,6 +546,9 @@ function setupStartMenu() {
         const sync = () => { keysToggle.checked = lettersOn(); document.getElementById('keys-letters')?.classList.toggle('keys-off', !lettersOn()); };
         keysToggle.addEventListener('change', () => { try { localStorage.setItem(KEYS_KEY, keysToggle.checked ? '1' : '0'); } catch (_) { /* ignore */ } sync(); });
         sync();
+        // Switched in another tab: this one follows (settings are the site's, not the page's).
+        window.addEventListener('storage', (e) => { if (e.key === KEYS_KEY || e.key === null) sync(); });
+        window.addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
     }
     document.getElementById('tray-keys')?.addEventListener('click', () => openAndFocus(document.getElementById('keys-window')));
 
