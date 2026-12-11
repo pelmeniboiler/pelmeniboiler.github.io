@@ -22,6 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
+import { bakeFontInventories } from './font-inventory.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
 
@@ -1197,6 +1198,10 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
                 const val = lookup(lang, el.getAttribute('data-title-key'));
                 if (val != null) el.setAttribute('title', stripHtml(val));
             });
+            doc.querySelectorAll('[data-aria-key]').forEach((el) => {
+                const val = lookup(lang, el.getAttribute('data-aria-key'));
+                if (val != null) el.setAttribute('aria-label', stripHtml(val));
+            });
             doc.querySelectorAll('[data-alt-key]').forEach((el) => {
                 const val = lookup(lang, el.getAttribute('data-alt-key'));
                 if (val != null) el.setAttribute('alt', stripHtml(val));
@@ -1204,6 +1209,8 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
 
             // Her projects' release widgets, filled in for this release and this page's language.
             bakeReleases(doc, lang, lookup, slug);
+            // A font's every character, and how it grew (the Selyodka post), from the file the build took.
+            bakeFontInventories(doc, OUT_DIR);
 
             // Photos -> <picture> (AVIF/WebP, intrinsic size, lazy, e-ink variant).
             pictureize(doc, imageManifest);
