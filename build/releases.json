@@ -27,5 +27,13 @@
       "dist/Selyodka.ttf": "styles/fonts",
       "dist/Selyodka-LICENSE.txt": "styles/fonts"
     }
+  },
+  "garaflect": {
+    "repo": "pelmeniboiler/garaflect",
+    "take": {
+      "dist/Garaflect.woff2": "styles/fonts",
+      "dist/Garaflect.ttf": "styles/fonts",
+      "dist/Garaflect-LICENSE.txt": "styles/fonts"
+    }
   }
 }

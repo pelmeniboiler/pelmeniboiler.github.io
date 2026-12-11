@@ -19,6 +19,7 @@ export const THUMB_PX = 96;
 // (Wendy). Chosen for each post; a new post without one gets its first keyword's filter icon.
 export const THUMB_EMOJI = {
     'claude-emojis': '🌞‍🤠',                                    // a Claudemoji (🌞 + ZWJ + a face: CLAUDE draws it): Claude in a hat
+    garaflect: '🖋',                                           // a pen: the letters were drawn with one
     graflect: '✍',
     selyodka: '🐟',                                            // селёдка, a herring
     'this-blog-might-support-your-e-reader': '📖',

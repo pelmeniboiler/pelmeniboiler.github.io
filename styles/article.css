@@ -441,3 +441,58 @@ figure.sketch text { font-family: var(--font-body); }
     color: inherit; background: var(--win-bg-color, transparent); border: 2px solid var(--border-color, currentColor);
     cursor: var(--cur-text, text);
 }
+
+/* The Garaflect post. Its drafts are set in their own fonts (styles/fonts/garaflect-drafts/, the drafts as they were
+   sent to Wendy), Garaflect in the release the site takes, all in the text's colour. */
+@font-face { font-family: 'Garaflect garamond-v2'; src: url('/styles/fonts/garaflect-drafts/garamond-v2.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect draft1'; src: url('/styles/fonts/garaflect-drafts/draft1.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect draft2'; src: url('/styles/fonts/garaflect-drafts/draft2.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect draft5'; src: url('/styles/fonts/garaflect-drafts/draft5.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect draft6'; src: url('/styles/fonts/garaflect-drafts/draft6.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect draft8'; src: url('/styles/fonts/garaflect-drafts/draft8.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+#gallery-window .content .garaflect-draft,
+#gallery-window .content .garaflect-specimen,
+#gallery-window .content .garaflect-range { margin: 1em 0; }
+#gallery-window .content .garaflect-draft p,
+#gallery-window .content .garaflect-range p { margin: 0; text-indent: 0; font-size: 40px; line-height: 1.4; word-spacing: 0.15em; }
+#gallery-window .content .garaflect-big p { font-size: 64px; }
+#gallery-window .content [data-draft="garamond-v2"] p { font-family: 'Garaflect garamond-v2', var(--font-body); }
+#gallery-window .content [data-draft="draft1"] p { font-family: 'Garaflect draft1', var(--font-body); }
+#gallery-window .content [data-draft="draft2"] p { font-family: 'Garaflect draft2', var(--font-body); }
+#gallery-window .content [data-draft="draft5"] p { font-family: 'Garaflect draft5', var(--font-body); }
+#gallery-window .content [data-draft="draft6"] p { font-family: 'Garaflect draft6', var(--font-body); }
+#gallery-window .content [data-draft="draft8"] p { font-family: 'Garaflect draft8', var(--font-body); }
+#gallery-window .content .garaflect-specimen p { margin: 0; text-indent: 0; font-family: 'Garaflect', var(--font-body); font-size: 26px; line-height: 1.6; }
+#gallery-window .content .garaflect-range p { font-family: 'Garaflect', var(--font-body); font-size: 48px; }
+#gallery-window .content span.release-logo.garaflect-logo { font-family: 'Garaflect', var(--font-body); font-size: 76px; }
+#gallery-window .content .garaflect-diagram text { font-family: var(--font-body); font-size: 14px; }
+#gallery-window .content .garaflect-diagram .gd-head { font-size: 18px; font-weight: bold; }
+@media (max-width: 768px) {
+    #gallery-window .content .garaflect-draft p,
+    #gallery-window .content .garaflect-range p { font-size: 32px; }
+    #gallery-window .content .garaflect-big p { font-size: 48px; }
+    #gallery-window .content .garaflect-specimen p { font-size: 22px; }
+    #gallery-window .content span.release-logo.garaflect-logo { font-size: 52px; }
+}
+
+/* A Cloute (Wendy): a conversation in a post. Wendy's words on the left, her bar on their left and the ShZh beside
+   them; Claude's on the right, right-aligned, the bar on their right and a Claudemoji beside them. */
+#gallery-window .content .cloute { display: flex; align-items: flex-start; gap: 12px; margin: 1em 0; }
+#gallery-window .content .cloute-wendy { margin-right: 12%; }
+#gallery-window .content .cloute-claude { margin-left: 12%; }
+#gallery-window .content .cloute blockquote { flex: 1; min-width: 0; margin: 0; padding: 0.15em 0.9em; }
+#gallery-window .content .cloute-wendy blockquote { border-left: 4px solid var(--text-color); text-align: left; }
+#gallery-window .content .cloute-claude blockquote { border-right: 4px solid var(--text-color); text-align: right; }
+#gallery-window .content .cloute-pfp {
+    flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; box-sizing: border-box;
+    border: 2px solid var(--border-color, currentColor); line-height: 1;
+}
+#gallery-window .content .cloute-pfp.shzh { font-size: 28px; }
+#gallery-window .content .cloute-pfp.claude-mark { font-size: 34px; }
+@media (max-width: 768px) {
+    #gallery-window .content .cloute-wendy { margin-right: 0; }
+    #gallery-window .content .cloute-claude { margin-left: 0; }
+    #gallery-window .content .cloute-pfp { width: 40px; height: 40px; }
+    #gallery-window .content .cloute-pfp.shzh { font-size: 22px; }
+    #gallery-window .content .cloute-pfp.claude-mark { font-size: 26px; }
+}
