@@ -496,3 +496,5 @@ figure.sketch text { font-family: var(--font-body); }
     #gallery-window .content .cloute-pfp.shzh { font-size: 22px; }
     #gallery-window .content .cloute-pfp.claude-mark { font-size: 26px; }
 }
+#gallery-window .content .onestep-prompt { margin: 0.6em 0 0; padding-left: 0.9em; border-left: 4px solid var(--text-color); }
+#gallery-window .content .onestep-prompt ol { margin: 0.4em 0 0; padding-left: 1.4em; }
