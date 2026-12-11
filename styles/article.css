@@ -419,3 +419,25 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
 figure.sketch { margin: 15px 0; }
 figure.sketch svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
 figure.sketch text { font-family: var(--font-body); }
+
+/* The Selyodka post. Its figures are drawn from the fonts in the text's colour (currentColor), at their own size or
+   smaller. The specimen, the inventory and the box to try it are set in Selyodka at its own sizes, where its pixels land
+   whole: 24px, and 48. The inventory and the growth diagram are filled in by build/font-inventory.mjs. */
+#gallery-window .content .post-figure { margin: 1em 0; text-indent: 0; }
+#gallery-window .content .post-figure-svg,
+#gallery-window .content .font-growth-svg { display: block; max-width: 100%; height: auto; }
+#gallery-window .content .font-growth { margin: 1em 0; }
+#gallery-window .content .font-growth-sample { font-family: 'Selyodka', var(--font-body); font-size: 24px; }
+#gallery-window .content .font-growth-count { font-family: var(--font-body); font-size: 18px; }
+#gallery-window .content .selyodka-specimen,
+#gallery-window .content .font-inventory { margin: 0 0 1em; }
+#gallery-window .content .selyodka-specimen p,
+#gallery-window .content .font-inventory-block,
+#gallery-window .content .selyodka-try { font-family: 'Selyodka', var(--font-body); font-size: 24px; line-height: 24px; text-indent: 0; }
+#gallery-window .content .selyodka-specimen p { margin: 0 0 12px; }
+#gallery-window .content .font-inventory-block { margin: 0 0 24px; display: flex; flex-wrap: wrap; gap: 12px 14px; }
+#gallery-window .content .selyodka-try {
+    display: block; width: 100%; box-sizing: border-box; padding: 12px; resize: vertical;
+    color: inherit; background: var(--win-bg-color, transparent); border: 2px solid var(--border-color, currentColor);
+    cursor: var(--cur-text, text);
+}

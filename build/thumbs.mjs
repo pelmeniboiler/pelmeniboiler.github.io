@@ -20,6 +20,7 @@ export const THUMB_PX = 96;
 export const THUMB_EMOJI = {
     'claude-emojis': '🌞‍🤠',                                    // a Claudemoji (🌞 + ZWJ + a face: CLAUDE draws it): Claude in a hat
     graflect: '✍',
+    selyodka: '🐟',                                            // селёдка, a herring
     'this-blog-might-support-your-e-reader': '📖',
     'this-blog-now-supports-rss': '📡',
     'this-blog-now-supports-your-language': '🌐',
