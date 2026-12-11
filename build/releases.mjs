@@ -28,7 +28,7 @@ const JSD = 'https://cdn.jsdelivr.net/gh', JSD_DATA = 'https://data.jsdelivr.com
 // A fetch, tried again on a network error or a 5xx (jsDelivr can be slow to list a tag it has just seen).
 async function retried(url) {
     for (let i = 0; ; i++) {
-        const r = await fetch(url).catch((e) => ({ ok: false, status: 0, statusText: e.message }));
+        const r = await fetch(url, { signal: AbortSignal.timeout(30000) }).catch((e) => ({ ok: false, status: 0, statusText: e.message }));
         if (r.ok || (r.status && r.status < 500) || i === 4) return r;
         await new Promise((d) => setTimeout(d, 1500 * 2 ** i));
     }
@@ -128,8 +128,21 @@ export async function fetchReleases(outDir, { log = console.log } = {}) {
             infos[name] = await releaseInfo(pin.repo, null, { log });   // the widget still shows the published release
             continue;
         }
-        const tag = await tagOf(pin);
-        const n = await jsdFetch(outDir, pin, tag);
+        let tag = await tagOf(pin), n;
+        try { n = await jsdFetch(outDir, pin, tag); } catch (e) {
+            // jsDelivr can take a while to list a release it has just seen (or be down for new ones): rather than
+            // stop every build, take the newest earlier release it can list, and the new one at a later build.
+            // A pinned tag is never swapped.
+            if (pin.tag) throw e;
+            const older = (await atom(`https://github.com/${pin.repo}/releases.atom`).catch(() => []))
+                .map((x) => decodeURIComponent(x.href.split('/releases/tag/')[1] || '')).filter((t) => t && t !== tag);
+            for (const t of older) {
+                try { n = await jsdFetch(outDir, pin, t); } catch { continue; }
+                log(`  ⚠ ${name} ${tag}: ${e.message}; took ${t} instead, ${tag} comes with a later build`);
+                tag = t; break;
+            }
+            if (!n) throw e;
+        }
         log(`  ${name} ${tag} via jsDelivr → ${where} (${n} files)`);
         infos[name] = await releaseInfo(pin.repo, tag, { log });
     }
