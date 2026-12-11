@@ -68,6 +68,7 @@ These are Wendy's standing rules. They apply to every change, in every file.
   CLAUDE was the pilot for giving her other projects their own repos this way (Standard followed): sources, build
   and dist/ in the project's repo, published as releases; here, one more entry in build/releases.json and only the
   integration (baking, the theme).
+  Selyodka (pelmeniboiler/selyodka) and Garaflect (pelmeniboiler/garaflect, Graflect as a serif) come the same way.
 
 ## Words
 

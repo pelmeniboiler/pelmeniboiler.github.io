@@ -250,6 +250,13 @@
   src: url('fonts/Selyodka.woff2') format('woff2'), url('fonts/Selyodka.ttf') format('truetype');
   font-display: swap;
 }
+/* Garaflect: Graflect as a serif (pelmeniboiler/garaflect, build/releases.json). Graflect only. */
+@font-face {
+  font-family: 'Garaflect';
+  src: url('fonts/Garaflect.woff2') format('woff2'), url('fonts/Garaflect.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+EC71, U+ECBF-ECED;
+}
 /* ShZh: Ш ZWJ Ж is the mark, one glyph (build/shzh-font.py). Bold is version 8's mark, logo/shzh.svg; normal, the drawing
    as drawn. .shzh sets it, bold unless said otherwise. Downloaded only where something is set in it. */
 @font-face {
