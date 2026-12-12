@@ -2241,6 +2241,70 @@ try {
             `Sofrut II: a post in progress opens from its pull request's branch and publishes back to it (${JSON.stringify({ listed, back, patched, msg, pub, errs })})`);
     }
 
+    // Sofrut II: a Cloute (Wendy and a Claude talking) and Claudementary written fresh, as the posts have them,
+    // then opened again from the post's pull request: shown as they were written, and written back the same.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        const files = {};
+        await c.route('https://api.github.com/**', async (route) => {
+            const req = route.request(), u = new URL(req.url());
+            const j = (o, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+            if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+            if (/\/pulls$/.test(u.pathname)) return j([{ number: 9, title: 'Post: Talk Test', updated_at: '2026-12-12T10:00:00Z', head: { ref: 'sofrut/talk-test', repo: { full_name: 'pelmeniboiler/pelmeniboiler.github.io' } } }]);
+            if (/\/pulls\/9\/files$/.test(u.pathname)) return j([{ filename: 'blog/talk-test.html', status: 'added' }]);
+            if (/\/contents\//.test(u.pathname)) { const t = files[decodeURIComponent(u.pathname.replace(/^.*\/contents\//, ''))]; return route.fulfill({ status: t == null ? 404 : 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: t == null ? '{}' : t }); }
+            return j({ message: 'unexpected' }, 500);
+        });
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.waitForSelector('#dlg-props:not([hidden])');
+        await p.fill('#title', 'Talk Test'); await p.fill('#prefix', 'talk'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Before we talk.'); await p.keyboard.press('Enter');
+        // 🗨️ by its shortcut: Wendy first; Enter at the end of one starts the other's answer, Enter on an empty one ends the talk.
+        await p.keyboard.press('Control+Alt+KeyW'); await p.waitForSelector('#dlg-ask:not([hidden])'); await p.click('#ask-form [type=submit]');
+        await p.keyboard.type('Q: Do you like serifs?'); await p.keyboard.press('Enter'); await p.keyboard.type('A: I do.');
+        const lit = await p.waitForFunction(() => document.querySelector('#tb button[data-name="Cloute"]').classList.contains('on'), null, { timeout: 2000 }).then(() => true, () => false);
+        await p.keyboard.press('Enter'); await p.keyboard.type('Q: Why?'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
+        await p.keyboard.type('After the talk.'); await p.keyboard.press('Enter');
+        // 🌞 by its button: a box with a Claudemoji picked for it, Claude's words, and a caption.
+        await p.click('#tb button[data-name="Claudementary"]'); await p.waitForSelector('#dlg-ask:not([hidden])');
+        const faces = await p.$$eval('#askf-face option', (os) => os.map((o) => o.value));
+        await p.evaluate(() => { document.querySelector('#askf-face').value = '🌞‍🤓'; }); await p.click('#ask-form [type=submit]');
+        await p.keyboard.type('Claude wrote this.'); await p.keyboard.press('Enter'); await p.keyboard.type('And this.');
+        await p.evaluate(() => { const f = document.querySelector('#doc section figcaption'), r = document.createRange(); r.selectNodeContents(f); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); });
+        await p.keyboard.type('A caption.'); await p.keyboard.press('Enter'); await p.keyboard.type('The end.');
+        const shown = await p.evaluate(() => ({ talk: [...document.querySelectorAll('#doc blockquote[data-cloute]')].map((q) => `${q.dataset.cloute}:${q.textContent}`), box: [...document.querySelectorAll('#doc section[data-claude] > *')].map((x) => x.textContent), mark: document.querySelector('#doc section[data-claude]').dataset.claude, last: document.querySelector('#doc').lastElementChild.outerHTML }));
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        files['blog/talk-test.html'] = await p.inputValue('#out-html'); files['localization/talk.json'] = await p.inputValue('#out-json'); await p.keyboard.press('Escape');
+        const art = files['blog/talk-test.html'].match(/<article[^>]*>([\s\S]*?)<\/article>/)[1].trim().split('\n').map((l) => l.trim()), en = JSON.parse(files['localization/talk.json']).en;
+        ok(lit && faces.length > 20 && faces.includes('🌞‍🙂') && JSON.stringify(shown.talk) === JSON.stringify(['wendy:Q: Do you like serifs?', 'claude:A: I do.', 'wendy:Q: Why?']) && shown.last === '<p>The end.</p>'
+            && JSON.stringify(shown.box) === JSON.stringify(['Claude wrote this.', 'And this.', 'A caption.']) && shown.mark === '🌞‍🤓'
+            && JSON.stringify(art) === JSON.stringify(['<h1 id="title" data-key="talk_title"></h1>', '<p data-key="talk_p1"></p>',
+                '<figure class="cloute cloute-wendy"><span class="cloute-pfp shzh" aria-hidden="true">Ш‍Ж</span><blockquote data-key="talk_quote1"></blockquote></figure>',
+                '<figure class="cloute cloute-claude"><blockquote data-key="talk_quote2"></blockquote><span class="cloute-pfp claude-mark" aria-hidden="true">🌞‍🙂</span></figure>',
+                '<figure class="cloute cloute-wendy"><span class="cloute-pfp shzh" aria-hidden="true">Ш‍Ж</span><blockquote data-key="talk_quote3"></blockquote></figure>',
+                '<p data-key="talk_p2"></p>', '<figure class="claude-box">', '<p data-key="talk_p3"></p>', '<p data-key="talk_p4"></p>',
+                '<figcaption><span class="claude-mark" aria-hidden="true">🌞‍🤓</span><span data-key="talk_cap1"></span></figcaption>', '</figure>', '<p data-key="talk_p5"></p>'])
+            && en.talk_quote2 === 'A: I do.' && en.talk_quote3 === 'Q: Why?' && en.talk_p3 === 'Claude wrote this.' && en.talk_cap1 === 'A caption.' && en.talk_p5 === 'The end.',
+            `Sofrut II: a Cloute and Claudementary written fresh are written as the posts have them (${JSON.stringify({ lit, faces: faces.length, shown, art, en })})`);
+        // Opened again: a conversation and a box, not kept markup; left alone, the same files; Claude's answer changed, only its English.
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=new]');
+        await p.waitForTimeout(200); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=open]');
+        await p.waitForSelector('#open-drafts button'); await p.click('#open-drafts button');
+        await p.waitForFunction(() => document.querySelector('#doc section[data-claude]'), null, { timeout: 5000 });
+        const back = await p.evaluate(() => ({ talk: document.querySelectorAll('#doc blockquote[data-cloute]').length, box: document.querySelectorAll('#doc section[data-claude] > p').length, kept: document.querySelectorAll('#doc div[data-raw]').length }));
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        const same = await p.inputValue('#out-html') === files['blog/talk-test.html'] && await p.inputValue('#out-json') === files['localization/talk.json']; await p.keyboard.press('Escape');
+        await p.evaluate(() => { document.querySelector('#doc blockquote[data-cloute="claude"]').textContent = 'A: I do, a lot.'; document.querySelector('#doc section[data-claude]').dataset.claude = '🌞‍😊'; });
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        const html2 = await p.inputValue('#out-html'), en2 = JSON.parse(await p.inputValue('#out-json')).en; await p.keyboard.press('Escape');
+        ok(back.talk === 3 && back.box === 2 && back.kept === 0 && same && en2.talk_quote2 === 'A: I do, a lot.' && Object.keys(en).every((k) => k === 'talk_quote2' || en2[k] === en[k])
+            && html2.includes('<span class="claude-mark" aria-hidden="true">🌞‍😊</span><span data-key="talk_cap1"></span>') && html2.replace('🌞‍😊</span><span data-key="talk_cap1">', '🌞‍🤓</span><span data-key="talk_cap1">') === files['blog/talk-test.html'] && !errs.length,
+            `Sofrut II: a Cloute and Claudementary open again as written, write back the same, and edit in place (${JSON.stringify({ back, same, quote: en2.talk_quote2, errs })})`);
+        await c.close();
+    }
+
     // Sofrut II, round two: description, the site's calendar (never the browser's), shortcuts, undo,
     // source view that can't run code, themed cursors, and a sheet the window manager leaves alone.
     {
@@ -2339,16 +2403,45 @@ try {
             await p.waitForFunction(() => !document.querySelector('.pel-dialog') && !['·', 'opening…'].includes(document.querySelector('#pub-status').textContent));
         };
         const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json'), notes: await p.inputValue('#out-notes') }; await p.keyboard.press('Escape'); return o; };
-        const differ = [];
+        // The post as a reader sees it in English (its title and description aside: the editor writes those itself).
+        const reads = (html, json) => p.evaluate(([h, j]) => {
+            const en = JSON.parse(j).en || {}, a = new DOMParser().parseFromString(h, 'text/html').querySelector('article');
+            a.querySelectorAll('script, style').forEach((e) => e.remove()); [...a.children].forEach((e) => { if (e.matches('h1#title, p[data-key$="_desc"]')) e.remove(); });
+            a.querySelectorAll('[data-key]').forEach((e) => { const k = e.getAttribute('data-key'); if (k in en) e.innerHTML = en[k]; });
+            return JSON.stringify({ text: a.textContent.replace(/\s+/g, ' ').trim(), imgs: [...a.querySelectorAll('img')].map((i) => i.getAttribute('src')), alts: [...a.querySelectorAll('[data-alt-key],[data-aria-key]')].map((e) => en[e.getAttribute('data-alt-key') || e.getAttribute('data-aria-key')] || ''),
+                cloutes: a.querySelectorAll('.cloute').length, boxes: a.querySelectorAll('.claude-box').length });
+        }, [html, json]);
+        const differ = [], hidden = [], badEdit = [], badAnew = [];
         for (let i = 0; i < posts.length; i++) {
             await open(i);
             const o = await files(), pre = posts[i].translationSource;
-            const same = o.html === await fs.readFile(path.join(SRC, 'blog', posts[i].filename), 'utf-8')
-                && o.json === await fs.readFile(path.join(SRC, 'localization', `${pre}.json`), 'utf-8')
+            const html0 = await fs.readFile(path.join(SRC, 'blog', posts[i].filename), 'utf-8'), json0 = await fs.readFile(path.join(SRC, 'localization', `${pre}.json`), 'utf-8'), j0 = JSON.parse(json0);
+            const same = o.html === html0 && o.json === json0
                 && o.notes === await fs.readFile(path.join(SRC, 'localization/notes', `${pre}.json`), 'utf-8').catch(() => '');
             if (!same) differ.push(posts[i].slug);
+            // Every word the article has (a Cloute's, a Claudementary's, an older post's sections') is shown, and can be changed where it stands.
+            const unseen = await p.evaluate(([h, en, pre]) => [...new Set([...new DOMParser().parseFromString(h, 'text/html').querySelectorAll('article [data-key]')].map((e) => e.getAttribute('data-key')))]
+                .filter((k) => en[k] && en[k].replace(/<[^>]+>/g, '').trim() && k !== `${pre}_title` && k !== `${pre}_desc`)
+                .filter((k) => { const e = document.querySelector(`#doc [data-key="${CSS.escape(k)}"]`); return !(e && e.isContentEditable && e.textContent.trim()); }), [html0, j0.en, pre]);
+            if (unseen.length) hidden.push(`${posts[i].slug}: ${unseen.slice(0, 3).join(' ')}`);
+            // All of it changed at once: the page stays as it was, and only those keys' English changes.
+            const edited = await p.evaluate(() => [...document.querySelectorAll('#doc [data-key]')].filter((e) => e.isContentEditable && e.textContent.trim()).map((e) => { e.append(' ⁂'); return e.getAttribute('data-key'); }));
+            const o2 = await files(), j2 = JSON.parse(o2.json);
+            if (o2.html !== html0 || edited.some((k) => !(j2.en[k] || '').endsWith('⁂')) || Object.keys(j0.en).some((k) => !edited.includes(k) && j2.en[k] !== j0.en[k])
+                || Object.keys(j0).some((l) => l !== 'en' && JSON.stringify(j0[l]) !== JSON.stringify(j2[l]))) badEdit.push(posts[i].slug);
+            // Written anew (as a new post, not over the old one), it reads the same.
+            await open(i);
+            await p.evaluate(() => { const k = 'pelmeniboiler-sofrut2-draft', d = JSON.parse(localStorage.getItem(k)); d.opened = null; localStorage.setItem(k, JSON.stringify(d)); });
+            await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+            const o3 = await files();
+            if (await reads(o3.html, o3.json) !== await reads(html0, json0)) badAnew.push(posts[i].slug);
+            await p.evaluate(() => localStorage.removeItem('pelmeniboiler-sofrut2-draft')); await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+            await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0, null, { timeout: 5000 }).catch(() => {});
         }
         ok(posts.length > 0 && !differ.length && !errs.length, `Sofrut II: every published post opens and, left alone, writes back byte for byte (${posts.length} posts${differ.length ? `; differ: ${differ.join(', ')}` : ''}${errs.length ? `; ${errs[0]}` : ''})`);
+        ok(posts.length > 0 && !hidden.length, `Sofrut II: every published post's words are shown and editable, Cloutes, Claudementary and older posts' sections too (${hidden.join('; ') || 'all'})`);
+        ok(posts.length > 0 && !badEdit.length, `Sofrut II: every word of every post changed at once changes only its English, never the page or another language (${badEdit.join(', ') || 'all'})`);
+        ok(posts.length > 0 && !badAnew.length, `Sofrut II: every published post, written anew from the editor, reads the same (${badAnew.join(', ') || 'all'})`);
 
         // An edit: a paragraph changed, one deleted, one added, a sketch drawn.
         const pi = posts.findIndex((x) => x.translationSource === 'yssttuph');
@@ -2395,7 +2488,7 @@ try {
         ok(on.shown && /^Bold/.test(on.text) && on.left >= bb.x + 8 + 14 && !on.raw && /^Bold/.test(on.read) && on.color !== on.bg && off.hidden && off.back,
             `Tooltip: the site's own, beside the cursor, and the title is back when the pointer leaves (${JSON.stringify({ on, off })})`);
         // From the keyboard: Tab onto a titled button shows its label under it; Escape puts it away; the mouse takes over when it moves.
-        await p.evaluate(() => document.querySelector('#tb button[data-name="Details"]').focus());
+        await p.evaluate(() => document.querySelector('#tb button[data-name="Claudementary"]').focus());
         await p.keyboard.press('Tab');
         const key = await p.evaluate((s) => { const t = document.querySelector('.tip'), r = t.getBoundingClientRect(), b = document.querySelector(s).getBoundingClientRect();
             return { focused: document.activeElement === document.querySelector(s), shown: !t.hidden, text: t.textContent, under: r.top >= b.bottom && r.top - b.bottom < 10, left: Math.round(r.left - b.left) }; }, sel);
