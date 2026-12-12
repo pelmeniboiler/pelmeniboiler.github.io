@@ -2608,7 +2608,7 @@ try {
     }
 
     // CLAUDE: the Claude sun wearing a face. 🌞 ZWJ a face (and ✻ ZWJ ☺, her own) is one glyph, the sun's width; the
-    // emoji viewer shows every face it has.
+    // emoji viewer shows every face and costume it has, and each as a cat (🐈), and the ^ω^ cat.
     {
         const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -2617,13 +2617,14 @@ try {
         const r = await p.evaluate(async () => {
             const f = new FontFace('CLT', 'url(/styles/fonts/CLAUDE.woff2)'); await f.load(); document.fonts.add(f);
             const w = (t) => { const s = document.createElement('span'); s.style.cssText = 'font:100px CLT;white-space:pre'; s.textContent = t; document.body.append(s); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x); };
-            const faces = (await (await fetch('/styles/fonts/CLAUDE.json')).json()).faces;
+            const J = await (await fetch('/styles/fonts/CLAUDE.json')).json(), faces = J.faces, costumes = Object.keys(J.costumes || {}).length;
+            const looks = faces.length + 2 + costumes, cats = J.cat ? 1 + looks - faces.filter((cp) => cp >= 0x1F638 && cp <= 0x1F640).length : 0;
             const block = [...document.querySelectorAll('.unicode-block')].find((b) => b.querySelector('h2').textContent === 'CLAUDE');
-            return { sun: w('\u{1F31E}‍☀'), cry: w('\u{1F31E}‍\u{1F62D}'), think: w('\u{1F31E}‍\u{1F914}'), hers: w('✻‍☺'), apart: w('\u{1F31E}\u{1F62D}'), faces: faces.length, shown: block ? block.querySelectorAll('.symbol-item').length : 0 };
+            return { sun: w('\u{1F31E}‍☀'), cry: w('\u{1F31E}‍\u{1F62D}'), think: w('\u{1F31E}‍\u{1F914}'), hers: w('✻‍☺'), apart: w('\u{1F31E}\u{1F62D}'), faces: faces.length, costumes, want: looks + cats, shown: block ? block.querySelectorAll('.symbol-item').length : 0 };
         });
         await c.close();
-        ok(r.faces >= 70 && r.cry === r.sun && r.think === r.sun && r.hers === r.sun && r.apart > r.sun * 1.5 && r.shown === r.faces + 2 && errs.length === 0,
-            `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each (${JSON.stringify({ ...r, errs })})`);
+        ok(r.faces >= 70 && r.cry === r.sun && r.think === r.sun && r.hers === r.sun && r.apart > r.sun * 1.5 && r.costumes >= 7 && r.shown === r.want && errs.length === 0,
+            `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each, costumes and cats too (${JSON.stringify({ ...r, errs })})`);
     }
 
     // ShZh: Ш ZWJ Ж set in .shzh is the mark, one glyph's width, in left-to-right and right-to-left text; bold unless
