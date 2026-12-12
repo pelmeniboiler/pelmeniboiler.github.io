@@ -450,6 +450,7 @@ figure.sketch text { font-family: var(--font-body); }
 @font-face { font-family: 'Garaflect draft5'; src: url('/styles/fonts/garaflect-drafts/draft5.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
 @font-face { font-family: 'Garaflect draft6'; src: url('/styles/fonts/garaflect-drafts/draft6.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
 @font-face { font-family: 'Garaflect draft8'; src: url('/styles/fonts/garaflect-drafts/draft8.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
+@font-face { font-family: 'Garaflect v1'; src: url('/styles/fonts/garaflect-drafts/v1.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
 #gallery-window .content .garaflect-draft,
 #gallery-window .content .garaflect-specimen,
 #gallery-window .content .garaflect-range { margin: 1em 0; }
@@ -462,11 +463,20 @@ figure.sketch text { font-family: var(--font-body); }
 #gallery-window .content [data-draft="draft5"] p { font-family: 'Garaflect draft5', var(--font-body); }
 #gallery-window .content [data-draft="draft6"] p { font-family: 'Garaflect draft6', var(--font-body); }
 #gallery-window .content [data-draft="draft8"] p { font-family: 'Garaflect draft8', var(--font-body); }
+#gallery-window .content [data-draft="v1"] p { font-family: 'Garaflect v1', var(--font-body); }
 #gallery-window .content .garaflect-specimen p { margin: 0; text-indent: 0; font-family: 'Garaflect', var(--font-body); font-size: 26px; line-height: 1.6; }
 #gallery-window .content .garaflect-range p { font-family: 'Garaflect', var(--font-body); font-size: 48px; }
 #gallery-window .content span.release-logo.garaflect-logo { font-family: 'Garaflect', var(--font-body); font-size: 76px; }
 #gallery-window .content .garaflect-diagram text { font-family: var(--font-body); font-size: 14px; }
 #gallery-window .content .garaflect-diagram .gd-head { font-size: 18px; font-weight: bold; }
+/* Garaflect 2's anatomy figures: guides dashed, leaders and handles hairlines, nodes filled, handle ends open. */
+#gallery-window .content .garaflect-anatomy text { font-size: 22px; }
+#gallery-window .content .garaflect-anatomy .gd-head { font-size: 24px; }
+#gallery-window .content .garaflect-anatomy .gd-line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 4; }
+#gallery-window .content .garaflect-anatomy .gd-lead,
+#gallery-window .content .garaflect-anatomy .gd-handle { stroke: currentColor; stroke-width: 1.2; }
+#gallery-window .content .garaflect-anatomy .gd-ghost path { fill: none; stroke: currentColor; stroke-width: 2.4; }
+#gallery-window .content .garaflect-anatomy .gd-off { fill: none; stroke: currentColor; stroke-width: 1; }
 @media (max-width: 768px) {
     #gallery-window .content .garaflect-draft p,
     #gallery-window .content .garaflect-range p { font-size: 32px; }
