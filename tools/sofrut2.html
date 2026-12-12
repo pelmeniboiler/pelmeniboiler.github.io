@@ -90,6 +90,32 @@
         #doc summary { display: block; list-style: none; font-weight: bold; padding: 6px 0; border-bottom: 1px dashed var(--text-color); margin-bottom: 8px; cursor: var(--cur-text, text); }
         #doc summary::-webkit-details-marker { display: none; }
         #doc summary::before { content: '▾ '; }
+        /* A Cloute (a conversation): Wendy's words on the left, the ShZh beside them; Claude's on the right, a Claudemoji beside them. */
+        #doc blockquote[data-cloute] { position: relative; min-height: 52px; box-sizing: border-box; margin: 12px 0; padding: 2px 14px; border: 0; }
+        #doc blockquote[data-cloute="wendy"] { margin-left: 64px; margin-right: 12%; border-left: 4px solid var(--text-color); }
+        #doc blockquote[data-cloute="claude"] { margin-right: 64px; margin-left: 12%; border-right: 4px solid var(--text-color); text-align: right; }
+        #doc blockquote[data-cloute]::before { content: attr(data-mark); position: absolute; top: 0; width: 52px; height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid var(--text-color); font-size: 28px; line-height: 1; font-style: normal; text-align: center; }
+        #doc blockquote[data-cloute="wendy"]::before { left: -64px; font-family: 'ShZh'; font-weight: bold; }
+        #doc blockquote[data-cloute="claude"]::before { right: -64px; font-size: 34px; }
+        /* Claudementary: what Claude writes, in a dashed box, its Claudemoji and caption breaking the edge at the bottom right. */
+        #doc section[data-claude] { position: relative; border: 2px dashed var(--text-color); margin: 12px 0 28px; padding: 6px 14px 22px; }
+        #doc section[data-claude] > figcaption { position: absolute; right: 18px; bottom: -0.9em; max-width: calc(100% - 36px); min-width: 4em; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--win-bg-color); text-align: right; font-style: normal; }
+        #doc section[data-claude] > figcaption::before { content: attr(data-mark); font-size: 2em; line-height: 1; flex: none; }
+        #doc section[data-claude] > figcaption:empty::after, #doc section[data-claude] > figcaption:has(> br:only-child)::after { content: 'caption'; font-style: italic; }
+        /* The same, kept as written (words the editor can't write, a figure inside), drawn as the post draws them. */
+        #doc div[data-raw] .cloute { display: flex; align-items: flex-start; gap: 12px; margin: 0; }
+        #doc div[data-raw] .cloute-wendy { margin-right: 12%; } #doc div[data-raw] .cloute-claude { margin-left: 12%; }
+        #doc div[data-raw] .cloute blockquote { flex: 1; min-width: 0; margin: 0; padding: 2px 14px; border: 0; }
+        #doc div[data-raw] .cloute-wendy blockquote { border-left: 4px solid var(--text-color); }
+        #doc div[data-raw] .cloute-claude blockquote { border-right: 4px solid var(--text-color); text-align: right; }
+        #doc div[data-raw] .cloute-pfp { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; box-sizing: border-box; border: 2px solid var(--text-color); line-height: 1; font-size: 28px; }
+        #doc div[data-raw] .cloute-pfp.claude-mark { font-size: 34px; }
+        #doc div[data-raw] .claude-box { position: relative; border: 2px dashed var(--text-color); margin: 0 0 18px; padding: 6px 14px 22px; }
+        #doc div[data-raw] .claude-box > figcaption { position: absolute; right: 18px; bottom: -0.9em; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--win-bg-color); font-style: normal; }
+        #doc div[data-raw] .claude-mark { font-size: 2em; line-height: 1; }
+        /* Kept as written, but its words are the post's: they can be changed where they stand. */
+        #doc [data-island] { outline: 1px dashed var(--text-color); outline-offset: 1px; cursor: var(--cur-text, text); }
+        #doc [data-island]:focus { outline-style: solid; }
         /* A note for Claude: kept in the file as an HTML comment, never shown or translated. */
         #doc p[data-note] { border: 2px dashed var(--text-color); padding: 4px 8px; font-family: monospace; font-size: 14px; }
         #doc p[data-note]::before { content: '🤖 '; }
@@ -464,15 +490,15 @@
 
     // ---------- the editor ----------
     // Allowed markup. Everything else is unwrapped; attributes other than these are dropped.
-    const BLOCKS = new Set(['P', 'H2', 'H3', 'H4', 'ASIDE', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'HR', 'TABLE', 'FIGURE', 'IMG', 'IFRAME', 'DETAILS']);
+    const BLOCKS = new Set(['P', 'H2', 'H3', 'H4', 'ASIDE', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'HR', 'TABLE', 'FIGURE', 'IMG', 'IFRAME', 'DETAILS', 'SECTION']);
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: KEYED, UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: KEYED, H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
-            if (p.querySelector('ul, ol, table, figure, hr, pre, aside, blockquote, h2, h3, h4, iframe, details')) p.replaceWith(...p.childNodes);
+            if (p.querySelector('ul, ol, table, figure, hr, pre, aside, blockquote, h2, h3, h4, iframe, details, section')) p.replaceWith(...p.childNodes);
         }
     }
     const unwrap = (el) => el.replaceWith(...el.childNodes);
@@ -492,11 +518,17 @@
     // has that the editor doesn't write). Only ever a top-level block.
     const isRaw = (n) => !!n && n.nodeType === 1 && n.tagName === 'DIV' && n.hasAttribute('data-raw');
     const inRaw = (n, root = doc) => { for (let e = n.parentNode; e && e !== root; e = e.parentNode) if (isRaw(e)) return true; return false; };
+    // A kept block's words: each of its keyed elements whose English the post has is shown with it and can be
+    // changed where it stands (an island, data-island holding what the file has there); the English it only
+    // points to (a picture's description, a label) rides along in data-en. As written, it is the block with
+    // each island back as it was in the file.
+    const shellOf = (b) => { const c = b.cloneNode(true); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); }); return c; };
+    const islandHtml = (el) => blockHtml(el).split(ZW).join('');
     function clean(root, final) {
         for (const r of [...root.querySelectorAll('div[data-raw]')]) {
             if (inRaw(r, root)) continue;
             if (r.parentNode !== root) { let top = r; while (top.parentNode !== root) top = top.parentNode; top.after(r); }
-            for (const a of [...r.attributes]) if (a.name !== 'data-raw') r.removeAttribute(a.name);
+            for (const a of [...r.attributes]) if (a.name !== 'data-raw' && a.name !== 'data-en') r.removeAttribute(a.name);
             r.setAttribute('contenteditable', 'false');
         }
         for (const el of [...root.querySelectorAll('*')]) {
@@ -505,8 +537,9 @@
             if (DROP.has(el.tagName.toUpperCase())) { el.remove(); continue; }
             if (el.tagName === 'DIV' && el.parentNode === root) { const p = document.createElement('p'); p.append(...el.childNodes); el.replaceWith(p); continue; }
             if (el.tagName === 'STRIKE') { const s = document.createElement('s'); s.append(...el.childNodes); el.replaceWith(s); continue; }
-            if (!BLOCKS.has(el.tagName) && !INLINE.has(el.tagName)) { unwrap(el); continue; }
+            if ((!BLOCKS.has(el.tagName) && !INLINE.has(el.tagName)) || (el.tagName === 'SECTION' && !el.hasAttribute('data-claude'))) { unwrap(el); continue; }
             for (const a of [...el.attributes]) if (!(ATTRS[el.tagName] || []).includes(a.name)) el.removeAttribute(a.name);
+            if (el.tagName === 'BLOCKQUOTE' && el.hasAttribute('data-cloute') && !/^(wendy|claude)$/.test(el.getAttribute('data-cloute'))) { el.removeAttribute('data-cloute'); el.removeAttribute('data-mark'); }
             if (el.tagName === 'SPAN') { if (el.getAttribute('data-tl')) el.title = el.getAttribute('data-tl'); else { unwrap(el); continue; } }
             if (el.tagName === 'IFRAME' && !/^https:\/\//.test(el.getAttribute('src') || '')) el.remove();
             if (el.tagName === 'A' && !safeUrl(el.getAttribute('href'))) el.removeAttribute('href');
@@ -527,11 +560,11 @@
         lift(root);
         // A block inside a text block or inside formatting (pasted or typed source) is unwrapped,
         // with a line break where it ended. Lists inside list items are fine.
-        const NEST = 'p,h2,h3,h4,pre,aside,blockquote,ul,ol,table,figure,hr,iframe,details';
+        const NEST = 'p,h2,h3,h4,pre,aside,blockquote,ul,ol,table,figure,hr,iframe,details,section';
         for (const el of [...root.querySelectorAll(NEST)].reverse()) {
             if (!root.contains(el) || el.parentNode === root || inRaw(el, root)) continue;
             const up = el.parentElement;
-            if (up.tagName === 'DETAILS' && up.parentNode === root && /^(P|UL|OL|BLOCKQUOTE|PRE|TABLE)$/.test(el.tagName)) continue; // what opens under a summary
+            if ((up.tagName === 'DETAILS' || up.tagName === 'SECTION') && up.parentNode === root && /^(P|UL|OL|BLOCKQUOTE|PRE|TABLE)$/.test(el.tagName)) continue; // what opens under a summary, or is in a Claudementary
             if ((el.tagName === 'UL' || el.tagName === 'OL') && up.closest('li')) continue;
             if (up.closest('td, th') && !/^(TABLE|FIGURE|IFRAME)$/.test(el.tagName)) { if (el.tagName === 'P') { if (el.nextSibling) el.after(document.createElement('br')); unwrap(el); } continue; }
             if (el.tagName === 'HR' || el.tagName === 'IFRAME' || el.tagName === 'TABLE' || el.tagName === 'FIGURE') { if (up.closest('p,h2,h3,h4,aside,blockquote,li,td,th,b,i,s,u,em,strong,code,kbd,sub,sup,ins,del,abbr,time,a,span')) el.remove(); continue; }
@@ -540,6 +573,8 @@
         }
         root.querySelectorAll('summary').forEach((sm) => { if (!inRaw(sm, root) && !(sm.parentNode.tagName === 'DETAILS' && sm.parentNode.parentNode === root)) unwrap(sm); });
         for (const d of [...root.children].filter((c) => c.tagName === 'DETAILS')) folded(d, final);
+        for (const b of [...root.children].filter((c) => c.tagName === 'SECTION')) boxed(b, final);
+        root.querySelectorAll('figcaption').forEach((f) => { if (!inRaw(f, root) && !f.closest('figure') && !(f.parentNode.tagName === 'SECTION' && f.parentNode.parentNode === root)) unwrap(f); });
         for (const n of [...root.childNodes]) {
             if (n.nodeType === 3 && n.data.replace(ZW, '').trim()) { const p = document.createElement('p'); n.replaceWith(p); p.append(n); }
             else if (n.nodeType === 1 && !BLOCKS.has(n.tagName) && !isRaw(n)) { const p = document.createElement('p'); n.replaceWith(p); p.append(n); }
@@ -560,6 +595,25 @@
         }
         if (final) { [...d.children].slice(1).forEach((c) => { if (c.tagName === 'P' && !c.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !c.querySelector('img')) c.remove(); }); d.removeAttribute('open'); }
         else { if (d.children.length === 1) d.insertAdjacentHTML('beforeend', '<p><br></p>'); d.setAttribute('open', ''); }
+    }
+    // Claudementary: the blocks Claude wrote, then the caption, last, with the Claudemoji (the box's) before it.
+    const CLAUDE_FACE = '🌞‍🙂';
+    function boxed(b, final) {
+        const mark = b.getAttribute('data-claude') || CLAUDE_FACE; b.setAttribute('data-claude', mark);
+        const caps = [...b.children].filter((c) => c.tagName === 'FIGCAPTION');
+        let cap = caps.pop();
+        caps.forEach((x) => { const p = document.createElement('p'); p.append(...x.childNodes); x.replaceWith(p); });
+        if (!cap) { cap = document.createElement('figcaption'); cap.innerHTML = '<br>'; }
+        b.append(cap); cap.setAttribute('data-mark', mark);
+        b.after(...[...b.children].filter((c) => /^(FIGURE|HR|IFRAME)$/.test(c.tagName)));   // a picture or a video goes after it
+        [...b.querySelectorAll(':scope > blockquote[data-cloute]')].forEach((q) => { q.removeAttribute('data-cloute'); q.removeAttribute('data-mark'); });
+        let run = null;   // loose text and inline tags go in a paragraph
+        for (const n of [...b.childNodes].slice(0, -1)) {
+            const loose = n.nodeType === 3 ? !!n.data.replace(new RegExp(ZW, 'g'), '').trim() || !!run : n.nodeType === 1 && !/^(P|UL|OL|BLOCKQUOTE|PRE|TABLE)$/.test(n.tagName);
+            if (loose && !(n.nodeType === 1 && n.tagName === 'BR' && !run)) { if (!run) { run = document.createElement('p'); n.before(run); } run.append(n); } else { if (n.nodeType === 3 || (n.nodeType === 1 && n.tagName === 'BR')) n.remove(); run = null; }
+        }
+        if (final) [...b.children].slice(0, -1).forEach((c) => { if (c.tagName === 'P' && !c.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !c.querySelector('img')) c.remove(); });
+        else if (b.children.length === 1) cap.insertAdjacentHTML('beforebegin', '<p><br></p>');
     }
     // The caret's last place in the document, so dialogs can take focus without losing it.
     let lastRange = null;
@@ -681,6 +735,67 @@
         if (!d.nextElementSibling) d.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
         placeCaret(sum);
     }
+    // ---------- Cloutes and Claudementary ----------
+    // A Claudemoji: the Claude sun wearing a face CLAUDE draws (styles/fonts/CLAUDE.json), or any other written in.
+    const WENDY = 'Ш‍Ж';
+    let claudeFaces = null;
+    async function faceFields(cur, label = 'Claudemoji') {
+        if (!claudeFaces) { const j = await fetch('/styles/fonts/CLAUDE.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); claudeFaces = ((j && j.faces) || []).map((c) => `🌞‍${String.fromCodePoint(c)}`); }
+        const known = claudeFaces.includes(cur);
+        return claudeFaces.length ? [{ id: 'face', label, type: 'select', options: claudeFaces.map((f) => [f, f]), value: known ? cur : CLAUDE_FACE }, { id: 'other', label: 'or another (a face alone gets the sun: 🧪 → 🌞‍🧪)', value: known ? '' : cur }]
+            : [{ id: 'other', label, value: cur }];
+    }
+    const faceOf = (v) => { const o = (v.other || '').trim(); return o ? (o.startsWith('🌞') ? o : `🌞‍${o}`) : v.face || CLAUDE_FACE; };
+    const lastClaudeMark = (before) => { let m = CLAUDE_FACE; for (const q of doc.querySelectorAll('blockquote[data-cloute="claude"]')) { if (before && !(q.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING)) break; m = q.getAttribute('data-mark') || m; } return m; };
+    const makeCloute = (who, mark) => { const q = document.createElement('blockquote'); q.setAttribute('data-cloute', who); q.setAttribute('data-mark', who === 'wendy' ? WENDY : mark || CLAUDE_FACE); return q; };
+    // A Cloute: the blocks selected become what Wendy or Claude says (again, on one: who says it, or no one).
+    // Enter at the end of one starts the other's answer; Enter on an empty one ends the conversation.
+    async function cloute() {
+        restore();
+        const blocks = selectedBlocks().filter((b) => /^(P|BLOCKQUOTE|H2|H3|H4|ASIDE)$/.test(b.tagName) && !b.hasAttribute('data-note'));
+        const first = blocks[0], cur = first && first.getAttribute('data-cloute');
+        const prev = first && first.previousElementSibling, after = prev && prev.getAttribute('data-cloute');
+        const was = cur === 'claude' ? first.getAttribute('data-mark') : lastClaudeMark(first);
+        const v = await ask('🗨️ cloute', [{ id: 'who', label: 'who says it', type: 'select', value: cur || (after === 'wendy' ? 'claude' : 'wendy'),
+            options: [['wendy', `Wendy (${WENDY})`], ['claude', 'Claude (a Claudemoji)'], ...(cur ? [['', 'no one: a paragraph again']] : [])] }, ...await faceFields(was, 'Claudemoji, if Claude')]);
+        restore(); if (!v) return;
+        const mark = faceOf(v);
+        if (!blocks.length) { const q = makeCloute(v.who || 'wendy', mark); q.innerHTML = '<br>'; const b = topBlock(); if (b) b.after(q); else doc.append(q); placeCaret(q); return; }
+        let last = null;
+        for (const b of blocks) {
+            const n = v.who ? makeCloute(v.who, mark) : document.createElement('p');
+            if (b.dataset.key) n.dataset.key = b.dataset.key;
+            n.append(...b.childNodes); if (!n.childNodes.length) n.innerHTML = '<br>';
+            b.replaceWith(n); last = n;
+        }
+        placeCaret(last);
+    }
+    // Claudementary: the blocks selected go in Claude's dashed box, a caption and a Claudemoji at its corner.
+    // Again, inside one: its Claudemoji, or the box taken away (its words stay).
+    async function claudementary() {
+        restore();
+        const b = topBlock();
+        if (b && b.tagName === 'SECTION') {
+            const v = await ask('🌞 claudementary', [...await faceFields(b.getAttribute('data-claude')), { id: 'keep', label: 'the box', type: 'select', value: '1', options: [['1', 'keep it'], ['', 'take it away (its words stay)']] }]);
+            restore(); if (!v) return;
+            if (v.keep) { b.setAttribute('data-claude', faceOf(v)); return; }
+            const cap = b.querySelector(':scope > figcaption'), out = [...b.children].filter((c) => c !== cap);
+            if (cap && cap.textContent.replace(new RegExp(ZW, 'g'), '').trim()) { const p = document.createElement('p'); p.append(...cap.childNodes); out.push(p); }
+            b.replaceWith(...out); if (out[0]) placeCaret(out[0]); return;
+        }
+        const blocks = selectedBlocks().filter((x) => !isRaw(x) && /^(P|H2|H3|H4|ASIDE|BLOCKQUOTE|PRE|UL|OL|TABLE)$/.test(x.tagName) && !x.hasAttribute('data-note'));
+        const v = await ask('🌞 claudementary', await faceFields(CLAUDE_FACE));
+        restore(); if (!v) return;
+        const box = document.createElement('section'); box.setAttribute('data-claude', faceOf(v));
+        if (!blocks.length) { if (b) b.after(box); else doc.append(box); box.innerHTML = '<p><br></p>'; }
+        else {
+            blocks[0].before(box);
+            for (const x of blocks) { if (/^(H[234]|ASIDE)$/.test(x.tagName)) { const p = document.createElement('p'); p.append(...x.childNodes); x.replaceWith(p); box.append(p); } else box.append(x); }
+        }
+        const cap = document.createElement('figcaption'); cap.innerHTML = '<br>'; box.append(cap);
+        if (!box.nextElementSibling) box.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
+        placeCaret(box.firstElementChild);
+    }
     // The tag bar. Each button names its tag in a tooltip.
     const TAGS = [
         ['📃', 'Paragraph', () => setBlock('p'), 'mod+alt+0'], ['🔠', 'Heading', () => setBlock('h2'), 'mod+alt+2'], ['🔤', 'Subheading', () => setBlock('h3'), 'mod+alt+3'], ['🔡', 'Minor heading', () => setBlock('h4'), 'mod+alt+4'],
@@ -688,6 +803,8 @@
         ['📋', 'Bulleted list', () => listCmd('insertUnorderedList'), 'mod+shift+8'], ['🔢', 'Numbered list', () => listCmd('insertOrderedList'), 'mod+shift+7'],
         ['〰️', 'Divider', () => insertBlock('<hr><p><br></p>'), 'mod+alt+H'], ['📊', 'Table', () => insertBlock('<table><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')],
         ['🔽', 'Details (folded under a summary)', details, 'mod+alt+O'],
+        ['🗨️', 'Cloute (a conversation: what Wendy or Claude says; Enter at its end starts the answer)', cloute, 'mod+alt+W'],
+        ['🌞', 'Claudementary (what Claude writes, in a dashed box with a Claudemoji and a caption)', claudementary, 'mod+alt+M'],
         null,
         ['🅱️', 'Bold', () => toggleInline('b'), 'mod+B'], ['<i class="glyph">I</i>', 'Italic', () => toggleInline('i'), 'mod+I'], ['❌', 'Strikethrough', () => toggleInline('s'), 'mod+shift+X'],
         ['➕', 'Inserted (edit)', () => toggleInline('ins')], ['🗑️', 'Deleted (edit)', () => toggleInline('del')],
@@ -703,8 +820,9 @@
     // A shortcut's key, matched on the key's code so Alt/Option combinations work on a Mac too.
     const codeOf = (k) => ({ ',': 'Comma', '.': 'Period', '/': 'Slash', '\\': 'Backslash' })[k] || (/^\d$/.test(k) ? `Digit${k}` : `Key${k.toUpperCase()}`);
     const matchKeys = (e, keys) => { const parts = keys.split('+'), k = parts.pop(); return (MAC ? e.metaKey : e.ctrlKey) && !(MAC ? e.ctrlKey : e.metaKey) && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt') && e.code === codeOf(k); };
-    const TAG_OF = { Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
-    $('tb').innerHTML = TAGS.map((t, i) => (t ? `<button type="button" data-i="${i}" data-name="${esc(t[1].replace(/ \(.*$/, ''))}" title="${esc(t[1])}${t[3] ? ` · ${esc(keyLabel(t[3]))}` : ''}" aria-label="${esc(t[1])}"${t[3] ? ` aria-keyshortcuts="${esc(t[3].replace('mod', MAC ? 'Meta' : 'Control').replace('alt', 'Alt').replace('shift', 'Shift'))}"` : ''}${TAG_OF[t[1]] ? ` data-tag="${TAG_OF[t[1]]}"` : ''}>${t[0]}</button>` : '<span class="sep"></span>')).join('');
+    const TAG_OF = { Cloute: 'cloute', Claudementary: 'section', Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
+    const tagOf = (label) => TAG_OF[label] || TAG_OF[label.replace(/ \(.*$/, '')];
+    $('tb').innerHTML = TAGS.map((t, i) => (t ? `<button type="button" data-i="${i}" data-name="${esc(t[1].replace(/ \(.*$/, ''))}" title="${esc(t[1])}${t[3] ? ` · ${esc(keyLabel(t[3]))}` : ''}" aria-label="${esc(t[1])}"${t[3] ? ` aria-keyshortcuts="${esc(t[3].replace('mod', MAC ? 'Meta' : 'Control').replace('alt', 'Alt').replace('shift', 'Shift'))}"` : ''}${tagOf(t[1]) ? ` data-tag="${tagOf(t[1])}"` : ''}>${t[0]}</button>` : '<span class="sep"></span>')).join('');
     $('tb').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the selection
     async function runTag(i) { snap(); await TAGS[i][2](); clean(doc); changed(); markTags(); }
     $('tb').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) runTag(+b.dataset.i); });
@@ -974,6 +1092,28 @@
             if (d && doc.contains(d) && p && p.parentNode === d && p === d.lastElementChild && d.children.length > 2 && !p.textContent.replace(new RegExp(ZW, 'g'), '').trim()) {
                 e.preventDefault(); snap(); d.after(p); placeCaret(p); changed(); return;
             }
+            const blank = (n) => !n.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !n.querySelector('img');
+            // Kept words: a line break, not a new block (a list still gets its next item).
+            const island = el && el.closest('[data-island]');
+            if (island && doc.contains(island)) { if (!el.closest('li')) { e.preventDefault(); snap(); document.execCommand('insertLineBreak'); } return; }
+            // A Claudementary's caption: on to what follows the box. Its last paragraph, empty: out of the box.
+            const box = el && el.closest('section[data-claude]');
+            if (box && box.parentNode === doc) {
+                const cap = el.closest('figcaption');
+                if (cap) { e.preventDefault(); snap(); let n = box.nextElementSibling; if (!n || !(n.tagName === 'P' && blank(n))) { n = document.createElement('p'); n.innerHTML = '<br>'; box.after(n); } placeCaret(n); changed(); return; }
+                if (p && p.parentNode === box && p.nextElementSibling && p.nextElementSibling.tagName === 'FIGCAPTION' && box.children.length > 2 && blank(p)) { e.preventDefault(); snap(); box.after(p); placeCaret(p); changed(); return; }
+            }
+            // A Cloute: Enter at its end starts the other's answer; on an empty one, the conversation ends (a paragraph).
+            const q = el && el.closest('blockquote[data-cloute]');
+            if (q && q.parentNode === doc && !e.altKey) {
+                const r = getSelection().getRangeAt(0), rest = document.createRange(); rest.selectNodeContents(q); rest.setStart(r.endContainer, r.endOffset);
+                if (blank(q)) { e.preventDefault(); snap(); const n = document.createElement('p'); n.innerHTML = '<br>'; q.replaceWith(n); placeCaret(n); changed(); markTags(); return; }
+                if (!rest.toString().replace(new RegExp(ZW, 'g'), '').trim()) {
+                    e.preventDefault(); snap();
+                    const n = q.getAttribute('data-cloute') === 'wendy' ? makeCloute('claude', lastClaudeMark(q)) : makeCloute('wendy');
+                    n.innerHTML = '<br>'; q.after(n); placeCaret(n); changed(); markTags(); return;
+                }
+            }
         }
         if (e.key !== 'Tab') return;
         const a = getSelection().anchorNode, cell = a && (a.nodeType === 1 ? a : a.parentElement).closest('td, th');
@@ -984,7 +1124,13 @@
         if (!next && !e.shiftKey) { const row = cell.parentElement.cloneNode(true); row.querySelectorAll('td, th').forEach((c) => { c.innerHTML = '<br>'; if (c.tagName === 'TH') { const d = document.createElement('td'); d.innerHTML = '<br>'; c.replaceWith(d); } }); cell.closest('tbody, table').append(row); next = row.firstElementChild; }
         if (next) placeCaret(next);
     });
-    doc.addEventListener('paste', () => { snap(); setTimeout(() => { clean(doc); changed(); }); });
+    doc.addEventListener('paste', (e) => {
+        snap();
+        // Kept words take text only: what's around them is written as it was.
+        const a = getSelection().anchorNode, island = a && (a.nodeType === 1 ? a : a.parentElement).closest('[data-island]');
+        if (island && doc.contains(island)) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || ''); return; }
+        setTimeout(() => { clean(doc); changed(); });
+    });
     doc.addEventListener('toggle', (e) => { if (e.target.tagName === 'DETAILS' && !e.target.open) e.target.open = true; }, true);
     doc.addEventListener('click', (e) => { if (e.target.closest('summary')) e.preventDefault(); });
     // Anywhere on the page: undo/redo (ours, see below), save, source.
@@ -1031,7 +1177,7 @@
     // Light up the tags the caret is inside.
     function markTags() {
         const n = getSelection().anchorNode; if (!n || !doc.contains(n)) return;
-        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) chain.push(({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
+        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) chain.push(e.hasAttribute('data-cloute') ? 'cloute' : ({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
         const note = !!(n.nodeType === 1 ? n : n.parentElement).closest('p[data-note]');
         const tl = !!(n.nodeType === 1 ? n : n.parentElement).closest('span[data-tl]');
         document.querySelectorAll('#tb button').forEach((b) => b.classList.toggle('on', b.dataset.i === String(TAGS.length - 1) ? note : b.dataset.i === String(TAGS.length - 2) ? tl : !!b.dataset.tag && chain.includes(b.dataset.tag) && !(b.dataset.tag === 'p' && note)));
@@ -1054,7 +1200,7 @@
         try { localStorage.setItem(DRAFT, JSON.stringify({ html: currentHtml(), title: $('title').value, desc: $('desc').value, slug: $('slug').value, prefix: $('prefix').value, date: dateVal(), author: $('author').value, kw: [...selectedKw], opened })); } catch (_) { /* full or blocked */ }
     }
     function changed() {
-        const words = ([...doc.children].filter((b) => !isRaw(b)).map((b) => b.textContent).join(' ').replace(new RegExp(ZW, 'g'), '').trim().match(/\S+/g) || []).length;
+        const words = ([...doc.children].filter((b) => !isRaw(b)).concat([...doc.querySelectorAll('[data-island]')]).map((b) => b.textContent).join(' ').replace(new RegExp(ZW, 'g'), '').trim().match(/\S+/g) || []).length;
         const notes = doc.querySelectorAll('span[data-tl]').length;
         $('stats').textContent = `${doc.children.length} blocks · ${words} words${notes ? ` · ${notes} translator note${notes === 1 ? '' : 's'}` : ''}`;
         save();
@@ -1190,6 +1336,10 @@
         const plainImg = (el) => el.tagName === 'IMG' && only(el, ['src', 'alt', 'data-alt-key', 'class', 'style']) && (el.getAttribute('data-alt-key') || '') in en
             && ['', 'article-image'].includes(el.getAttribute('class') || '') && ['', 'max-height: 300px;'].includes((el.getAttribute('style') || '').trim()) && safeUrl(el.getAttribute('src'));
         const imgSig = (el) => `${el.getAttribute('data-alt-key')}|${el.getAttribute('src')}`;
+        // English the editor can write back as it is (no attributes or tags it would drop); other English stays where it is, kept.
+        const fits = (tg, k) => { const t = document.createElement('template'); t.innerHTML = tg === 'figcaption' ? `<figure><figcaption>${en[k]}</figcaption></figure>` : `<${tg}>${en[k]}</${tg}>`; const was = t.content.querySelector(tg).innerHTML; clean(t.content, true); const e = t.content.querySelector(tg); return !!e && e.innerHTML === was; };
+        const keyOk = (el, k) => !!k && k in en && typeof en[k] === 'string' && !owned.has(k) && empty(el);
+        const onlyEls = (el) => [...el.childNodes].every((c) => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()));
         const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}">`; };
         for (const pc of art.out) {
             const was = pc.pre + pc.str;
@@ -1201,16 +1351,44 @@
             const tag = el.tagName, key = el.getAttribute('data-key') || '', tg = tag.toLowerCase();
             if (tag === 'H1' && el.id === 'title' && !h1) { h1 = was; continue; }
             if (key === `${prefix}_desc` && tag === 'P' && empty(el) && !hadDesc) { hadDesc = true; owned.add(key); orig[`p|${key}`] = was; continue; }
-            if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE|DETAILS)$/.test(tag) && only(el, ['data-key'])) {
+            // A Cloute: the ShZh then Wendy's words, or Claude's words then a Claudemoji.
+            const cl = tag === 'FIGURE' && only(el, ['class']) && /^cloute cloute-(wendy|claude)$/.exec(el.getAttribute('class') || '');
+            if (cl && el.childNodes.length === 2 && el.children.length === 2) {
+                const who = cl[1], pf = who === 'wendy' ? el.children[0] : el.children[1], q = who === 'wendy' ? el.children[1] : el.children[0], qk = q.getAttribute('data-key');
+                if (pf.tagName === 'SPAN' && pf.getAttribute('class') === `cloute-pfp ${who === 'wendy' ? 'shzh' : 'claude-mark'}` && pf.getAttribute('aria-hidden') === 'true' && only(pf, ['class', 'aria-hidden']) && !pf.children.length && pf.textContent
+                    && q.tagName === 'BLOCKQUOTE' && only(q, ['data-key']) && keyOk(q, qk) && fits('blockquote', qk)) {
+                    owned.add(qk); orig[`cloute|${qk}|${who}|${pf.textContent}`] = was;
+                    out.push(`<blockquote data-key="${esc(qk)}" data-cloute="${who}" data-mark="${esc(pf.textContent)}">${withNotes(en[qk], qk)}</blockquote>`); continue;
+                }
+            }
+            // Claudementary: keyed blocks (or code), then a caption with its Claudemoji.
+            if (tag === 'FIGURE' && el.getAttribute('class') === 'claude-box' && only(el, ['class']) && onlyEls(el) && el.children.length >= 2) {
+                const kids = [...el.children], cap = kids.pop(), mk = cap.firstElementChild, ck = cap.children[1] ? cap.children[1].getAttribute('data-key') : '';
+                const KIND = { P: 'p', BLOCKQUOTE: 'blockquote', UL: 'ul', OL: 'ol', TABLE: 'table' };
+                const plainPre = (k) => k.tagName === 'PRE' && !k.attributes.length && [...k.children].every((c) => c.tagName === 'CODE' && !c.attributes.length && !c.children.length) && k.children.length <= 1;
+                const seenHere = new Set();
+                const kidOk = (k) => plainPre(k) || (KIND[k.tagName] && only(k, ['data-key']) && keyOk(k, k.getAttribute('data-key')) && !seenHere.has(k.getAttribute('data-key')) && seenHere.add(k.getAttribute('data-key')) && fits(KIND[k.tagName], k.getAttribute('data-key')));
+                if (cap.tagName === 'FIGCAPTION' && !cap.attributes.length && onlyEls(cap) && mk && mk.tagName === 'SPAN' && mk.getAttribute('class') === 'claude-mark' && mk.getAttribute('aria-hidden') === 'true' && only(mk, ['class', 'aria-hidden']) && !mk.children.length && mk.textContent
+                    && cap.children.length <= 2 && (!cap.children[1] || (cap.children[1].tagName === 'SPAN' && only(cap.children[1], ['data-key']) && keyOk(cap.children[1], ck) && !seenHere.has(ck) && fits('figcaption', ck)))
+                    && kids.length && kids.every(kidOk)) {
+                    const sig = kids.map((k) => (k.tagName === 'PRE' ? `pre:${k.textContent}` : `${KIND[k.tagName]}:${k.getAttribute('data-key')}`));
+                    orig[`claude|${mk.textContent}|${sig.join(',')}|${ck || ''}`] = was;
+                    out.push(`<section data-claude="${esc(mk.textContent)}">${kids.map((k) => { if (k.tagName === 'PRE') return `<pre>${esc(k.textContent)}</pre>`; const kk = k.getAttribute('data-key'), tg = KIND[k.tagName]; owned.add(kk); return `<${tg} data-key="${esc(kk)}">${withNotes(en[kk], kk)}</${tg}>`; }).join('')}`
+                        + `<figcaption${ck ? ` data-key="${esc(ck)}"` : ''}>${ck ? withNotes(en[ck], ck) : '<br>'}</figcaption></section>`);
+                    if (ck) owned.add(ck);
+                    continue;
+                }
+            }
+            if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE|DETAILS)$/.test(tag) && only(el, ['data-key']) && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}`] = was; out.push(`<${tg} data-key="${esc(key)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
-            if (key in en && key && !owned.has(key) && empty(el) && /^H[234]$/.test(tag) && only(el, ['data-key', 'id']) && el.id) {
+            if (key in en && key && !owned.has(key) && empty(el) && /^H[234]$/.test(tag) && only(el, ['data-key', 'id']) && el.id && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}|${el.id}`] = was; out.push(`<${tg} data-key="${esc(key)}" id="${esc(el.id)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
             if (tag === 'PRE' && !el.attributes.length && [...el.children].every((c) => c.tagName === 'CODE' && !c.attributes.length && !c.children.length) && el.children.length <= 1) { out.push(`<pre>${esc(el.textContent)}</pre>`); continue; }
             if (tag === 'HR' && !el.attributes.length) { out.push('<hr>'); continue; }
             if (plainImg(el) && !owned.has(el.getAttribute('data-alt-key'))) { orig[`img|${imgSig(el)}`] = was; out.push(imgHtml(el)); continue; }
-            if (tag === 'FIGURE' && !el.attributes.length && el.children.length === 2 && plainImg(el.children[0]) && el.children[1].tagName === 'FIGCAPTION' && only(el.children[1], ['data-key']) && (el.children[1].getAttribute('data-key') || '') in en && empty(el.children[1])
+            if (tag === 'FIGURE' && !el.attributes.length && el.children.length === 2 && plainImg(el.children[0]) && el.children[1].tagName === 'FIGCAPTION' && only(el.children[1], ['data-key']) && (el.children[1].getAttribute('data-key') || '') in en && empty(el.children[1]) && fits('figcaption', el.children[1].getAttribute('data-key'))
                 && !owned.has(el.children[1].getAttribute('data-key')) && !owned.has(el.children[0].getAttribute('data-alt-key'))) {
                 const ck = el.children[1].getAttribute('data-key'); owned.add(ck); orig[`fig|${imgSig(el.children[0])}|${ck}`] = was;
                 out.push(`<figure>${imgHtml(el.children[0])}<figcaption data-key="${esc(ck)}">${withNotes(en[ck], ck)}</figcaption></figure>`); continue;
@@ -1223,8 +1401,24 @@
         // hasn't been touched can be told apart and written back as it was.
         importHtml(out.join('')); clean(doc, true);
         const kept = [...doc.children].filter(isRaw).map((b, i) => [b.innerHTML, raws[i]]);
+        // The kept blocks' words, shown and editable where they stand; the keys they use are the editor's to write.
+        const outside = html.slice(0, art.start) + html.slice(art.end), mine = (k) => !outside.includes(`"${k}"`);
+        const NS = 'http://www.w3.org/1999/xhtml', KEYS = '[data-key], [data-alt-key], [data-aria-key], [data-title-key]';
+        for (const b of [...doc.children].filter(isRaw)) {
+            const carry = {};
+            for (const e of b.querySelectorAll('[data-key]')) {
+                const k = e.getAttribute('data-key'); if (!(k in en) || typeof en[k] !== 'string') continue;
+                if (e.namespaceURI === NS && !/^(TEXTAREA|OPTION|SELECT|BUTTON|SCRIPT|STYLE|TITLE|IFRAME|IMG|HR|BR|INPUT)$/.test(e.tagName) && !e.closest('svg, [data-island]')
+                    && !e.querySelector(`${KEYS}, script, style, svg, img, iframe, input, button, textarea, select`)) {
+                    e.setAttribute('data-island', e.innerHTML); e.setAttribute('contenteditable', 'true'); e.innerHTML = withNotes(en[k], k);
+                } else carry[k] = en[k];
+                if (mine(k)) owned.add(k);
+            }
+            for (const a of ['data-alt-key', 'data-aria-key', 'data-title-key']) for (const e of b.querySelectorAll(`[${a}]`)) { const k = e.getAttribute(a); if (k in en) { carry[k] = en[k]; if (mine(k)) owned.add(k); } }
+            if (Object.keys(carry).length) b.setAttribute('data-en', JSON.stringify(carry));
+        }
         const same = {}, headText = {};
-        doc.querySelectorAll('[data-key]').forEach((el) => { const k = el.getAttribute('data-key'); if (k in en && !isRaw(el) && !inRaw(el)) same[k] = [blockHtml(el), en[k]]; });
+        doc.querySelectorAll('[data-key]').forEach((el) => { const k = el.getAttribute('data-key'); if (k in en && el.hasAttribute('data-island')) same[k] = [islandHtml(el), en[k]]; else if (k in en && !isRaw(el) && !inRaw(el)) same[k] = [blockHtml(el), en[k]]; });
         doc.querySelectorAll('img[data-alt-key]').forEach((el) => { const k = el.getAttribute('data-alt-key'); if (k in en && !inRaw(el)) same[k] = [el.getAttribute('alt') || '', en[k]]; });
         [...doc.children].forEach((el) => { if (/^H[23]$/.test(el.tagName) && el.id) headText[el.id] = el.textContent.trim(); });
         past.length = 0; future.length = 0;
@@ -1353,9 +1547,13 @@
             const keyed = (tag, make) => { const key = keyFor(el, 'data-key', make); en[key] = textOf(el, key); body.push(line(`${tag}|${key}`, `<${tag} data-key="${key}"></${tag}>`)); };
             if (el.hasAttribute('data-note')) { if (text) body.push(`${I}<!-- note for Claude: ${text.replace(/--/g, '—')} -->`); continue; }
             if (isRaw(el)) {
-                let h = el.innerHTML;
-                if (!kept.has(h) && el.querySelector(`img[src^="${UP}"]`)) {   // a release's logo from this device: placed beside the post
-                    const c = el.cloneNode(true);
+                // Its words (the islands), and the English it points to, then the block as written.
+                el.querySelectorAll('[data-island]').forEach((x) => { const k = x.getAttribute('data-key'); if (k && !seen.has(k)) { seen.add(k); en[k] = textOf(x, k).split(ZW).join(''); } });
+                let carry = {}; try { carry = JSON.parse(el.getAttribute('data-en') || '{}'); } catch (_) { /* none */ }
+                for (const [k, v] of Object.entries(carry)) if (!(k in en) && typeof v === 'string') en[k] = v;
+                const c = shellOf(el);
+                let h = c.innerHTML;
+                if (!kept.has(h) && c.querySelector(`img[src^="${UP}"]`)) {   // a release's logo from this device: placed beside the post
                     c.querySelectorAll(`img[src^="${UP}"]`).forEach((im) => { im.setAttribute('src', placed(im.getAttribute('src'))); im.removeAttribute('srcset'); });
                     h = c.innerHTML;
                 }
@@ -1374,7 +1572,31 @@
                     break; }
                 case 'P': { const only = el.children.length === 1 && el.firstElementChild.tagName === 'IMG' && !text; if (only) { const [sg, m] = imgOut(el.firstElementChild); body.push(line(`img|${sg}`, m)); } else if (text) keyed('p', () => `${prefix}_p${++n.p}`); break; }
                 case 'ASIDE': if (text) keyed('aside', () => `${prefix}_aside${++n.aside}`); break;
-                case 'BLOCKQUOTE': if (text) keyed('blockquote', () => `${prefix}_quote${++n.quote}`); break;
+                case 'BLOCKQUOTE': {
+                    if (!text) break;
+                    const who = el.getAttribute('data-cloute');
+                    if (!who) { keyed('blockquote', () => `${prefix}_quote${++n.quote}`); break; }
+                    // A Cloute: the ShZh then Wendy's words, or Claude's words then the Claudemoji.
+                    const mark = el.getAttribute('data-mark') || (who === 'wendy' ? WENDY : CLAUDE_FACE), key = keyFor(el, 'data-key', () => `${prefix}_quote${++n.quote}`);
+                    en[key] = textOf(el, key);
+                    const pf = `<span class="cloute-pfp ${who === 'wendy' ? 'shzh' : 'claude-mark'}" aria-hidden="true">${esc(mark)}</span>`, bq = `<blockquote data-key="${key}"></blockquote>`;
+                    body.push(line(`cloute|${key}|${who}|${mark}`, `<figure class="cloute cloute-${who}">${who === 'wendy' ? pf + bq : bq + pf}</figure>`));
+                    break; }
+                case 'SECTION': {   // Claudementary: Claude's blocks, then the caption with the Claudemoji
+                    const cap = el.querySelector(':scope > figcaption'), mark = el.getAttribute('data-claude') || CLAUDE_FACE, inner = [], sig = [];
+                    const KIND = { P: ['p', 'p'], BLOCKQUOTE: ['blockquote', 'quote'], UL: ['ul', 'list'], OL: ['ol', 'list'], TABLE: ['table', 'table'] };
+                    for (const c of el.children) {
+                        if (c === cap) continue;
+                        if (c.tagName === 'PRE') { inner.push(`${I}    <pre><code>${esc(c.textContent)}</code></pre>`); sig.push(`pre:${c.textContent}`); continue; }
+                        const kd = KIND[c.tagName]; if (!kd || !c.textContent.trim()) continue;
+                        const k = keyFor(c, 'data-key', () => `${prefix}_${kd[1]}${++n[kd[1]]}`); en[k] = textOf(c, k);
+                        inner.push(`${I}    <${kd[0]} data-key="${k}"></${kd[0]}>`); sig.push(`${kd[0]}:${k}`);
+                    }
+                    let ck = '';
+                    if (cap && cap.textContent.replace(new RegExp(ZW, 'g'), '').trim()) { ck = keyFor(cap, 'data-key', () => `${prefix}_cap${++n.cap}`); en[ck] = textOf(cap, ck); }
+                    if (!inner.length && !ck) break;
+                    body.push(line(`claude|${mark}|${sig.join(',')}|${ck}`, `<figure class="claude-box">\n${inner.join('\n')}${inner.length ? '\n' : ''}${I}    <figcaption><span class="claude-mark" aria-hidden="true">${esc(mark)}</span>${ck ? `<span data-key="${ck}"></span>` : ''}</figcaption>\n${I}</figure>`));
+                    break; }
                 case 'UL': case 'OL': if (text) keyed(el.tagName.toLowerCase(), () => `${prefix}_list${++n.list}`); break;
                 case 'TABLE': if (text) keyed('table', () => `${prefix}_table${++n.table}`); break;
                 case 'DETAILS': if (text) keyed('details', () => `${prefix}_details${++n.details}`); break;
@@ -1390,7 +1612,8 @@
         // English that reads as it did keeps the post's own spelling of it (its entities, say).
         if (opened) for (const [k, [was, base]] of Object.entries(opened.same || {})) if (en[k] === was) en[k] = base;
         if (opened) for (const [k, list] of Object.entries(opened.left || {})) if (k in en) notes[k] = (notes[k] || []).concat(list);
-        const h1Line = !opened ? `${I}<h1 id="title" data-key="${prefix}_title"></h1>` : opened.h1 ? (same('title', title) ? opened.h1.replace(/^\n/, '') : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : null;
+        // (A post written anew whose kept blocks already have its title, an older post's header, gets no second one.)
+        const h1Line = !opened ? ([...doc.children].some((b) => isRaw(b) && b.querySelector('h1#title')) ? null : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : opened.h1 ? (same('title', title) ? opened.h1.replace(/^\n/, '') : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : null;
         const articleBody = [h1Line, descP ? line(`p|${prefix}_desc`, `<p data-key="${prefix}_desc"></p>`) : null, ...body].filter((x) => x !== null).join('\n');
         let html = `<!DOCTYPE html>
 <html lang="en">
