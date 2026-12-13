@@ -29,7 +29,6 @@
             max-height: fit-content;
         }
     </style>
-    <audio id="audio" src="/sounds/My Rifle My Pony and Me.ogg"></audio>
 </head>
 
 <body class="eink-mode light-mode">
@@ -77,16 +76,21 @@
         </div>
     </nav>
 
-    <div class="window init-closed" style="top: 58%; left: 69%; z-index: var(--z-window-base);">
+    <div id="music-window" class="window init-closed" style="top: 58%; left: 69%; z-index: var(--z-window-base);">
         <div class="title-bar">
             <span class="title" data-key="win_music_title">𝄆 music.ogg</span>
             <button class="close-btn">&times;</button>
         </div>
-        <div id="music-play-btn" class="music-content">
-            <h3>♩my_rifle_my_pony_and_me.ogg♪♩</h3>
-            <button class="normal-btn" onclick="playAudio()">activate cowboy music</button>
-            <h4>composed by dmitri tiomkin</h4>
-            <h5>arranged by wendy zhulkovsky<br>to try out the new musescore<h5>
+        <!-- The homepage's music.ogg: the album art is the play button (Vegas Vic, from this post, made by build/music-art.mjs). -->
+        <div id="music-play-btn" class="music-content" style="--music-art: url(/sounds/my-rifle-art.png)">
+            <audio id="audio" src="/sounds/My%20Rifle%20My%20Pony%20and%20Me.ogg" preload="none"></audio>
+            <button id="music-art" class="music-art" onclick="playAudio()" aria-label="My Rifle, My Pony and Me" aria-pressed="false"><span class="music-art-img"></span><span class="music-glyph symbol">▶</span></button>
+            <a class="music-art nojs-only" href="/sounds/My%20Rifle%20My%20Pony%20and%20Me.ogg" target="_blank" rel="noopener" title="Play (opens in a new tab)"><span class="music-art-img"></span><span class="music-glyph symbol">▶</span></a>
+            <div class="music-text">
+                <h3>♩my_rifle_my_pony_and_me.ogg♪♩</h3>
+                <h4>composed by dmitri tiomkin</h4>
+                <h5>arranged by wendy zhulkovsky<br>to try out the new musescore</h5>
+            </div>
         </div>
     </div>
 
