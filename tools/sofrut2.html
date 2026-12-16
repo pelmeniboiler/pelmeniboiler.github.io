@@ -28,6 +28,7 @@
             .pane-doc > .content { flex: 1; display: flex; flex-direction: column; min-height: 0; max-height: none; overflow: hidden; padding: 0; }
             #doc-wrap, #src { flex: 1; min-height: 0; }
             .pane-doc.source #doc-wrap { display: none; }
+            #preview { flex: 1; min-height: 0; }
         }
         .pane-doc > .content { padding: 0; }
 
@@ -132,6 +133,32 @@
         figure.sketch text, #sk text { font-family: var(--font-body); }
         #src { display: none; border: none; resize: none; padding: 10px; min-height: 320px; white-space: pre; font-family: monospace; font-size: 12px; background: var(--win-bg-color); color: var(--text-color); }
         .pane-doc.source #doc-wrap { display: none; } .pane-doc.source #src { display: block; }
+        /* Preview: the post's own page in a frame, at a screen's width or a phone's. */
+        #preview { display: none; flex-direction: column; min-height: 320px; }
+        .pane-doc.previewing #doc-wrap, .pane-doc.previewing #src { display: none !important; }
+        .pane-doc.previewing #preview { display: flex; flex: 1; min-height: 0; }
+        .pane-doc.previewing #tb { display: none; }
+        .pv-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 5px 6px; border-bottom: 2px solid var(--text-color); }
+        .pv-bar .sep { width: 2px; align-self: stretch; background: var(--text-color); margin: 0 3px; }
+        .pv-note { padding: 2px 8px; min-height: 1em; }
+        .pv-frames { flex: 1; display: flex; gap: 8px; justify-content: center; overflow: auto; padding: 6px; min-height: 480px; }
+        .pv-frames figure { margin: 0; flex: 1; display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+        .pv-frames figcaption { font-size: 13px; text-align: center; padding: 2px; }
+        .pv-frames iframe { flex: 1; width: 100%; min-height: 460px; border: 2px solid var(--text-color); background: var(--win-bg-color); }
+        .pv-frames.phone figure { flex: 0 0 auto; width: 394px; }
+        .pv-frames.phone iframe { height: 760px; flex: none; }
+        /* Changes: words taken out struck through, words put in underlined (two colours only). */
+        .chg { border-bottom: 1px solid var(--text-color); padding: 6px 0; }
+        .chg h5 { margin: 0 0 3px; font-family: monospace; font-size: 12px; font-weight: normal; }
+        .chg del { text-decoration: line-through; } .chg ins { text-decoration: underline; text-decoration-thickness: 2px; }
+        .vrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--text-color); padding: 5px 2px; }
+        label.check { display: flex; gap: 8px; align-items: center; font-weight: normal; }
+        /* A footnote: its number in the text (click: to its note), the notes at the end, as the post shows them. */
+        #doc sup[data-fn] { cursor: var(--cur-pointer, pointer); text-decoration: underline; padding: 0 0.1em; line-height: 0; }
+        #doc ol[data-footnotes] { border-top: 2px solid var(--border-color); margin-top: 2em; padding-top: 0.5em; padding-inline-start: 2em; font-size: 0.9em; }
+        #doc ol[data-footnotes] > li { margin: 0.3em 0; }
+        #doc ol[data-footnotes] > li::after { content: ' ↩︎'; }
+        #doc.dropping { outline: 2px dashed var(--text-color); outline-offset: -4px; }
         .status { display: flex; gap: 12px; flex-wrap: wrap; border-top: 2px solid var(--text-color); padding: 3px 8px; font-size: 13px; }
         .status a { color: inherit; }
 
@@ -210,6 +237,8 @@
                         <hr>
                         <button type="button" data-act="publish">Publish to GitHub</button>
                         <button type="button" data-act="sefer">Save as .sefer <span class="k" data-keys="mod+shift+S"></span></button>
+                        <button type="button" data-act="versions">Earlier versions…</button>
+                        <button type="button" data-act="autofile" id="act-autofile" hidden>Autosave to a file…</button>
                         <hr>
                         <button type="button" data-act="github">GitHub settings…</button>
                     </div>
@@ -225,6 +254,8 @@
                 <div class="m"><button class="top" type="button" aria-haspopup="true">View</button>
                     <div class="menu" role="menu">
                         <button type="button" data-act="source">Source <span class="k" data-keys="mod+/"></span></button>
+                        <button type="button" data-act="preview">Preview <span class="k" data-keys="mod+alt+P"></span></button>
+                        <button type="button" data-act="changes">Changes from what's published…</button>
                         <button type="button" data-act="files">Output files</button>
                         <hr>
                         <button type="button" data-act="keys">Keyboard shortcuts</button>
@@ -237,6 +268,18 @@
                 <div id="doc" contenteditable="true" spellcheck="true" data-empty="…"></div>
             </div></div></div>
             <textarea id="src" spellcheck="false" aria-label="HTML source"></textarea>
+            <!-- The post as its page will show it: the site's own page, in any of its languages, on a phone or a screen, in e-ink or colour. -->
+            <div id="preview">
+                <div class="pv-bar" role="toolbar" aria-label="Preview">
+                    <span class="chips" id="pv-langs"></span><span class="sep"></span>
+                    <button type="button" class="chip" data-pv-width="screen" title="As on a screen">🖥️</button><button type="button" class="chip" data-pv-width="phone" title="As on a phone">📱</button><span class="sep"></span>
+                    <button type="button" class="chip" data-pv-mode="eink" title="E-ink">e-ink</button><button type="button" class="chip" data-pv-mode="lcd" title="Colour (your theme)">colour</button><span class="sep"></span>
+                    <button type="button" class="chip" id="pv-beside" title="The published page beside it">⇆ published</button>
+                    <button type="button" class="chip" id="pv-close" title="Back to writing">✎ write</button>
+                </div>
+                <div class="pv-note hint" id="pv-note" aria-live="polite"></div>
+                <div class="pv-frames" id="pv-frames"></div>
+            </div>
             <div class="status"><span id="stats"></span><span id="pub-status" aria-live="polite"></span></div>
         </div>
     </div>
@@ -253,13 +296,15 @@
             <div class="field"><label for="prefix">prefix</label><input type="text" id="prefix"><span id="prefix-warn"></span></div>
         </div>
         <div class="row">
-            <div class="field"><label for="date">date</label><button type="button" class="datebtn" id="date" data-value=""></button></div>
+            <div class="field"><label for="date">date</label><button type="button" class="datebtn" id="date" data-value=""></button><span class="hint" id="date-hint"></span></div>
             <div class="field"><label for="author">author</label><input type="text" id="author" value="Wendy Zhulkovsky"></div>
         </div>
         <div class="field"><label>keywords</label>
             <div class="chips" id="kw-pool"></div>
             <div class="bar"><input type="text" id="kw-new" style="max-width: 12em;" aria-label="new keyword"><button class="chip" type="button" id="kw-add">+</button></div>
         </div>
+        <div class="field"><label class="check"><input type="checkbox" id="related"> related posts at the bottom</label>
+            <span class="hint">A strip of the posts that share its keywords, as squares from the blog list; the site fills it in.</span></div>
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
 </div>
@@ -302,6 +347,7 @@
     <div class="body">
         <div class="bar"><button class="chip" type="button" id="open-device">📁 from this device (.sefer)…</button></div>
         <h4 class="posts-h">in progress</h4><div class="posts" id="open-wip"></div><div class="posts" id="open-drafts"></div>
+        <h4 class="posts-h" id="open-sched-h" hidden>scheduled</h4><div class="posts" id="open-sched"></div>
         <h4 class="posts-h">published</h4><div class="posts" id="open-list"></div></div>
 </div>
 
@@ -319,6 +365,18 @@
         <div id="sk-wrap"><svg id="sk" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 427" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Sketch"></svg><input type="text" id="sk-text" hidden aria-label="Text" spellcheck="false"></div>
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
+</div>
+
+<!-- What changes against what's published: its English, passage by passage, and its files -->
+<div class="dlg wide" id="dlg-changes" hidden role="dialog" aria-modal="true" aria-labelledby="changes-title">
+    <div class="title-bar"><span class="title" id="changes-title">⇆ changes</span><button class="close-btn" type="button" data-close>&times;</button></div>
+    <div class="body" id="changes-body"></div>
+</div>
+
+<!-- Earlier versions: a .sefer kept in this browser every few minutes while writing -->
+<div class="dlg" id="dlg-versions" hidden role="dialog" aria-modal="true" aria-labelledby="versions-title">
+    <div class="title-bar"><span class="title" id="versions-title">🕰️ earlier versions</span><button class="close-btn" type="button" data-close>&times;</button></div>
+    <div class="body"><p class="hint" id="versions-hint"></p><div class="posts" id="versions-list"></div></div>
 </div>
 
 <input type="file" id="open-file" accept=".sefer,.html,.json,application/zip" multiple hidden>
@@ -346,6 +404,7 @@
     const DRAFT = 'pelmeniboiler-sofrut2-draft', GH = 'pelmeniboiler-sofrut2-github';
     // The post that was opened (from the repository or this device), whose files are written back in place; null for a new one.
     let opened = null;
+    let dirty = false;   // changed since the last autosave
     const ZW = '​'; // a foothold for the caret when a tag is started or left
     const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     // "mod+shift+Z" → "⌘⇧Z" on a Mac, "Ctrl+Shift+Z" elsewhere.
@@ -355,7 +414,7 @@
     // ---------- dialogs and menus ----------
     let lastFocus = null, lastSel = null;
     // A dialog remembers the editor's selection: focusing the editor again would otherwise drop it at the start.
-    function openDlg(id) { lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
+    function openDlg(id) { if (id === 'dlg-props') { $('related').checked = !!relatedBlock(); dateHint(); } lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
     function closeDlg(d) {
         d.hidden = true;
         if (!lastFocus || !document.contains(lastFocus)) return;
@@ -412,7 +471,7 @@
         let b = [...$('kw-pool').children].find((c) => c.dataset.kw === kw);
         if (!b) {
             b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = kw; b.dataset.kw = kw;
-            b.addEventListener('click', () => { b.classList.toggle('on'); b.classList.contains('on') ? selectedKw.add(kw) : selectedKw.delete(kw); save(); });
+            b.addEventListener('click', () => { b.classList.toggle('on'); b.classList.contains('on') ? selectedKw.add(kw) : selectedKw.delete(kw); save(); refreshRelated(); });
             $('kw-pool').appendChild(b);
         }
         b.classList.toggle('on', !!on); on ? selectedKw.add(kw) : selectedKw.delete(kw);
@@ -425,7 +484,7 @@
         checkSlug();
     }).catch(() => {});
     // Keywords are a comma list in the page's <meta>: a comma can't be part of one.
-    const addKw = () => { $('kw-new').value.split(',').map((v) => v.trim()).filter(Boolean).forEach((v) => addChip(v, true)); $('kw-new').value = ''; save(); };
+    const addKw = () => { $('kw-new').value.split(',').map((v) => v.trim()).filter(Boolean).forEach((v) => addChip(v, true)); $('kw-new').value = ''; save(); refreshRelated(); };
     $('kw-add').addEventListener('click', addKw);
     $('kw-new').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addKw(); } });
     function autoFill() {
@@ -461,7 +520,16 @@
     const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const fmtDate = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
     const dateVal = () => $('date').dataset.value || isoDay(new Date());
-    const setDate = (iso) => { $('date').dataset.value = iso || isoDay(new Date()); $('date').textContent = fmtDate($('date').dataset.value); };
+    const setDate = (iso) => { $('date').dataset.value = iso || isoDay(new Date()); $('date').textContent = fmtDate($('date').dataset.value); dateHint(); };
+    // A date to come: the post waits, and the first daily build on that date (deploy.yml: 04:23 UTC) puts it up.
+    const BUILD_UTC = [4, 23];
+    const goesUp = (iso) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), ...BUILD_UTC));
+    const scheduled = () => dateVal() > isoDay(new Date());
+    function dateHint() {
+        const h = $('date-hint'); if (!h) return;
+        const iso = $('date').dataset.value;
+        h.textContent = iso && iso > isoDay(new Date()) ? `scheduled: it waits, and goes up with the site’s daily build, about ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(goesUp(iso))} your time` : '';
+    }
     setDate();
     let cal = null;
     function closeCalendar() { if (cal) { cal.el.remove(); const b = cal.btn; cal = null; b && b.focus({ preventScroll: true }); } }
@@ -498,7 +566,7 @@
         draw();
     }
     document.addEventListener('mousedown', (e) => { if (cal && !cal.el.contains(e.target) && !cal.btn?.contains(e.target)) closeCalendar(); });
-    $('date').addEventListener('click', () => openCalendar($('date'), dateVal(), (iso) => { setDate(iso || isoDay(new Date())); save(); }));
+    $('date').addEventListener('click', () => openCalendar($('date'), dateVal(), (iso) => { setDate(iso || isoDay(new Date())); save(); refreshRelated(); }));
 
     // ---------- the editor ----------
     // Allowed markup. Everything else is unwrapped; attributes other than these are dropped.
@@ -506,7 +574,7 @@
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
@@ -552,6 +620,7 @@
             if ((!BLOCKS.has(el.tagName) && !INLINE.has(el.tagName)) || (el.tagName === 'SECTION' && !el.hasAttribute('data-claude'))) { unwrap(el); continue; }
             for (const a of [...el.attributes]) if (!(ATTRS[el.tagName] || []).includes(a.name)) el.removeAttribute(a.name);
             if (el.tagName === 'BLOCKQUOTE' && el.hasAttribute('data-cloute') && !/^(wendy|claude)$/.test(el.getAttribute('data-cloute'))) { el.removeAttribute('data-cloute'); el.removeAttribute('data-mark'); }
+            if (el.tagName === 'SUP' && !el.hasAttribute('data-fn')) el.removeAttribute('contenteditable');
             if (el.tagName === 'SPAN') { if (el.getAttribute('data-tl')) el.title = el.getAttribute('data-tl'); else { unwrap(el); continue; } }
             if (el.tagName === 'IFRAME' && !/^https:\/\//.test(el.getAttribute('src') || '')) el.remove();
             if (el.tagName === 'A' && !safeUrl(el.getAttribute('href'))) el.removeAttribute('href');
@@ -747,6 +816,72 @@
         if (!d.nextElementSibling) d.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
         placeCaret(sum);
     }
+    // ---------- footnotes ----------
+    // In the editor a footnote is its number where it is read (<sup data-fn="KEY">, not typed in: it can only be
+    // deleted, which takes its note with it) and its note in the list at the end (<ol data-footnotes>, a <li data-fn>
+    // each), kept in the order the numbers come in. In the post: <sup class="fn"><a href="#fn-N" id="fnref-N">N</a></sup>
+    // in the passage's English, and a <section class="footnotes"> at the end, each note's words a key of its own.
+    const FN_REF = /<sup class="fn"><a href="#fn-(\d+)" id="fnref-\1">\1<\/a><\/sup>/g;
+    const fnMarks = (root) => [...root.querySelectorAll('sup[data-fn]')].filter((m) => !m.closest('ol[data-footnotes], [data-island]') && !inRaw(m, root));
+    function syncFootnotes(root = doc) {
+        const marks = fnMarks(root), lists = [...root.children].filter((c) => c.tagName === 'OL' && c.hasAttribute('data-footnotes'));
+        let list = lists.shift();
+        lists.forEach((l) => { if (list) list.append(...l.children); l.remove(); });
+        if (!marks.length) { if (list) list.remove(); return; }   // notes whose numbers are gone go with them
+        // (At the end of the post, before a related strip if it has one.)
+        const end = (l) => { const rel = [...root.children].find((c) => isRaw(c) && c.querySelector('nav.related')); if (rel) rel.before(l); else root.append(l); };
+        if (!list) { list = document.createElement('ol'); list.setAttribute('data-footnotes', ''); end(list); }
+        if (list.parentNode !== root) end(list);
+        const li = new Map([...list.children].filter((x) => x.tagName === 'LI' && x.getAttribute('data-fn')).map((x) => [x.getAttribute('data-fn'), x]));
+        const want = [];
+        marks.forEach((m, i) => {
+            const k = m.getAttribute('data-fn');
+            if (m.textContent !== String(i + 1)) m.textContent = String(i + 1);
+            if (m.getAttribute('contenteditable') !== 'false') m.setAttribute('contenteditable', 'false');
+            let n = li.get(k); if (!n) { n = document.createElement('li'); n.setAttribute('data-fn', k); n.innerHTML = '<br>'; li.set(k, n); }
+            want.push(n);
+        });
+        const keep = new Set(want);
+        [...list.children].forEach((x) => { if (!keep.has(x)) x.remove(); });
+        if (want.some((n, i) => list.children[i] !== n)) want.forEach((n) => list.append(n));
+    }
+    // A new footnote's key: the post's prefix and the next number free (a new post without a prefix yet gets one when it is written).
+    function fnKey() {
+        const pre = (opened && opened.prefix) || slugify($('prefix').value).replace(/-/g, '') || 'new';
+        const used = new Set([...doc.querySelectorAll('[data-fn]')].map((e) => e.getAttribute('data-fn')).concat(opened ? Object.keys(opened.json.en || {}) : []));
+        let i = 1; while (used.has(`${pre}_fn${i}`)) i++;
+        return `${pre}_fn${i}`;
+    }
+    async function footnote() {
+        restore();
+        const s = getSelection(); if (!s.rangeCount || !doc.contains(s.anchorNode)) return;
+        const at = s.getRangeAt(0).cloneRange(), here = at.startContainer.nodeType === 1 ? at.startContainer : at.startContainer.parentElement;
+        if (here.closest('[data-island], ol[data-footnotes], pre, summary') || inRaw(here)) { $('pub-status').textContent = 'A footnote goes in a passage of the post’s own (not in a note, a block kept as written or code).'; return; }
+        const v = await ask('📝 footnote', [{ id: 'note', label: 'the note' }]);
+        restore(); if (!v || !v.note) return;
+        at.collapse(false);
+        const k = fnKey(), m = document.createElement('sup'); m.setAttribute('data-fn', k); m.setAttribute('contenteditable', 'false'); m.textContent = '0';
+        at.insertNode(m);
+        const t = document.createTextNode(ZW); m.after(t); caretAt(t, 1);
+        syncFootnotes();
+        const li = doc.querySelector(`ol[data-footnotes] > li[data-fn="${CSS.escape(k)}"]`); if (li) li.textContent = v.note;
+    }
+    // The passage's English as the post has it: each footnote's number a link to its note.
+    function fnOut(el, root = doc) {
+        const marks = fnMarks(root), c = el.cloneNode(true);
+        c.querySelectorAll('sup[data-fn]').forEach((m) => {
+            const i = marks.findIndex((x) => x.getAttribute('data-fn') === m.getAttribute('data-fn')) + 1;
+            const s = document.createElement('sup'); s.className = 'fn'; s.innerHTML = `<a href="#fn-${i}" id="fnref-${i}">${i}</a>`; m.replaceWith(s);
+        });
+        return c;
+    }
+    // Clicking a number: to its note.
+    doc.addEventListener('click', (e) => {
+        const m = e.target.closest('sup[data-fn]'); if (!m || !doc.contains(m)) return;
+        const li = doc.querySelector(`ol[data-footnotes] > li[data-fn="${CSS.escape(m.getAttribute('data-fn'))}"]`);
+        if (li) { li.scrollIntoView({ block: 'center' }); placeCaret(li); }
+    });
+
     // ---------- Cloutes and Claudementary ----------
     // A Claudemoji: the Claude sun wearing a face CLAUDE draws (styles/fonts/CLAUDE.json), or any other written in.
     const WENDY = 'Ш‍Ж';
@@ -824,7 +959,7 @@
         ['⬇️', 'Subscript', () => toggleInline('sub'), 'mod+,'], ['⬆️', 'Superscript', () => toggleInline('sup'), 'mod+.'],
         ['🏷️', 'Abbreviation', abbr], ['📅', 'Date', timeTag, 'mod+alt+D'], ['🧽', 'Remove formatting', removeFormats, 'mod+\\'],
         null,
-        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release],
+        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['📝', 'Footnote (a number here, its note at the end of the post)', footnote, 'mod+alt+F'], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release],
         null,
         ['🌐', 'Note for translators (kept out of the article)', tlNote, 'mod+alt+T'],
         ['🤖', 'Note for Claude (kept out of the article)', () => setBlock('p', true), 'mod+alt+N'],
@@ -953,22 +1088,70 @@
         const figs = [...doc.querySelectorAll('figure.release[data-release]')].filter((f) => !f.querySelector('[data-shown]'));
         if (!figs.length) return;
         releaseList = releaseList || await (releasesFor = releasesFor || fetch('/tools/releases.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
-        for (const fig of figs) {
-            const info = releaseList[fig.getAttribute('data-release')];
-            if (!info || fig.querySelector('[data-shown]')) continue;
-            const body = fig.querySelector('.release-body'); if (!body) continue;
-            const when = (iso) => `<time datetime="${esc(iso.slice(0, 10))}">${esc(amDate(iso))}</time>`;
-            let h = '';
-            if (info.tag) h += `<p class="release-line release-version" data-shown="">🏷️ ${info.release ? `<a href="${esc(info.release)}">${esc(info.tag)}</a>` : esc(info.tag)}${info.date ? ` · ${when(info.date)}` : ''}</p>`;
-            if (info.commit) h += `<p class="release-line release-commit" data-shown="">📝 <a href="${esc(info.commit.url)}"><code>${esc(info.commit.sha.slice(0, 7))}</code></a> <span dir="auto">${esc(info.commit.message)}</span>${info.commit.date ? ` · ${when(info.commit.date)}` : ''}</p>`;
-            // Its emoji drawn by the site, as on the post: drawn before they go in (emoji.js leaves what's in the editor alone).
-            const lines = document.createElement('div'); lines.innerHTML = h;
-            if (window.pbEmoji) window.pbEmoji.convert(lines);
-            body.append(...lines.childNodes);
-            const file = fig.getAttribute('data-download');
-            fig.insertAdjacentHTML('beforeend', `<span class="release-download" data-shown="" title="${esc(`Download${file ? ` ${file.split('/').pop()}` : ''}`)}">${DL_ICON}</span>`);
+        for (const fig of figs) if (!fig.querySelector('[data-shown]')) releaseLines(fig, true);
+    }
+    // A release's lines and button, as the build adds them (shown: for the eye only, in the editor).
+    function releaseLines(fig, shown) {
+        const info = releaseList && releaseList[fig.getAttribute('data-release')], body = fig.querySelector('.release-body');
+        if (!info || !body) return;
+        const mark = shown ? ' data-shown=""' : '', when = (iso) => `<time datetime="${esc(iso.slice(0, 10))}">${esc(amDate(iso))}</time>`;
+        let h = '';
+        if (info.tag) h += `<p class="release-line release-version"${mark}>🏷️ ${info.release ? `<a href="${esc(info.release)}">${esc(info.tag)}</a>` : esc(info.tag)}${info.date ? ` · ${when(info.date)}` : ''}</p>`;
+        if (info.commit) h += `<p class="release-line release-commit"${mark}>📝 <a href="${esc(info.commit.url)}"><code>${esc(info.commit.sha.slice(0, 7))}</code></a> <span dir="auto">${esc(info.commit.message)}</span>${info.commit.date ? ` · ${when(info.commit.date)}` : ''}</p>`;
+        // Its emoji drawn by the site, as on the post: drawn before they go in (emoji.js leaves what's in the editor alone).
+        const lines = fig.ownerDocument.createElement('div'); lines.innerHTML = h;
+        if (shown && window.pbEmoji) window.pbEmoji.convert(lines);
+        body.append(...lines.childNodes);
+        const file = fig.getAttribute('data-download');
+        fig.insertAdjacentHTML('beforeend', `<span class="release-download"${mark} title="${esc(`Download${file ? ` ${file.split('/').pop()}` : ''}`)}">${DL_ICON}</span>`);
+    }
+    // Related posts (build.mjs bakeRelated, the same choice): the posts sharing the most keywords with this one, then
+    // the nearest in date, up to 12, each its square from the blog list and its title.
+    function relatedTo(slug, keywords, date, items) {
+        const kw = new Set(keywords || []), t = new Date(date).getTime();
+        return items.filter((p) => p.slug !== slug)
+            .map((p) => ({ p, shared: (p.keywords || []).filter((k) => kw.has(k)).length, gap: Math.abs(new Date(p.date).getTime() - t) }))
+            .filter((x) => x.shared > 0)
+            .sort((a, b) => b.shared - a.shared || a.gap - b.gap || (a.p.slug < b.p.slug ? -1 : 1))
+            .slice(0, 12).map((x) => x.p);
+    }
+    let blogWords = null, globalWords = null;
+    function relatedHtml(lang) {
+        const slug = opened ? opened.slug : slugify($('slug').value), list = relatedTo(slug, [...selectedKw], `${dateVal()}T00:00:00Z`, posts);
+        if (!list.length) return '';
+        const g = (globalWords && (globalWords[lang] || {}).related_title) || (globalWords && (globalWords.en || {}).related_title) || 'Related';
+        const words = (p) => (blogWords && (blogWords[lang] || {})[p.titleKey]) || (blogWords && (blogWords.en || {})[p.titleKey]) || esc(p.title);
+        const cards = list.map((p) => {
+            const l = (p.languages || []).includes(lang) ? lang : 'en';
+            const sq = p.thumb ? `<span class="post-thumb related-thumb" aria-hidden="true"><span style="-webkit-mask-image:url(${esc(p.thumb)});mask-image:url(${esc(p.thumb)})"></span></span>`
+                : p.thumbSvg ? `<span class="post-thumb post-thumb-emoji related-thumb" aria-hidden="true">${p.thumbSvg}</span>` : '<span class="post-thumb related-thumb" aria-hidden="true"></span>';
+            return `<li><a href="/blog/${esc(p.slug)}/${l}/">${sq}<span class="related-name">${words(p)}</span></a></li>`;
+        }).join('');
+        return `<div class="title-bar"><span class="title">↔ ${esc(g.replace(/<[^>]+>/g, ''))}</span></div><div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
+    }
+    async function showRelated() {
+        const navs = [...doc.querySelectorAll('nav.related[data-related="auto"]')].filter((n) => !n.querySelector('[data-shown]'));
+        if (!navs.length) return;
+        [globalWords, blogWords] = await Promise.all([globalWords || fetch('/localization/global.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+            blogWords || fetch('/localization/blog-list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+        for (const n of navs) {
+            if (n.querySelector('[data-shown]')) continue;
+            const box = document.createElement('div');
+            box.innerHTML = relatedHtml('en') || '<p class="hint">No post shares its keywords yet: the strip won’t show until one does.</p>';
+            [...box.children].forEach((c) => c.setAttribute('data-shown', ''));
+            if (window.pbEmoji) window.pbEmoji.convert(box);
+            n.append(...box.childNodes);
         }
     }
+    const refreshRelated = () => { doc.querySelectorAll('nav.related [data-shown]').forEach((e) => e.remove()); showRelated(); };
+    const relatedBlock = () => [...doc.children].find((b) => isRaw(b) && b.querySelector('nav.related'));
+    $('related').addEventListener('change', () => {
+        snap();
+        if ($('related').checked && !relatedBlock()) { doc.insertAdjacentHTML('beforeend', '<div data-raw="" contenteditable="false"><nav class="related" data-related="auto"></nav></div>'); }
+        else if (!$('related').checked) doc.querySelectorAll(':scope > div[data-raw]:has(nav.related)').forEach((b) => b.remove());
+        if (!doc.children.length) doc.innerHTML = '<p><br></p>';
+        changed();
+    });
     // What the build draws into a published post from its own files (a font's every character and how it grew:
     // build/font-inventory.mjs), shown from the post as the site has it, the same way: for the eye only.
     const BUILT = 'figure.font-growth, figure.font-inventory';
@@ -992,6 +1175,7 @@
     const unshown = (root) => { root.querySelectorAll('[data-shown]').forEach((e) => e.remove()); return root; };
     new MutationObserver(() => {
         if (doc.querySelector('figure.release[data-release]:not(:has([data-shown]))')) showReleases();
+        if (doc.querySelector('nav.related[data-related="auto"]:not(:has([data-shown]))')) showRelated();
         if (opened && doc.querySelector(`:is(${BUILT}):not(:has([data-shown]))`)) showBuilt();
     }).observe(doc, { childList: true, subtree: true });
 
@@ -1158,6 +1342,8 @@
                 e.preventDefault(); snap(); d.after(p); placeCaret(p); changed(); return;
             }
             const blank = (n) => !n.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !n.querySelector('img');
+            // A footnote's note: a line break (a new item would be a note without a number).
+            if (el && el.closest('ol[data-footnotes] > li')) { e.preventDefault(); snap(); document.execCommand('insertLineBreak'); return; }
             // Kept words: a line break, not a new block (a list still gets its next item).
             const island = el && el.closest('[data-island]');
             if (island && doc.contains(island)) { if (!el.closest('li')) { e.preventDefault(); snap(); document.execCommand('insertLineBreak'); } return; }
@@ -1189,11 +1375,34 @@
         if (!next && !e.shiftKey) { const row = cell.parentElement.cloneNode(true); row.querySelectorAll('td, th').forEach((c) => { c.innerHTML = '<br>'; if (c.tagName === 'TH') { const d = document.createElement('td'); d.innerHTML = '<br>'; c.replaceWith(d); } }); cell.closest('tbody, table').append(row); next = row.firstElementChild; }
         if (next) placeCaret(next);
     });
+    // Pictures pasted or dropped in: each goes in where it lands, kept here like one picked from this device (🏞️).
+    const imageFiles = (dt) => [...((dt && dt.files) || [])].filter((f) => /^image\//.test(f.type));
+    async function placePictures(files) {
+        for (const file of files) {
+            const v = await ask('🏞️ picture', [{ id: 'alt', label: `a description of ${file.name}, for who can't see it` }]);
+            if (!v) continue;
+            const src = await upload(file);
+            insertBlock(`<img src="${esc(src)}" alt="${esc(v.alt)}"><p><br></p>`);
+        }
+        clean(doc); changed();
+    }
+    doc.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); doc.classList.add('dropping'); } });
+    doc.addEventListener('dragleave', (e) => { if (!doc.contains(e.relatedTarget)) doc.classList.remove('dropping'); });
+    doc.addEventListener('drop', (e) => {
+        doc.classList.remove('dropping');
+        const pics = imageFiles(e.dataTransfer); if (!pics.length) return;
+        e.preventDefault(); snap();
+        const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : (() => { const p = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (!p) return null; const x = document.createRange(); x.setStart(p.offsetNode, p.offset); return x; })();
+        if (r && doc.contains(r.startContainer) && !inRaw(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); }
+        placePictures(pics);
+    });
     doc.addEventListener('paste', (e) => {
         snap();
         // Kept words take text only: what's around them is written as it was.
         const a = getSelection().anchorNode, island = a && (a.nodeType === 1 ? a : a.parentElement).closest('[data-island]');
         if (island && doc.contains(island)) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || ''); return; }
+        const pics = imageFiles(e.clipboardData);
+        if (pics.length) { e.preventDefault(); placePictures(pics); return; }
         setTimeout(() => { clean(doc); changed(); });
     });
     doc.addEventListener('toggle', (e) => { if (e.target.tagName === 'DETAILS' && !e.target.open) e.target.open = true; }, true);
@@ -1212,6 +1421,7 @@
         } else if (matchKeys(e, 'mod+shift+S')) { e.preventDefault(); saveSefer(); }
         else if (matchKeys(e, 'mod+S')) { e.preventDefault(); ACTIONS.save(); }
         else if (matchKeys(e, 'mod+/')) { e.preventDefault(); toggleSource(); }
+        else if (matchKeys(e, 'mod+alt+P')) { e.preventDefault(); ACTIONS.preview(); }
     });
     // The browser's own undo can't see the changes the tag bar makes, so the editor keeps its own:
     // a snapshot before each tag, paste or change of view, and every pause in typing.
@@ -1312,11 +1522,93 @@
         if (!el) { el = document.createElement('style'); el.id = 'post-styles'; document.head.append(el); }
         el.textContent = parts.map(scopeCss).join('\n');
     }
+    // ---------- preview: the post as its page will show it ----------
+    // The page the files make, in a frame, as the site draws it: its own stylesheets and scripts, the English and
+    // translations as they'd be sent, in the language picked. The frame's page gets its own settings (language, e-ink
+    // or colour) without touching hers: it sees a copy of this browser's storage, and its writes stay in it.
+    const LANG_NAME = { en: 'English', he: 'עברית', ru: 'Русский', de: 'Deutsch', ja: '日本語', gt: 'Graflect' };
+    const store = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+    const pv = { lang: 'en', width: 'screen', mode: store('pelmeniboiler-mode') === 'lcd' ? 'lcd' : 'eink', beside: false };
+    function previewBoot(cfg) {   // runs first in the frame's page (as text: it is written into the page)
+        let real = null; try { real = window.localStorage; } catch (_) { /* none */ }
+        const mem = new Map(Object.entries(cfg.store));
+        const fake = { getItem: (k) => (mem.has(k) ? mem.get(k) : real ? real.getItem(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.set(k, null); },
+            clear: () => {}, key: (i) => (real ? real.key(i) : null), get length() { return real ? real.length : 0; } };
+        try { Object.defineProperty(window, 'localStorage', { configurable: true, get: () => fake }); } catch (_) { /* kept */ }
+        try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (_) { /* none */ }
+        if (!cfg.prefix) return;
+        const of = window.fetch.bind(window), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+        window.fetch = (u, o) => {
+            let at = ''; try { at = new URL(typeof u === 'string' ? u : u.url, document.baseURI).pathname; } catch (_) { /* not a URL */ }
+            if (at === `/localization/${cfg.prefix}.json`) return Promise.resolve(json(cfg.json));
+            // (The blog list's copy of this post's words is the published one: this post's own go first.)
+            if (at === '/localization/blog-list.json') return of(u, o).then((r) => (r.ok ? r.json().then((j) => { for (const t of Object.values(j)) for (const k of Object.keys(t || {})) if (k.startsWith(`${cfg.prefix}_`)) delete t[k]; return json(j); }) : r));
+            return of(u, o);
+        };
+    }
+    const bootScript = (cfg) => `<script>(${previewBoot.toString()})(${JSON.stringify(cfg).replace(/</g, '\\u003c')});<\/script>`;
+    const frameStore = () => ({ 'pelmeniboiler-lang': pv.lang, 'pelmeniboiler-mode': pv.mode, 'pelmeniboiler-theme': pv.mode === 'eink' ? (store('pelmeniboiler-theme') === 'dark' ? 'dark' : 'light') : store('pelmeniboiler-theme') || 'light' });
+    // The page the post's files make, with what the build fills in drawn here too: the related strip, a release's lines, the pictures not sent yet.
+    function previewPage(f, langJson) {
+        const page = new DOMParser().parseFromString(f.html, 'text/html');
+        page.querySelectorAll('nav.related[data-related="auto"]').forEach((n) => { const h = relatedHtml(pv.lang); if (h) n.innerHTML = h; else n.remove(); });
+        page.querySelectorAll('figure.release[data-release]').forEach((fig) => releaseLines(fig, false));
+        page.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = uploads[decodeURI(u.slice(8))] || (u.startsWith(UP) && uploads[u.slice(UP.length)]) || f.pictures.find((x) => `/${x.path}` === u)?.data; if (d) im.setAttribute('srcset', d); });
+        let h = '<!DOCTYPE html>\n' + page.documentElement.outerHTML;
+        h = h.replace(/<head>/i, (m) => m + bootScript({ store: frameStore(), prefix: f.prefix, json: langJson }));
+        // (A colour theme of its own stylesheet, as the built page asks for it.)
+        h = h.replace(/(<link rel="stylesheet" href="\/styles\/pelmeni2025\.css">)/, '$1<script>window.pbThemeLink && pbThemeLink();<\/script>');
+        return h;
+    }
+    async function preview() {
+        const pane = document.querySelector('.pane-doc');
+        pane.classList.add('previewing');
+        const f = generate(true), all = JSON.parse(f.json), langs = Object.keys(all);
+        if (!langs.includes(pv.lang)) pv.lang = 'en';
+        globalWords = globalWords || await fetch('/localization/global.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+        releaseList = releaseList || await (releasesFor = releasesFor || fetch('/tools/releases.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+        $('pv-langs').innerHTML = langs.map((l) => `<button type="button" class="chip${l === pv.lang ? ' on' : ''}" data-pv-lang="${esc(l)}" lang="${esc(l)}">${esc(LANG_NAME[l] || l)}</button>`).join('');
+        document.querySelectorAll('[data-pv-width]').forEach((b) => b.classList.toggle('on', b.dataset.pvWidth === pv.width));
+        document.querySelectorAll('[data-pv-mode]').forEach((b) => b.classList.toggle('on', b.dataset.pvMode === pv.mode));
+        const pub = opened && !opened.draft && opened.path && opened.path.startsWith('blog/') && posts.some((p) => p.slug === opened.slug);
+        $('pv-beside').hidden = !pub; $('pv-beside').classList.toggle('on', pub && pv.beside);
+        // What isn't in that language yet shows in English (as on the site); what changed since it was translated, as it was.
+        let note = '';
+        if (pv.lang !== 'en') {
+            const t = all[pv.lang] || {}, was = (opened && opened.json.en) || {};
+            const missing = Object.keys(all.en).filter((k) => !(k in t) && all.en[k]).length, stale = Object.keys(all.en).filter((k) => k in t && k in was && was[k] !== all.en[k]).length;
+            note = [missing && `${missing} passage${missing === 1 ? ' isn’t' : 's aren’t'} in ${LANG_NAME[pv.lang] || pv.lang} yet, so ${missing === 1 ? 'it shows' : 'they show'} in English`, stale && `${stale} changed in English since ${stale === 1 ? 'it was' : 'they were'} translated (shown as translated)`].filter(Boolean).join('; ');
+        }
+        $('pv-note').textContent = note;
+        const frames = $('pv-frames'); frames.classList.toggle('phone', pv.width === 'phone');
+        const frame = (label) => { const fig = document.createElement('figure'), fr = document.createElement('iframe'); fr.title = label; fig.append(fr); if (pub && pv.beside) fig.insertAdjacentHTML('beforeend', `<figcaption>${esc(label)}</figcaption>`); return [fig, fr]; };
+        const [mine, mf] = frame('as it will be');
+        frames.replaceChildren(mine);
+        mf.srcdoc = previewPage(f, all);
+        if (pub && pv.beside) {
+            const [theirs, tf] = frame('as it is now'); mine.before(theirs);
+            const l = (posts.find((p) => p.slug === opened.slug).languages || ['en']).includes(pv.lang) ? pv.lang : 'en';
+            const h = await fetch(`/blog/${encodeURIComponent(opened.slug)}/${l}/`).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+            tf.srcdoc = h ? h.replace(/<head>/i, (m) => m + bootScript({ store: frameStore() })) : '<p>Couldn’t load the published page.</p>';
+        }
+    }
+    const closePreview = () => document.querySelector('.pane-doc').classList.remove('previewing');
+    $('preview').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.pvLang) pv.lang = b.dataset.pvLang;
+        else if (b.dataset.pvWidth) pv.width = b.dataset.pvWidth;
+        else if (b.dataset.pvMode) pv.mode = b.dataset.pvMode;
+        else if (b.id === 'pv-beside') pv.beside = !pv.beside;
+        else if (b.id === 'pv-close') { closePreview(); doc.focus(); return; }
+        preview();
+    });
+
     // ---------- draft ----------
     function save() {
         try { localStorage.setItem(DRAFT, JSON.stringify({ html: currentHtml(), title: $('title').value, desc: $('desc').value, slug: $('slug').value, prefix: $('prefix').value, date: dateVal(), author: $('author').value, kw: [...selectedKw], opened })); } catch (_) { /* full or blocked */ }
     }
     function changed() {
+        syncFootnotes(); dirty = true;
         const words = ([...doc.children].filter((b) => !isRaw(b)).concat([...doc.querySelectorAll('[data-island]')]).map((b) => b.textContent).join(' ').replace(new RegExp(ZW, 'g'), '').trim().match(/\S+/g) || []).length;
         const notes = doc.querySelectorAll('span[data-tl]').length;
         $('stats').textContent = `${doc.children.length} blocks · ${words} words${notes ? ` · ${notes} translator note${notes === 1 ? '' : 's'}` : ''}`;
@@ -1425,8 +1717,22 @@
         const meta = (n) => { const m = page.querySelector(`meta[name="${n}"]`); return m ? m.getAttribute('content') || '' : ''; };
         const prefix = meta('translation-source');
         if (!prefix) throw new Error('the page names no translation-source');
-        const en = (json && json.en) || {}, art = articleSpan(html);
+        const enRaw = (json && json.en) || {}, art = articleSpan(html);
+        const onlyEls = (el) => [...el.childNodes].every((c) => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()));
         if (!art) throw new Error('the page has no article');
+        // Footnotes: the notes' list (a section.footnotes as the editor writes it) first, then each number in the English
+        // made the editor's (<sup data-fn>), to be written back as it was.
+        const fnList = (el) => {
+            if (!el || el.tagName !== 'SECTION' || el.getAttribute('class') !== 'footnotes' || el.attributes.length !== 1 || el.children.length !== 1) return null;
+            const ol = el.firstElementChild; if (ol.tagName !== 'OL' || ol.attributes.length || !onlyEls(el) || !onlyEls(ol)) return null;
+            const keys = [...ol.children].map((li, i) => { const sp = li.firstElementChild, k = sp && sp.getAttribute('data-key');
+                return li.tagName === 'LI' && li.id === `fn-${i + 1}` && li.attributes.length === 1 && k && li.innerHTML === `<span data-key="${esc(k)}"></span> <a href="#fnref-${i + 1}" class="fn-back">↩︎</a>` ? k : null; });
+            return keys.length && keys.every((k) => k && typeof enRaw[k] === 'string') && new Set(keys).size === keys.length ? keys : null;
+        };
+        let fnKeys = null;
+        for (const pc of art.out) { if (pc.text || pc.comment) continue; const t = document.createElement('template'); t.innerHTML = pc.str; const k = t.content.childNodes.length === 1 && fnList(t.content.firstElementChild); if (k) { fnKeys = k; break; } }
+        const en = {};
+        for (const [k, v] of Object.entries(enRaw)) en[k] = fnKeys && typeof v === 'string' ? v.replace(FN_REF, (m, i) => (fnKeys[i - 1] ? `<sup data-fn="${esc(fnKeys[i - 1])}" contenteditable="false">${i}</sup>` : m)) : v;
         const owned = new Set([`${prefix}_title`]), out = [], raws = [], left = {}, orig = {};
         let hadDesc = false, h1 = null;
         const raw = (pc) => { raws.push(pc.pre + pc.str); out.push(`<div data-raw="">${pc.str}</div>`); };
@@ -1456,7 +1762,6 @@
         // English the editor can write back as it is (no attributes or tags it would drop); other English stays where it is, kept.
         const fits = (tg, k) => { const t = document.createElement('template'); t.innerHTML = tg === 'figcaption' ? `<figure><figcaption>${en[k]}</figcaption></figure>` : `<${tg}>${en[k]}</${tg}>`; const was = t.content.querySelector(tg).innerHTML; clean(t.content, true); const e = t.content.querySelector(tg); return !!e && e.innerHTML === was; };
         const keyOk = (el, k) => !!k && k in en && typeof en[k] === 'string' && !owned.has(k) && empty(el);
-        const onlyEls = (el) => [...el.childNodes].every((c) => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()));
         // (One without the 300px limit the editor gives a picture is shown without it: data-full.)
         const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}"${(el.getAttribute('style') || '').includes('max-height') ? '' : ' data-full=""'}>`; };
         for (const pc of art.out) {
@@ -1468,6 +1773,11 @@
             if (!el || t.content.childNodes.length !== 1) { raw(pc); continue; }
             const tag = el.tagName, key = el.getAttribute('data-key') || '', tg = tag.toLowerCase();
             if (tag === 'H1' && el.id === 'title' && !h1) { h1 = was; continue; }
+            const fk = fnKeys && fnList(el);
+            if (fk && fk.every((k) => !owned.has(k) && fits('li', k))) {
+                fk.forEach((k) => owned.add(k)); orig[`footnotes|${fk.join(',')}`] = was;
+                out.push(`<ol data-footnotes="">${fk.map((k) => `<li data-fn="${esc(k)}">${withNotes(en[k], k)}</li>`).join('')}</ol>`); continue;
+            }
             if (key === `${prefix}_desc` && tag === 'P' && empty(el) && !hadDesc) { hadDesc = true; owned.add(key); orig[`p|${key}`] = was; continue; }
             // A Cloute: the ShZh then Wendy's words, or Claude's words then a Claudemoji.
             const cl = tag === 'FIGURE' && only(el, ['class']) && /^cloute cloute-(wendy|claude)$/.exec(el.getAttribute('class') || '');
@@ -1528,16 +1838,18 @@
                 const k = e.getAttribute('data-key'); if (!(k in en) || typeof en[k] !== 'string') continue;
                 if (e.namespaceURI === NS && !/^(TEXTAREA|OPTION|SELECT|BUTTON|SCRIPT|STYLE|TITLE|IFRAME|IMG|HR|BR|INPUT)$/.test(e.tagName) && !e.closest('svg, [data-island]')
                     && !e.querySelector(`${KEYS}, script, style, svg, img, iframe, input, button, textarea, select`)) {
-                    e.setAttribute('data-island', e.innerHTML); e.setAttribute('contenteditable', 'true'); e.innerHTML = withNotes(en[k], k);
-                } else carry[k] = en[k];
+                    e.setAttribute('data-island', e.innerHTML); e.setAttribute('contenteditable', 'true'); e.innerHTML = withNotes(enRaw[k], k);
+                } else carry[k] = enRaw[k];
                 if (mine(k)) owned.add(k);
             }
-            for (const a of ['data-alt-key', 'data-aria-key', 'data-title-key']) for (const e of b.querySelectorAll(`[${a}]`)) { const k = e.getAttribute(a); if (k in en) { carry[k] = en[k]; if (mine(k)) owned.add(k); } }
+            for (const a of ['data-alt-key', 'data-aria-key', 'data-title-key']) for (const e of b.querySelectorAll(`[${a}]`)) { const k = e.getAttribute(a); if (k in en) { carry[k] = enRaw[k]; if (mine(k)) owned.add(k); } }
             if (Object.keys(carry).length) b.setAttribute('data-en', JSON.stringify(carry));
         }
         const same = {}, headText = {};
-        doc.querySelectorAll('[data-key]').forEach((el) => { const k = el.getAttribute('data-key'); if (k in en && el.hasAttribute('data-island')) same[k] = [islandHtml(el), en[k]]; else if (k in en && !isRaw(el) && !inRaw(el)) same[k] = [blockHtml(el), en[k]]; });
-        doc.querySelectorAll('img[data-alt-key]').forEach((el) => { const k = el.getAttribute('data-alt-key'); if (k in en && !inRaw(el)) same[k] = [el.getAttribute('alt') || '', en[k]]; });
+        syncFootnotes();
+        doc.querySelectorAll('[data-key]').forEach((el) => { const k = el.getAttribute('data-key'); if (k in en && el.hasAttribute('data-island')) same[k] = [islandHtml(el), enRaw[k]]; else if (k in en && !isRaw(el) && !inRaw(el)) same[k] = [blockHtml(fnOut(el)), enRaw[k]]; });
+        doc.querySelectorAll('ol[data-footnotes] > li[data-fn]').forEach((el) => { const k = el.getAttribute('data-fn'); if (k in en) same[k] = [blockHtml(el), enRaw[k]]; });
+        doc.querySelectorAll('img[data-alt-key]').forEach((el) => { const k = el.getAttribute('data-alt-key'); if (k in en && !inRaw(el)) same[k] = [el.getAttribute('alt') || '', enRaw[k]]; });
         [...doc.children].forEach((el) => { if (/^H[23]$/.test(el.tagName) && el.id) headText[el.id] = el.textContent.trim(); });
         past.length = 0; future.length = 0;
         const title = decode(en[`${prefix}_title`] || page.title || ''), desc = meta('description') || decode((en[`${prefix}_desc`] || '').replace(/<[^>]+>/g, ''));
@@ -1569,7 +1881,7 @@
             const file = p.filename || `${p.slug}.html`, prefix = p.translationSource, where = p.path || `blog/${file}`;
             const [html, json, notes] = await Promise.all([repoFile(where), repoFile(`localization/${prefix}.json`), repoFile(`localization/notes/${prefix}.json`, true)]);
             loadPost(file.replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'), where);
-            st.textContent = p.path && !p.path.startsWith('blog/') ? `in progress: ${p.path}` : '';
+            st.textContent = p.scheduled ? `scheduled for ${fmtDate(p.date.slice(0, 10))}` : p.path && !p.path.startsWith('blog/') ? `in progress: ${p.path}` : '';
             doc.focus(); placeCaret(doc.firstElementChild || doc);
         } catch (e) { st.textContent = openError(e); } finally { waiting(false); }
     }
@@ -1613,7 +1925,10 @@
     async function loadInProgress() {
         const box = $('open-wip');
         inProgress = await fetch('/tools/inprogress.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-        box.innerHTML = inProgress.map((p, i) => `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)} <small>${esc(p.path)}</small></span><time>${p.date ? esc(fmtDate(isoDay(new Date(p.date)))) : ''}</time></button>`).join('');
+        const sched = inProgress.map((p, i) => [p, i]).filter(([p]) => p.scheduled);
+        $('open-sched-h').hidden = !sched.length;
+        $('open-sched').innerHTML = sched.map(([p, i]) => `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)}</span><time>${p.date ? esc(fmtDate(p.date.slice(0, 10))) : ''}</time></button>`).join('');
+        box.innerHTML = inProgress.map((p, i) => (p.scheduled ? '' : `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)} <small>${esc(p.path)}</small></span><time>${p.date ? esc(fmtDate(isoDay(new Date(p.date)))) : ''}</time></button>`)).join('');
     }
     function openList() {
         $('open-list').innerHTML = posts.filter((p) => p.translationSource && p.slug)
@@ -1622,14 +1937,24 @@
         loadInProgress(); loadDrafts();
     }
     $('open-wip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(inProgress[+b.dataset.i]); });
+    $('open-sched').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(inProgress[+b.dataset.i]); });
     $('open-device').addEventListener('click', () => $('open-file').click());
     $('open-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(posts.filter((p) => p.translationSource && p.slug)[+b.dataset.i]); });
     $('open-drafts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openDraft(drafts[+b.dataset.i]); });
 
     // ---------- the two files ----------
-    function generate() {
-        if (document.querySelector('.pane-doc').classList.contains('source')) toggleSource();
-        clean(doc, true);
+    // quiet: from a copy, for a look (the preview, the changes, an autosave), leaving the page as it is while she writes.
+    function generate(quiet) {
+        let root = doc;
+        if (quiet) {
+            const t = document.createElement('template');
+            if (document.querySelector('.pane-doc').classList.contains('source')) t.innerHTML = src.value; else t.content.append(...doc.cloneNode(true).childNodes);
+            root = clean(t.content, true);
+        } else {
+            if (document.querySelector('.pane-doc').classList.contains('source')) toggleSource();
+            clean(doc, true);
+        }
+        syncFootnotes(root);
         const title = $('title').value.trim() || 'Untitled';
         const slug = opened ? opened.slug : slugify($('slug').value) || 'untitled';
         const prefix = opened ? opened.prefix : slugify($('prefix').value).replace(/-/g, '') || 'untitled';
@@ -1639,11 +1964,11 @@
         // A block's English without its translator notes; the notes go to their own file.
         const textOf = (el, key) => {
             el.querySelectorAll('span[data-tl]').forEach((s) => { (notes[key] = notes[key] || []).push({ text: s.textContent, note: s.getAttribute('data-tl') }); });
-            return blockHtml(el);
+            return blockHtml(fnOut(el, root));
         };
         const mkId = (s) => { const b = slugify(s) || 'sec'; let id = b, i = 2; while (used.has(id)) id = `${b}-${i++}`; used.add(id); return id; };
         const n = { p: 0, aside: 0, quote: 0, list: 0, table: 0, details: 0, cap: 0, alt: 0 };
-        const taken = new Set([...doc.querySelectorAll('[data-key], [data-alt-key]')].flatMap((e) => [e.getAttribute('data-key'), e.getAttribute('data-alt-key')]).filter(Boolean));
+        const taken = new Set([...root.querySelectorAll('[data-key], [data-alt-key]')].flatMap((e) => [e.getAttribute('data-key'), e.getAttribute('data-alt-key')]).filter(Boolean));
         // A new block never takes a key the post has had: its translations would come with it.
         if (opened) Object.values(opened.json).forEach((t) => Object.keys(t || {}).forEach((k) => taken.add(k)));
         const baseEn = (opened && opened.json.en) || {}, same = (f, v) => opened && opened.meta[f] === v;
@@ -1669,7 +1994,7 @@
         const orig = (opened && opened.orig) || {};
         const line = (sig, markup) => (sig in orig ? orig[sig].replace(/^\n/, '') : I + markup);
         const imgOut = (im) => { const m = img(im); return [`${m.match(/data-alt-key="([^"]*)"/)[1]}|${im.getAttribute('src')}`, m]; };
-        for (const el of doc.children) {
+        for (const el of root.children) {
             const text = el.textContent.trim();
             const keyed = (tag, make) => { const key = keyFor(el, 'data-key', make); en[key] = textOf(el, key); body.push(line(`${tag}|${key}`, `<${tag} data-key="${key}"></${tag}>`)); };
             if (el.hasAttribute('data-note')) { if (text) body.push(`${I}<!-- note for Claude: ${text.replace(/--/g, '—')} -->`); continue; }
@@ -1724,7 +2049,18 @@
                     if (!inner.length && !ck) break;
                     body.push(line(`claude|${mark}|${sig.join(',')}|${ck}`, `<figure class="claude-box">\n${inner.join('\n')}${inner.length ? '\n' : ''}${I}    <figcaption><span class="claude-mark" aria-hidden="true">${esc(mark)}</span>${ck ? `<span data-key="${ck}"></span>` : ''}</figcaption>\n${I}</figure>`));
                     break; }
-                case 'UL': case 'OL': if (text) keyed(el.tagName.toLowerCase(), () => `${prefix}_list${++n.list}`); break;
+                case 'OL': if (el.hasAttribute('data-footnotes')) {   // the notes, in the order of their numbers
+                    const lis = [], keys = [], mine = new Set([...el.children].map((x) => x.getAttribute('data-fn')));
+                    [...el.children].forEach((li, i) => {
+                        let k = li.getAttribute('data-fn') || '';
+                        if (!k.startsWith(`${prefix}_`) || seen.has(k)) { let j = 1; do { k = `${prefix}_fn${j++}`; } while (seen.has(k) || taken.has(k) || mine.has(k)); }
+                        seen.add(k); keys.push(k); en[k] = textOf(li, k);
+                        lis.push(`${I}        <li id="fn-${i + 1}"><span data-key="${k}"></span> <a href="#fnref-${i + 1}" class="fn-back">↩︎</a></li>`);
+                    });
+                    if (lis.length) body.push(line(`footnotes|${keys.join(',')}`, `<section class="footnotes">\n${I}    <ol>\n${lis.join('\n')}\n${I}    </ol>\n${I}</section>`));
+                    break;
+                } // falls through
+                case 'UL': if (text) keyed(el.tagName.toLowerCase(), () => `${prefix}_list${++n.list}`); break;
                 case 'TABLE': if (text) keyed('table', () => `${prefix}_table${++n.table}`); break;
                 case 'DETAILS': if (text) keyed('details', () => `${prefix}_details${++n.details}`); break;
                 case 'PRE': body.push(`${I}<pre><code>${esc(el.textContent)}</code></pre>`); break; // code is not translated
@@ -1740,7 +2076,7 @@
         if (opened) for (const [k, [was, base]] of Object.entries(opened.same || {})) if (en[k] === was) en[k] = base;
         if (opened) for (const [k, list] of Object.entries(opened.left || {})) if (k in en) notes[k] = (notes[k] || []).concat(list);
         // (A post written anew whose kept blocks already have its title, an older post's header, gets no second one.)
-        const h1Line = !opened ? ([...doc.children].some((b) => isRaw(b) && b.querySelector('h1#title')) ? null : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : opened.h1 ? (same('title', title) ? opened.h1.replace(/^\n/, '') : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : null;
+        const h1Line = !opened ? ([...root.children].some((b) => isRaw(b) && b.querySelector('h1#title')) ? null : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : opened.h1 ? (same('title', title) ? opened.h1.replace(/^\n/, '') : `${I}<h1 id="title" data-key="${prefix}_title"></h1>`) : null;
         const articleBody = [h1Line, descP ? line(`p|${prefix}_desc`, `<p data-key="${prefix}_desc"></p>`) : null, ...body].filter((x) => x !== null).join('\n');
         let html = `<!DOCTYPE html>
 <html lang="en">
@@ -1827,10 +2163,12 @@ ${articleBody}
             if (!at.startsWith('_upload/') && uploads[at] && !sent.some((x) => x.path === `photos/${at}`)) sent.push({ path: `photos/${at}`, data: uploads[at] });
         }
         const where = (opened && opened.path) || `blog/${slug}.html`;
-        $('out-html').value = html; $('out-json').value = json; $('out-notes').value = notesJson;
-        $('out-html-name').textContent = where; $('out-json-name').textContent = $('out-notes-name').textContent = `${prefix}.json`;
-        $('notes-field').hidden = !notesJson;
-        changed();
+        if (!quiet) {
+            $('out-html').value = html; $('out-json').value = json; $('out-notes').value = notesJson;
+            $('out-html-name').textContent = where; $('out-json-name').textContent = $('out-notes-name').textContent = `${prefix}.json`;
+            $('notes-field').hidden = !notesJson;
+            changed();
+        }
         return { html, json, notesJson, slug, prefix, title, path: where, hadNotes: !!(opened && opened.notes), pictures: sent };
     }
     document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', () => { const el = $(btn.dataset.copy); el.select(); if (navigator.clipboard) navigator.clipboard.writeText(el.value).catch(() => {}); }));
@@ -1879,35 +2217,127 @@ ${articleBody}
         r.readAsDataURL(new Blob([bytes], { type: ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif' })[(name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream' })); });
     const bytesOf = (u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b));
     let saving = false;
+    // The post's files in one .sefer (quiet: from a copy, as an autosave makes it, leaving the page as it is).
+    const photoBytes = new Map();
+    async function packSefer(quiet) {
+        const f = generate(quiet), enc = new TextEncoder(), files = [], pics = new Map(f.pictures.map((x) => [x.path, x.data]));
+        // The pictures the post has from the site go in too, so the .sefer is the whole post.
+        for (const m of f.html.matchAll(/["'(]\/photos\/([^"'()\s?#]+)/g)) {
+            const at = `photos/${decodeURI(m[1])}`;
+            if (pics.has(at) || at.startsWith('photos/_upload/')) continue;
+            if (!photoBytes.has(at)) photoBytes.set(at, await fetch(`/${encodeURI(at)}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+            pics.set(at, photoBytes.get(at));
+        }
+        const manifest = { sefer: 1, post: f.path, localization: `localization/${f.prefix}.json`, notes: f.notesJson ? `localization/notes/${f.prefix}.json` : null,
+            pictures: [...pics].filter(([, d]) => d).map(([at]) => at), ...(opened && opened.branch ? { branch: opened.branch, pr: opened.pr } : {}) };
+        files.push({ name: 'sefer.json', data: enc.encode(JSON.stringify(manifest, null, 2) + '\n') },
+            { name: f.path, data: enc.encode(f.html) }, { name: manifest.localization, data: enc.encode(f.json) });
+        if (f.notesJson) files.push({ name: manifest.notes, data: enc.encode(f.notesJson) });
+        for (const [at, d] of pics) if (d) files.push({ name: at, data: typeof d === 'string' ? await bytesOf(d) : new Uint8Array(d) });
+        return { blob: zip(files), name: `${f.slug}.sefer`, f };
+    }
     async function saveSefer() {
         if (saving) return;
-        const f = generate(), enc = new TextEncoder(), st = $('pub-status');
+        const st = $('pub-status');
         saving = true; document.documentElement.setAttribute('aria-busy', 'true'); st.textContent = 'packing…';
         try {
-            const files = [], pics = new Map(f.pictures.map((x) => [x.path, x.data]));
-            // The pictures the post has from the site go in too, so the .sefer is the whole post.
-            for (const m of f.html.matchAll(/["'(]\/photos\/([^"'()\s?#]+)/g)) {
-                const at = `photos/${decodeURI(m[1])}`;
-                if (pics.has(at) || at.startsWith('photos/_upload/')) continue;
-                pics.set(at, await fetch(`/${encodeURI(at)}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
-            }
-            const manifest = { sefer: 1, post: f.path, localization: `localization/${f.prefix}.json`, notes: f.notesJson ? `localization/notes/${f.prefix}.json` : null,
-                pictures: [...pics].filter(([, d]) => d).map(([at]) => at), ...(opened && opened.branch ? { branch: opened.branch, pr: opened.pr } : {}) };
-            files.push({ name: 'sefer.json', data: enc.encode(JSON.stringify(manifest, null, 2) + '\n') },
-                { name: f.path, data: enc.encode(f.html) }, { name: manifest.localization, data: enc.encode(f.json) });
-            if (f.notesJson) files.push({ name: manifest.notes, data: enc.encode(f.notesJson) });
-            for (const [at, d] of pics) if (d) files.push({ name: at, data: typeof d === 'string' ? await bytesOf(d) : new Uint8Array(d) });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files));
-            a.download = `${f.slug}.sefer`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            st.textContent = `saved ${f.slug}.sefer`;
+            const { blob, name } = await packSefer(false);
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            st.textContent = `saved ${name}`;
         } catch (e) { st.textContent = `✗ couldn’t pack it: ${e.message}`; }
         finally { saving = false; document.documentElement.removeAttribute('aria-busy'); }
     }
+    // ---------- autosave: a .sefer every two minutes of writing ----------
+    // Kept in this browser (the last 30: File → Earlier versions…), and where the browser lets a page write a file
+    // (Chrome, Edge), also into one she picks (File → Autosave to a file…).
+    const VERSIONS = 'pelmeniboiler-sofrut2', KEEP = 30, EVERY = 120000;
+    let autoFile = null, lastAuto = '';
+    const idb = () => new Promise((ok, no) => { const r = indexedDB.open(VERSIONS, 1); r.onupgradeneeded = () => r.result.createObjectStore('versions', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    async function versions(mode, fn) {
+        const db = await idb();
+        return new Promise((ok, no) => { const tx = db.transaction('versions', mode), out = fn(tx.objectStore('versions')); tx.oncomplete = () => { db.close(); ok(out && 'result' in out ? out.result : undefined); }; tx.onerror = () => { db.close(); no(tx.error); }; });
+    }
+    async function autosave() {
+        if (!dirty || saving || publishing || !hasContent()) return;
+        dirty = false;
+        try {
+            const { blob, name, f } = await packSefer(true), sig = f.path + f.html + f.json + f.notesJson;
+            if (sig === lastAuto) return;
+            lastAuto = sig;
+            const words = (unshown(doc.cloneNode(true)).textContent.replace(new RegExp(ZW, 'g'), '').match(/\S+/g) || []).length;
+            await versions('readwrite', (st) => st.add({ at: Date.now(), title: f.title, name, words, blob }));
+            await versions('readwrite', (st) => { const r = st.getAllKeys(); r.onsuccess = () => r.result.slice(0, -KEEP).forEach((k) => st.delete(k)); });
+            if (autoFile) { const w = await autoFile.createWritable(); await w.write(blob); await w.close(); }
+        } catch (e) { dirty = true; if (autoFile) $('pub-status').textContent = `✗ couldn’t autosave to ${autoFile.name}: ${e.message}`; }
+    }
+    setInterval(autosave, EVERY);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+    async function showVersions() {
+        const list = (await versions('readonly', (st) => st.getAll()).catch(() => null)) || [];
+        $('versions-hint').textContent = list.length ? `Kept in this browser every two minutes while you write, the last ${KEEP}${autoFile ? `; also saved to ${autoFile.name}` : ''}. Opening one replaces what is open now (which is kept here too).` : 'None yet: one is kept every two minutes while you write.';
+        $('versions-list').innerHTML = list.reverse().map((v) => `<div class="vrow"><span>${esc(v.title)} <small>${esc(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(v.at)))} · ${v.words} words</small></span>`
+            + `<span><button type="button" class="chip" data-ver-open="${v.id}">open</button> <button type="button" class="chip" data-ver-dl="${v.id}" title="Download ${esc(v.name)}">⬇</button></span></div>`).join('');
+        openDlg('dlg-versions');
+    }
+    $('versions-list').addEventListener('click', async (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const id = +(b.dataset.verOpen || b.dataset.verDl), v = await versions('readonly', (st) => st.get(id)).catch(() => null);
+        if (!v) return;
+        if (b.dataset.verDl) { const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = v.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
+        dirty = true; await autosave();   // what is open now is kept first
+        closeDlg($('dlg-versions')); openDevice([new File([v.blob], v.name, { type: 'application/zip' })], true);
+    });
+    if (window.showSaveFilePicker) $('act-autofile').hidden = false;
+    async function autoToFile() {
+        const f = generate(true);
+        try { autoFile = await window.showSaveFilePicker({ suggestedName: `${f.slug}.sefer`, types: [{ description: 'A post (.sefer)', accept: { 'application/zip': ['.sefer'] } }] }); }
+        catch (_) { return; }   // not picked
+        dirty = true; lastAuto = ''; await autosave();
+        $('pub-status').textContent = `autosaving to ${autoFile.name} every two minutes`;
+    }
+
+    // ---------- changes: what this would change in what's published ----------
+    // The post's English, passage by passage, against the files as they were opened: words taken out struck through,
+    // words put in underlined; and which of its files would change.
+    const plain = (h) => decode(String(h || '').replace(/<sup class="fn"><a [^>]*>(\d+)<\/a><\/sup>/g, ' [$1]').replace(/<sup data-fn="[^"]*"[^>]*>(\d+)<\/sup>/g, ' [$1]').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    function wordDiff(a, b) {
+        const A = a.match(/\s+|[^\s]+/g) || [], B = b.match(/\s+|[^\s]+/g) || [];
+        if (A.length * B.length > 4e6) return `<del>${esc(a)}</del> <ins>${esc(b)}</ins>`;
+        const W = B.length + 1, L = new Uint32Array((A.length + 1) * W);
+        for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i * W + j] = A[i] === B[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+        let i = 0, j = 0, out = '';
+        while (i < A.length || j < B.length) {
+            if (i < A.length && j < B.length && A[i] === B[j]) { out += esc(A[i]); i++; j++; }
+            else if (j < B.length && (i >= A.length || L[i * W + j + 1] >= L[(i + 1) * W + j])) out += `<ins>${esc(B[j++])}</ins>`;
+            else out += `<del>${esc(A[i++])}</del>`;
+        }
+        return out.replace(/<\/ins><ins>/g, '').replace(/<\/del><del>/g, '');
+    }
+    function showChanges() {
+        const f = generate(true), now = JSON.parse(f.json).en || {}, was = (opened && opened.json.en) || {};
+        const rows = [];
+        const label = (k) => k.replace(new RegExp(`^${f.prefix}_`), '');
+        for (const k of Object.keys(now)) {
+            if (!(k in was)) { if (plain(now[k])) rows.push(`<div class="chg"><h5>+ ${esc(label(k))} (new)</h5><ins>${esc(plain(now[k]))}</ins></div>`); continue; }
+            if (was[k] === now[k]) continue;
+            const a = plain(was[k]), b = plain(now[k]);
+            rows.push(`<div class="chg"><h5>~ ${esc(label(k))}${a === b ? ' (its markup only)' : ''}</h5>${a === b ? esc(b) : wordDiff(a, b)}</div>`);
+        }
+        for (const k of Object.keys(was)) if (!(k in now) && opened.owned.includes(k)) rows.push(`<div class="chg"><h5>− ${esc(label(k))} (gone, in every language)</h5><del>${esc(plain(was[k]))}</del></div>`);
+        const files = opened ? [[f.path, f.html === opened.html], [`localization/${f.prefix}.json`, f.json === JSON.stringify(opened.json, null, 2) + (opened.newline === false ? '' : '\n')]].map(([n, same]) => `${esc(n)}: ${same ? 'as it is' : 'changes'}`).join(' · ') : '';
+        const stale = opened ? Object.keys(opened.json).filter((l) => l !== 'en' && Object.keys(now).some((k) => k in was && was[k] !== now[k] && k in (opened.json[l] || {}))) : [];
+        $('changes-body').innerHTML = (!opened ? '<p class="hint">A new post: all of it is new.</p>'
+            : `<p class="hint">Against ${esc(opened.path)} as it was opened${opened.branch ? ` (from ${esc(opened.branch)})` : ''}. ${files}.${stale.length ? ` Changed passages will need translating again into ${stale.map((l) => LANG_NAME[l] || l).join(', ')}.` : ''}</p>`)
+            + (rows.join('') || (opened ? '<p>Nothing in its words has changed.</p>' : ''));
+        openDlg('dlg-changes');
+    }
+
     // Opening from this device: a .sefer, or the post's own files picked together (its .html and .json, and the
     // notes Download used to give as <prefix>.notes.json).
-    async function openDevice(list) {
+    async function openDevice(list, sure) {
         const picked = [...list]; if (!picked.length) return;
-        if (hasContent() && !await pelmeniDialog.confirm(`Open “${picked[0].name}”? This draft will be replaced.`)) return;
+        if (!sure && hasContent() && !await pelmeniDialog.confirm(`Open “${picked[0].name}”? This draft will be replaced.`)) return;
         closeDlg($('dlg-open'));
         const st = $('pub-status'); st.textContent = 'opening…'; waiting(true);
         try {
@@ -2003,7 +2433,7 @@ ${articleBody}
                 catch (e) { if (e.status !== 422) throw e; pr = (await gh(`${R}/pulls?head=${encodeURIComponent(`${o}:${branch}`)}&state=open`))[0]; }
                 if (pr) url = pr.html_url;
             }
-            status.innerHTML = `published: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https:\/\/github\.com\//, ''))}</a>`;
+            status.innerHTML = `published: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https:\/\/github\.com\//, ''))}</a>${scheduled() && f.path.startsWith('blog/') ? ` · scheduled: it goes up ${esc(fmtDate(dateVal()))}` : ''}`;
         } catch (e) {
             status.textContent = e.status === 401 ? '✗ GitHub refused the token'
                 : e.status === 404 ? '✗ GitHub found no such repository or branch, or the token can’t see it (File → GitHub settings)'
@@ -2015,13 +2445,15 @@ ${articleBody}
     // ---------- menu actions ----------
     const ACTIONS = {
         new: newDoc, open: openList, device: () => $('open-file').click(), publish, sefer: saveSefer, github: openGithub,
+        versions: showVersions, autofile: autoToFile, changes: showChanges,
+        preview: () => { if (document.querySelector('.pane-doc').classList.contains('previewing')) { closePreview(); doc.focus(); } else preview(); },
         props: () => openDlg('dlg-props'),
         source: toggleSource,
         files: () => { generate(); openDlg('dlg-files'); },
         undo, redo,
         save: () => { save(); const st = $('pub-status'); if (!publishing) { st.textContent = 'draft saved'; setTimeout(() => { if (st.textContent === 'draft saved') st.textContent = ''; }, 1500); } },
         keys: () => {
-            const rows = TAGS.filter((x) => x && x[3]).map((x) => [x[3], x[1].replace(/ \(.*$/, '')]).concat([['mod+Z', 'Undo'], ['mod+shift+Z', 'Redo'], ['mod+O', 'Open a post'], ['mod+S', 'Save draft'], ['mod+shift+S', 'Save as .sefer'], ['mod+/', 'Source'], ['Tab', 'Next table cell (adds a row at the end)'], ['Escape', 'Close a dialog, menu or calendar'], ['F10', 'Menus (then arrows)']]);
+            const rows = TAGS.filter((x) => x && x[3]).map((x) => [x[3], x[1].replace(/ \(.*$/, '')]).concat([['mod+Z', 'Undo'], ['mod+shift+Z', 'Redo'], ['mod+O', 'Open a post'], ['mod+S', 'Save draft'], ['mod+shift+S', 'Save as .sefer'], ['mod+/', 'Source'], ['mod+alt+P', 'Preview'], ['Tab', 'Next table cell (adds a row at the end)'], ['Escape', 'Close a dialog, menu or calendar'], ['F10', 'Menus (then arrows)']]);
             $('keys-list').innerHTML = rows.map(([k, n]) => `<dt>${esc(/\+/.test(k) ? keyLabel(k) : k)}</dt><dd>${esc(n)}</dd>`).join('');
             openDlg('dlg-keys');
         },

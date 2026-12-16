@@ -2499,7 +2499,7 @@ try {
         };
         const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { name: await p.textContent('#out-html-name'), html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
         const src = (f) => fs.readFile(path.join(SRC, f), 'utf-8');
-        const wip = JSON.parse(await fs.readFile(path.join(ROOT, 'tools/inprogress.json'), 'utf-8'));
+        const wip = JSON.parse(await fs.readFile(path.join(ROOT, 'tools/inprogress.json'), 'utf-8')).filter((w) => !w.scheduled);
         const badWip = [];
         for (let i = 0; i < wip.length; i++) {
             await open(`#open-wip button[data-i="${i}"]`);
@@ -2564,6 +2564,83 @@ try {
         ok(!old.title && old.header && rel.title && rel.indent !== '0px' && rel.lines > 0 && rel.button && relOut.html === await src('blog/claude-emojis.html') && !/release-line|release-download/.test(relOut.html) && !errs.length,
             `Sofrut II: a post looks as it does on its page (its own header, the article's indents, a release's version and download), and what's only shown isn't written (${JSON.stringify({ old, rel, errs })})`);
         await c.close();
+    }
+
+    // Sofrut II (Tevet 5787): footnotes (a number in the text, its note at the end, written as the post has them and
+    // read back the same), a picture pasted in, the related strip, a .sefer kept every two minutes, the changes against
+    // what was opened, and the preview (the post's own page in a frame, in its languages, on a phone, with settings of
+    // its own that leave the browser's alone). And the old post whose lists sat in paragraphs has real lists now.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        const SRC = process.cwd();
+        await c.route('https://api.github.com/**', async (route) => {
+            const m = new URL(route.request().url()).pathname.match(/\/contents\/(.+)$/);
+            const f = m && path.join(SRC, decodeURIComponent(m[1]));
+            const body = f && f.startsWith(SRC) ? await fs.readFile(f).catch(() => null) : null;
+            route.fulfill({ status: body ? 200 : m ? 404 : 200, headers: { 'access-control-allow-origin': '*' }, body: body || (m ? '{}' : '[]') });
+        });
+        await p.clock.install();
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData, null, { timeout: 10000 }).catch(() => {});   // (its own language settled first)
+        await p.evaluate(() => { ['pelmeniboiler-sofrut2-draft', 'pelmeniboiler-sofrut2-uploads'].forEach((k) => localStorage.removeItem(k)); localStorage.setItem('pelmeniboiler-lang', 'de'); });
+        await p.reload({ waitUntil: 'load' }); await p.waitForSelector('#dlg-props:not([hidden])');
+        await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0);
+        await p.fill('#title', 'Footnote Test');
+        await p.click('#kw-pool .chip[data-kw="Projects"]'); await p.click('#kw-pool .chip[data-kw="Language"]');
+        await p.check('#related'); await p.click('#dlg-props [data-close]');
+        const note = async (text) => { await p.keyboard.press('Control+Alt+KeyF'); await p.waitForSelector('#dlg-ask:not([hidden])'); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg-ask', { state: 'hidden' }); };
+        await p.click('#doc p'); await p.keyboard.type('A claim that needs a source'); await note('The source, page 4.');
+        await p.keyboard.type(' and more words.'); await p.keyboard.press('Enter'); await p.keyboard.type('Second paragraph'); await note('Another note');
+        await p.evaluate(async () => { const b = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')).blob(); const dt = new DataTransfer(); dt.items.add(new File([b], 'Dot Pic.png', { type: 'image/png' })); document.getElementById('doc').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+        await p.waitForSelector('#dlg-ask:not([hidden])'); await p.keyboard.type('a dot'); await p.keyboard.press('Enter');
+        await p.waitForSelector('#doc nav.related li', { timeout: 5000 }).catch(() => {});
+        const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
+        const ed = await p.evaluate(() => ({ marks: [...document.querySelectorAll('#doc sup[data-fn]')].map((m) => m.textContent).join(','), notes: document.querySelectorAll('#doc ol[data-footnotes] > li').length, related: document.querySelectorAll('#doc nav.related li').length }));
+        const made = await files(), en = JSON.parse(made.json).en;
+        ok(ed.marks === '1,2' && ed.notes === 2 && ed.related > 0 && /<section class="footnotes">\s*<ol>\s*<li id="fn-1"><span data-key="ft_fn1"><\/span> <a href="#fnref-1" class="fn-back">↩︎<\/a><\/li>/.test(made.html)
+            && en.ft_p1 === 'A claim that needs a source<sup class="fn"><a href="#fn-1" id="fnref-1">1</a></sup> and more words.' && en.ft_fn2 === 'Another note'
+            && made.html.includes('<nav class="related" data-related="auto"></nav>') && !made.html.includes('related-list') && /<img src="\/photos\/footnote-test\/dot-pic\.png" alt="a dot"/.test(made.html),
+            `Sofrut II: footnotes, a pasted picture and the related strip are written as the post has them (${JSON.stringify({ ed, p1: en.ft_p1 })})`);
+        // Two minutes on: a .sefer kept in this browser.
+        await p.clock.fastForward(125000); await p.waitForTimeout(1000);
+        await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=versions]'); await p.waitForSelector('#versions-list .vrow', { timeout: 5000 }).catch(() => {});
+        const vers = await p.textContent('#versions-list'); await p.keyboard.press('Escape');
+        // Saved as a .sefer and opened again: the same files, its footnotes the editor's again.
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.keyboard.press('Control+Shift+S')]);
+        const sefer = path.join(await fs.mkdtemp('/tmp/sefer-'), dl.suggestedFilename()); await dl.saveAs(sefer);
+        await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+        await p.setInputFiles('#open-file', sefer); await p.waitForFunction(() => /^opened/.test(document.querySelector('#pub-status').textContent));
+        const back = await files(), marks = await p.$$eval('#doc sup[data-fn]', (m) => m.length);
+        ok(/Footnote Test/.test(vers) && back.html === made.html && back.json === made.json && marks === 2, `Sofrut II: a .sefer is kept every two minutes, and a post with footnotes opens again as it was (${JSON.stringify({ vers: vers.slice(0, 60), same: back.html === made.html, marks })})`);
+        // Changes against what was opened, word by word.
+        await p.click('#doc p'); await p.keyboard.press('End'); await p.keyboard.type(' Edited!');
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=changes]');
+        const chg = await p.innerHTML('#changes-body'); await p.keyboard.press('Escape');
+        // The preview: the page itself, with what was just written; the related strip filled in.
+        await p.keyboard.press('Control+Alt+KeyP');
+        const fr = p.frameLocator('#pv-frames iframe').first();
+        await fr.locator('article').waitFor({ timeout: 10000 }).catch(() => {});
+        await fr.locator('nav.related li').first().waitFor({ timeout: 5000 }).catch(() => {});
+        const pv = { text: await fr.locator('article').innerText().catch(() => ''), related: await fr.locator('nav.related li').count().catch(() => 0) };
+        ok(/~ p1/.test(chg) && /<ins> Edited!<\/ins>/.test(chg) && /Edited!/.test(pv.text) && /The source, page 4\./.test(pv.text) && pv.related > 0,
+            `Sofrut II: the changes show the words put in, and the preview is the post's page as it will be (${JSON.stringify({ chg: chg.replace(/<[^>]+>/g, ' ').slice(0, 120), related: pv.related })})`);
+        await p.click('#pv-close');
+        // An old post in Hebrew on a phone: the page's language is the preview's own; the browser's stays German.
+        await p.click('#doc'); await p.keyboard.press('Control+O');
+        const ti = await p.evaluate(() => [...document.querySelectorAll('#open-list button')].findIndex((b) => /RSS/.test(b.textContent)));
+        await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+        await p.click(`#open-list button[data-i="${ti}"]`); await p.waitForFunction(() => document.querySelector('#pub-status').textContent !== '·' && document.querySelector('#pub-status').textContent !== 'opening…');
+        await p.keyboard.press('Control+Alt+KeyP'); await p.click('[data-pv-lang="he"]'); await p.click('[data-pv-width="phone"]');
+        await p.waitForFunction(() => { const f = document.querySelector('#pv-frames iframe'); return f && f.contentDocument && f.contentDocument.documentElement.lang === 'he'; }, null, { timeout: 10000 }).catch(() => {});
+        const he = await p.evaluate(() => { const f = document.querySelector('#pv-frames iframe'); return { lang: f.contentDocument.documentElement.lang, dir: f.contentDocument.documentElement.dir, width: Math.round(f.getBoundingClientRect().width), list: f.contentDocument.querySelectorAll('article ul[data-key="tbns_p6"] > li').length, stored: localStorage.getItem('pelmeniboiler-lang') }; });
+        ok(he.lang === 'he' && he.dir === 'rtl' && he.width < 420 && he.list === 6 && he.stored === 'de' && !errs.length, `Sofrut II: the preview shows a post in any of its languages, on a phone, leaving the browser's own settings alone (${JSON.stringify({ he, errs })})`);
+        await c.close();
+        // The old post's lists are lists on its page, in every language (they were inside paragraphs, which the page split).
+        const t = await browser.newPage();
+        const lists = [];
+        for (const l of ['en', 'he', 'ja']) { await t.goto(`${BASE}/blog/this-blog-now-supports-rss/${l}/`, { waitUntil: 'domcontentloaded' }); lists.push(await t.evaluate(() => ({ ol: document.querySelectorAll('article ol[data-key="tbns_p3"] > li').length, ul: document.querySelectorAll('article ul[data-key] > li').length, inP: document.querySelectorAll('article p ul, article p ol').length, aside: !!document.querySelector('article aside[data-key="tbns_aside1"]') }))); }
+        ok(lists.every((x) => x.ol === 2 && x.ul === 13 && !x.inP && x.aside), `Old posts: the RSS post's lists are lists in every language (${JSON.stringify(lists)})`);
+        await t.close();
     }
 
     // The site's tooltip: a title shows beside the cursor in the theme's colours instead of the system's; the

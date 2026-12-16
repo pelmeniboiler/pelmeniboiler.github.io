@@ -159,6 +159,19 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log("Module Loader: 'modulesLoaded' event has been dispatched.");
     };
 
+    // A post's related strip (build.mjs bakeRelated): ← and → step four at a time (two on a phone); at either end, its arrow goes.
+    const relatedLists = document.querySelectorAll('nav.related .related-list');
+    if (relatedLists.length) {
+        const ends = (list) => { const row = list.parentElement, x = Math.abs(list.scrollLeft); row.querySelector('[data-step="-1"]').disabled = x <= 1; row.querySelector('[data-step="1"]').disabled = x + list.clientWidth >= list.scrollWidth - 1; };   // (scrollLeft runs negative right to left)
+        relatedLists.forEach((list) => { ends(list); list.addEventListener('scroll', () => ends(list), { passive: true }); });
+        window.addEventListener('resize', () => relatedLists.forEach(ends));
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('nav.related .related-step'); if (!b) return;
+            const list = b.parentElement.querySelector('.related-list');
+            list.scrollBy({ left: list.clientWidth * +b.dataset.step * (document.documentElement.dir === 'rtl' ? -1 : 1), behavior: 'instant' });
+        });
+    }
+
     // Start the process.
     initialize();
 });

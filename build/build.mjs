@@ -32,6 +32,8 @@ let RELEASES = {};
 let THEME_CSS = {};
 // Set once per build by main(): our emoji glyphs as an SVG sprite + map.
 let EMOJI_MAP = null;
+// The blog's posts as the list has them (generateBlogManifest), for each post's related strip (bakeRelated).
+let MANIFEST = [];
 /** Swap emoji in an HTML document or fragment string for our SVG glyphs. */
 function emojifyHtml(html, { fragment = false } = {}) {
     const dom = new JSDOM(fragment ? `<!DOCTYPE html><body>${html}</body>` : html);
@@ -322,6 +324,25 @@ async function inProgressPosts() {
     return out;
 }
 
+/**
+ * Posts scheduled for later (Sofrut II): a post in blog/ whose pubDate is still to come is left out of the build, and
+ * the first daily build on its date (deploy.yml's schedule) publishes it. Listed for Sofrut II with the posts in
+ * progress, so it can still be opened and changed.
+ */
+async function scheduledPosts(now = new Date()) {
+    const dir = path.join(SRC_DIR, 'blog'), out = [];
+    for (const file of (await fs.readdir(dir).catch(() => [])).filter((f) => f.endsWith('.html')).sort()) {
+        const html = await fs.readFile(path.join(dir, file), 'utf-8');
+        const date = html.match(/<meta\s+name="pubDate"\s+content="([^"]*)"/i)?.[1] || '';
+        if (!date || !(new Date(date) > now)) continue;
+        const prefix = html.match(/<meta\s+name="translation-source"\s+content="([^"]*)"/i)?.[1] || '';
+        const en = prefix ? JSON.parse(await fs.readFile(path.join(SRC_DIR, 'localization', `${prefix}.json`), 'utf-8').catch(() => '{}')).en || {} : {};
+        const title = stripHtml(en[`${prefix}_title`] || html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || file);
+        out.push({ filename: file, path: `blog/${file}`, slug: file.replace(/\.html$/, ''), translationSource: prefix, title, date, scheduled: true });
+    }
+    return out;
+}
+
 async function main() {
     console.log('Staging sources into /_site...');
     await stageSources();
@@ -332,7 +353,13 @@ async function main() {
     // Sofrut II's 📦 (a release widget) offers these projects and shows what the widget will.
     await fs.writeFile(path.join(OUT_DIR, 'tools', 'releases.json'), JSON.stringify(RELEASES));
     // Sofrut II's File → Open lists the posts in progress (inprogress/) beside the published ones.
-    await fs.writeFile(path.join(OUT_DIR, 'tools', 'inprogress.json'), JSON.stringify(await inProgressPosts()));
+    // A post dated later than today isn't published yet (scheduledPosts): out of this build, and listed there too.
+    const scheduled = await scheduledPosts();
+    for (const p of scheduled) {
+        await fs.rm(path.join(BLOG_DIR, p.filename), { force: true });
+        console.log(`  → ${p.filename} is scheduled for ${p.date.slice(0, 10)}: left out until then.`);
+    }
+    await fs.writeFile(path.join(OUT_DIR, 'tools', 'inprogress.json'), JSON.stringify([...await inProgressPosts(), ...scheduled]));
 
     console.log('Splitting the stylesheet per theme...');
     THEME_CSS = await splitThemeCss(ROOT_DIR);
@@ -372,6 +399,7 @@ async function main() {
 
     console.log('Generating blog manifest...');
     const manifestItems = await generateBlogManifest(processedPosts, localizationData, BLOG_DIR);
+    MANIFEST = manifestItems;
 
     console.log('Baking blog list into the hub...');
     await bakeBlogList(manifestItems, localizationData, ROOT_DIR);
@@ -764,6 +792,45 @@ function bakeReleases(doc, lang, lookup, slug) {
     }
 }
 
+// Related posts (Wendy, Tevet 5787): a strip at the bottom of a post that asks for one, written by Sofrut II as
+// <nav class="related" data-related="auto"></nav>. Each build fills it with the posts that share the most keywords
+// with it (then the nearest in date), each its square from the blog list and its title, up to 12, four at a time;
+// ← and → step through them (scripts/module-loader.js). Sofrut II shows the same choice (relatedTo there).
+// data-related="log" will be her reading log's previous and next entries, once it is built.
+const RELATED_MAX = 12;
+function relatedTo(slug, keywords, date, items) {
+    const kw = new Set(keywords || []), t = new Date(date).getTime();
+    return items.filter((p) => p.slug !== slug)
+        .map((p) => ({ p, shared: (p.keywords || []).filter((k) => kw.has(k)).length, gap: Math.abs(new Date(p.date).getTime() - t) }))
+        .filter((x) => x.shared > 0)
+        .sort((a, b) => b.shared - a.shared || a.gap - b.gap || (a.p.slug < b.p.slug ? -1 : 1))
+        .slice(0, RELATED_MAX).map((x) => x.p);
+}
+function bakeRelated(doc, lang, slug, localizationData) {
+    const strips = doc.querySelectorAll('nav.related[data-related]');
+    if (!strips.length) return;
+    const me = MANIFEST.find((p) => p.slug === slug);
+    const keywords = (doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '').split(',').map((k) => k.trim()).filter(Boolean);
+    const date = me ? me.date : doc.querySelector('meta[name="pubDate"]')?.getAttribute('content') || new Date().toISOString();
+    const words = (src, key, fallback) => localizationData[src]?.[lang]?.[key] ?? localizationData[src]?.en?.[key] ?? fallback;
+    const label = stripHtml(localizationData.global?.[lang]?.related_title ?? localizationData.global?.en?.related_title ?? 'Related');
+    for (const nav of strips) {
+        if (nav.getAttribute('data-related') !== 'auto') continue;
+        const list = relatedTo(slug, keywords, date, MANIFEST);
+        if (!list.length) { nav.remove(); continue; }
+        const id = `related-${slug}`.replace(/[^\w-]/g, '-');
+        const cards = list.map((p) => {
+            const l = (p.languages || []).includes(lang) ? lang : 'en', href = `/blog/${p.slug}/${l}/`;
+            const square = p.thumb ? `<span class="post-thumb related-thumb" aria-hidden="true"><span style="-webkit-mask-image:url(${p.thumb});mask-image:url(${p.thumb})"></span></span>`
+                : p.thumbSvg ? `<span class="post-thumb post-thumb-emoji related-thumb" aria-hidden="true">${p.thumbSvg}</span>` : '<span class="post-thumb related-thumb" aria-hidden="true"></span>';
+            return `<li><a href="${href}">${square}<span class="related-name">${words(p.translationSource, p.titleKey, p.title)}</span></a></li>`;
+        }).join('');
+        nav.setAttribute('aria-labelledby', id);
+        nav.innerHTML = `<div class="title-bar"><span class="title" id="${id}">↔ ${label}</span></div>`
+            + `<div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
+    }
+}
+
 /**
  * Render the blog filter buttons + post cards as static HTML and inject them into
  * the hub between the FILTERS/POSTS markers. The list only changes when a post is
@@ -989,7 +1056,8 @@ function resolveContentKeys(post) {
 }
 
 function stripHtml(value) {
-    return value ? value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() : '';
+    // (A footnote's number is no part of the words: Sofrut II's <sup class="fn">.)
+    return value ? value.replace(/<sup class="fn">[\s\S]*?<\/sup>/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() : '';
 }
 
 /**
@@ -1228,6 +1296,8 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
 
             // Her projects' release widgets, filled in for this release and this page's language.
             bakeReleases(doc, lang, lookup, slug);
+            // Related posts in a strip at the bottom, where the post asks for one.
+            bakeRelated(doc, lang, slug, localizationData);
             // A font's every character, and how it grew (the Selyodka post), from the file the build took.
             bakeFontInventories(doc, OUT_DIR);
 
