@@ -961,7 +961,10 @@
             let h = '';
             if (info.tag) h += `<p class="release-line release-version" data-shown="">🏷️ ${info.release ? `<a href="${esc(info.release)}">${esc(info.tag)}</a>` : esc(info.tag)}${info.date ? ` · ${when(info.date)}` : ''}</p>`;
             if (info.commit) h += `<p class="release-line release-commit" data-shown="">📝 <a href="${esc(info.commit.url)}"><code>${esc(info.commit.sha.slice(0, 7))}</code></a> <span dir="auto">${esc(info.commit.message)}</span>${info.commit.date ? ` · ${when(info.commit.date)}` : ''}</p>`;
-            body.insertAdjacentHTML('beforeend', h);
+            // Its emoji drawn by the site, as on the post: drawn before they go in (emoji.js leaves what's in the editor alone).
+            const lines = document.createElement('div'); lines.innerHTML = h;
+            if (window.pbEmoji) window.pbEmoji.convert(lines);
+            body.append(...lines.childNodes);
             const file = fig.getAttribute('data-download');
             fig.insertAdjacentHTML('beforeend', `<span class="release-download" data-shown="" title="${esc(`Download${file ? ` ${file.split('/').pop()}` : ''}`)}">${DL_ICON}</span>`);
         }
