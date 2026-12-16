@@ -8,6 +8,8 @@
     <meta name="robots" content="noindex">
     <title>Sofrut II — article scribe</title>
     <link rel="stylesheet" href="/styles/pelmeni2025.css">
+    <!-- The post is drawn by the article's own stylesheet (#gallery-window .content), and by the post's own styles once it's opened. -->
+    <link rel="stylesheet" href="/styles/article.css">
     <style>
         /* Sofrut II: write a post the way it will look, then publish the two files
            the build wants (blog/<slug>.html + localization/<prefix>.json).
@@ -60,9 +62,12 @@
         .tb .glyph { font-family: var(--font-body); font-style: italic; font-weight: bold; font-size: 20px; }
         .tb .sep, .sk-tools .sep { width: 2px; background: var(--text-color); margin: 0 3px; }
 
-        /* The page being written. Looks like an article. */
+        /* The page being written: the article as the post shows it. The editor's own marks show only where
+           the pointer is or the caret is (a block kept as written, words that can be changed in it). */
         #doc-wrap { overflow: auto; display: flex; flex-direction: column; }
-        #doc { padding: 0 18px 14px; min-height: 320px; outline: none; flex: 1; overflow-wrap: anywhere; }
+        #doc-wrap #gallery-window { flex: 1; display: flex; flex-direction: column; background-color: var(--win-bg-color); color: var(--text-color); }
+        #doc-wrap #gallery-window > .content { flex: 1; display: flex; flex-direction: column; height: auto; max-height: none; overflow: visible; }
+        #doc { min-height: 320px; outline: none; flex: 1; overflow-wrap: anywhere; }
         /* Emoji as the post will show them, live as they're typed: emoji.js leaves editable text alone, so here the
            site's own fonts draw them. CLAUDE first (🌞, a zero-width joiner, a face), Standard for flags, then the
            stack (its faces cover only emoji and symbols), all before the body's fonts, so no device font gets one. */
@@ -70,75 +75,59 @@
             unicode-range: U+200D, U+2600, U+2639-263A, U+273B, U+FE0F, U+1F31E, U+1F600-1F644, U+1F910-1F927; }
         @font-face { font-family: 'Standard'; src: url('/styles/fonts/Standard.woff2') format('woff2');
             unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0020-E007F; }
-        #doc { font-family: 'CLAUDE', 'Standard', var(--font-emoji), var(--font-body); font-variant-emoji: text; }
-        /* Title and description, as the post shows them; click to change. */
-        #doc-head { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 14px 18px 4px; cursor: var(--cur-pointer); }
-        #doc-h1 { display: block; font-size: 2em; font-weight: bold; line-height: 1.2; }
-        #doc-desc { display: block; font-style: italic; margin-top: 8px; }
-        #doc-h1:empty::before { content: 'untitled'; } #doc-desc:empty { display: none; }
+        #doc, #doc-head { font-family: 'CLAUDE', 'Standard', var(--font-emoji), var(--font-body); font-variant-emoji: text; }
+        /* Title and description, as the post shows them (its h1 and italic first paragraph); click to change. */
+        #doc-head { cursor: var(--cur-pointer); }
+        #doc-head:focus-visible { outline: 2px dashed var(--text-color); outline-offset: 2px; }
+        #doc-h1:empty::before { content: 'untitled'; } #doc-desc:has(i:empty) { display: none; }
         #doc, #src, input, textarea { caret-color: var(--text-color); }
-        #doc > * { margin-top: 0; }
-        #doc aside { border-left: 6px solid var(--text-color); padding: 6px 12px; margin: 12px 0; font-style: italic; }
-        #doc blockquote { border-left: 2px solid var(--text-color); margin: 12px 0; padding: 2px 14px; }
-        #doc pre { border: 1px solid var(--text-color); padding: 8px; overflow: auto; white-space: pre-wrap; }
-        #doc code, #doc kbd { border: 1px solid var(--text-color); padding: 0 3px; font-family: monospace; }
-        #doc abbr { text-decoration: underline dotted; }
-        #doc img { max-width: 100%; max-height: 300px; display: block; margin: 12px auto; border: 2px solid var(--text-color); }
-        #doc iframe { display: block; margin: 12px auto; max-width: 100%; border: 2px solid var(--text-color); }
-        #doc figure { margin: 12px 0; } #doc figcaption { text-align: center; font-style: italic; }
-        #doc table { border-collapse: collapse; margin: 12px 0; } #doc td, #doc th { border: 1px solid var(--text-color); padding: 4px 8px; min-width: 3em; }
-        #doc ul { list-style: disc; padding-left: 2em; } #doc ol { list-style: decimal; padding-left: 2em; }
-        #doc hr { border: none; height: 1px; background: var(--text-color); }
+        #doc kbd { cursor: var(--cur-text, text); }
+        /* An empty table cell can still be found while writing in the table. */
+        #doc table:focus-within td, #doc table:focus-within th { outline: 1px dotted var(--text-color); outline-offset: -1px; }
         /* Details: always open here; the summary is written, not clicked. */
-        #doc details { border: 2px solid var(--text-color); margin: 12px 0; padding: 0 10px; }
-        #doc summary { display: block; list-style: none; font-weight: bold; padding: 6px 0; border-bottom: 1px dashed var(--text-color); margin-bottom: 8px; cursor: var(--cur-text, text); }
-        #doc summary::-webkit-details-marker { display: none; }
-        #doc summary::before { content: '▾ '; }
-        /* A Cloute (a conversation): Wendy's words on the left, the ShZh beside them; Claude's on the right, a Claudemoji beside them. */
-        #doc blockquote[data-cloute] { position: relative; min-height: 52px; box-sizing: border-box; margin: 12px 0; padding: 2px 14px; border: 0; }
-        #doc blockquote[data-cloute="wendy"] { margin-left: 64px; margin-right: 12%; border-left: 4px solid var(--text-color); }
+        #doc summary { cursor: var(--cur-text, text); }
+        #doc details > summary::before { content: '▾ '; }
+        /* A Cloute (a conversation), as the post draws it: Wendy's words on the left, the ShZh beside them; Claude's on the right, a Claudemoji beside them. */
+        #doc blockquote[data-cloute] { position: relative; min-height: 52px; box-sizing: border-box; margin: 1em 0; padding: 0.15em 0.9em; border: 0; }
+        #doc blockquote[data-cloute="wendy"] { margin-left: 64px; margin-right: 12%; border-left: 4px solid var(--text-color); text-align: left; }
         #doc blockquote[data-cloute="claude"] { margin-right: 64px; margin-left: 12%; border-right: 4px solid var(--text-color); text-align: right; }
-        #doc blockquote[data-cloute]::before { content: attr(data-mark); position: absolute; top: 0; width: 52px; height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid var(--text-color); font-size: 28px; line-height: 1; font-style: normal; text-align: center; }
-        #doc blockquote[data-cloute="wendy"]::before { left: -64px; font-family: 'ShZh'; font-weight: bold; }
-        #doc blockquote[data-cloute="claude"]::before { right: -64px; font-size: 34px; }
-        /* Claudementary: what Claude writes, in a dashed box, its Claudemoji and caption breaking the edge at the bottom right. */
-        #doc section[data-claude] { position: relative; border: 2px dashed var(--text-color); margin: 12px 0 28px; padding: 6px 14px 22px; }
-        #doc section[data-claude] > figcaption { position: absolute; right: 18px; bottom: -0.9em; max-width: calc(100% - 36px); min-width: 4em; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--win-bg-color); text-align: right; font-style: normal; }
+        #doc blockquote[data-cloute]::before { content: attr(data-mark); position: absolute; top: 0; width: 52px; height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border-color, currentColor); font-size: 28px; line-height: 1; font-style: normal; text-align: center; }
+        #doc blockquote[data-cloute="wendy"]::before { left: -68px; font-family: 'ShZh'; font-weight: bold; }
+        #doc blockquote[data-cloute="claude"]::before { right: -68px; font-size: 34px; }
+        /* Claudementary, as the post draws it (.claude-box): a dashed box, its Claudemoji and caption breaking the edge at the bottom right. */
+        #doc section[data-claude] { position: relative; border: 2px dashed var(--border-color); margin: 1em 0 1.8em; padding: 0.6em 1em 1.1em; font-size: 14px; }
+        #doc section[data-claude] table { border-collapse: collapse; font-size: inherit; }
+        #doc section[data-claude] td { border: 0; padding: 0.25em 1em 0.25em 0; vertical-align: top; font-size: inherit; }
+        #doc section[data-claude] td:first-child { white-space: nowrap; }
+        #doc section[data-claude] > figcaption { position: absolute; right: 1.2em; bottom: -1em; max-width: calc(100% - 2.4em); min-width: 4em; display: flex; align-items: center; gap: 0.35em; padding: 0 0.4em; line-height: 1.5em; background: var(--win-bg-color, var(--bg-color)); text-align: right; font-style: normal; font-size: inherit; }
         #doc section[data-claude] > figcaption::before { content: attr(data-mark); font-size: 2em; line-height: 1; flex: none; }
         #doc section[data-claude] > figcaption:empty::after, #doc section[data-claude] > figcaption:has(> br:only-child)::after { content: 'caption'; font-style: italic; }
-        /* The same, kept as written (words the editor can't write, a figure inside), drawn as the post draws them. */
-        #doc div[data-raw] .cloute { display: flex; align-items: flex-start; gap: 12px; margin: 0; }
-        #doc div[data-raw] .cloute-wendy { margin-right: 12%; } #doc div[data-raw] .cloute-claude { margin-left: 12%; }
-        #doc div[data-raw] .cloute blockquote { flex: 1; min-width: 0; margin: 0; padding: 2px 14px; border: 0; }
-        #doc div[data-raw] .cloute-wendy blockquote { border-left: 4px solid var(--text-color); }
-        #doc div[data-raw] .cloute-claude blockquote { border-right: 4px solid var(--text-color); text-align: right; }
-        #doc div[data-raw] .cloute-pfp { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; box-sizing: border-box; border: 2px solid var(--text-color); line-height: 1; font-size: 28px; }
-        #doc div[data-raw] .cloute-pfp.claude-mark { font-size: 34px; }
-        #doc div[data-raw] .claude-box { position: relative; border: 2px dashed var(--text-color); margin: 0 0 18px; padding: 6px 14px 22px; }
-        #doc div[data-raw] .claude-box > figcaption { position: absolute; right: 18px; bottom: -0.9em; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--win-bg-color); font-style: normal; }
-        #doc div[data-raw] .claude-mark { font-size: 2em; line-height: 1; }
         /* Kept as written, but its words are the post's: they can be changed where they stand. */
-        #doc [data-island] { outline: 1px dashed var(--text-color); outline-offset: 1px; cursor: var(--cur-text, text); }
-        #doc [data-island]:focus { outline-style: solid; }
+        #doc [data-island] { cursor: var(--cur-text, text); }
+        #doc [data-island]:focus { outline: 1px solid var(--text-color); outline-offset: 1px; }
+        @media (hover: hover) {
+            #doc > div[data-raw]:hover { outline: 1px dotted var(--text-color); outline-offset: 2px; }
+            #doc [data-island]:hover { outline: 1px dashed var(--text-color); outline-offset: 1px; }
+        }
         /* A note for Claude: kept in the file as an HTML comment, never shown or translated. */
-        #doc p[data-note] { border: 2px dashed var(--text-color); padding: 4px 8px; font-family: monospace; font-size: 14px; }
+        #doc p[data-note] { border: 2px dashed var(--text-color); padding: 4px 8px; font-family: monospace; font-size: 14px; text-indent: 0; }
         #doc p[data-note]::before { content: '🤖 '; }
         /* A translator note: shown here, kept out of the article, saved beside the English. */
         #doc span[data-tl] { text-decoration: underline wavy; text-underline-offset: 3px; cursor: var(--cur-help, help); }
         #doc:empty::before { content: attr(data-empty); }
         /* Kept as is: what an opened post has that the editor doesn't write (a drawn figure, a demo), shown as the post shows it. */
-        #doc > div[data-raw] { border: 2px dotted var(--text-color); margin: 12px 0; padding: 4px; overflow: auto; }
+        #doc > div[data-raw]:empty { min-height: 4px; }
         /* A sketch: click to draw on it again. */
-        #doc > div[data-raw]:has(> figure[data-sketch]) { border-style: dashed; cursor: var(--cur-pointer); }
+        #doc > div[data-raw]:has(> figure[data-sketch]) { cursor: var(--cur-pointer); }
         #doc figure[data-sketch] { margin: 0; }
-        /* A release, as the post shows it; the build fills in its version, last commit and download button. */
-        #doc figure.release { display: flex; align-items: stretch; gap: 0.75em; border: 2px solid var(--text-color); margin: 0; padding: 6px; min-height: 96px; box-sizing: border-box; }
-        #doc .release-logo { flex: none; width: 96px; height: 96px; box-sizing: border-box; border: 2px solid var(--text-color); object-fit: contain; }
-        #doc span.release-logo.release-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); place-items: center; font-size: 10.5px; line-height: 1; overflow: hidden; }
-        #doc span.release-logo { display: flex; align-items: center; justify-content: center; font-size: 60px; line-height: 1; }
-        #doc .release-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-        #doc .release-title { font-size: 1.6em; font-weight: bold; border-bottom: 2px solid var(--text-color); text-decoration: none; }
-        #doc figure.release::after { content: '⇩'; flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--text-color); font-size: 1.6em; }
+        /* A picture the editor writes is drawn as the post draws it (class="article-image"). */
+        #doc > img, #doc > p > img:only-child, #doc > figure > img { width: auto; max-width: 100%; height: auto; max-height: 300px; display: block; margin: 15px auto; border: 2px solid var(--border-color); }
+        #doc > img[data-full], #doc > p > img[data-full]:only-child, #doc > figure > img[data-full] { max-height: none; }
+        #doc > iframe { display: block; margin: 20px auto; max-width: 100%; }
+        /* A photo (a PNG or JPEG under /photos/) is drawn on the post from the build's copies, 800px across at most
+           (build/images.mjs pictureize: sizes="(max-width: 768px) 100vw, 800px"), whatever its own size. */
+        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: min(800px, 100%); height: auto; }
+        @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: 100%; } }
         figure.sketch svg, #sk { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
         figure.sketch text, #sk text { font-family: var(--font-body); }
         #src { display: none; border: none; resize: none; padding: 10px; min-height: 320px; white-space: pre; font-family: monospace; font-size: 12px; background: var(--win-bg-color); color: var(--text-color); }
@@ -216,10 +205,11 @@
                     <div class="menu" role="menu">
                         <button type="button" data-act="new">New…</button>
                         <button type="button" data-act="open">Open… <span class="k" data-keys="mod+O"></span></button>
+                        <button type="button" data-act="device">Open from this device…</button>
                         <button type="button" data-act="save">Save draft <span class="k" data-keys="mod+S"></span></button>
                         <hr>
                         <button type="button" data-act="publish">Publish to GitHub</button>
-                        <button type="button" data-act="download">Download files</button>
+                        <button type="button" data-act="sefer">Save as .sefer <span class="k" data-keys="mod+shift+S"></span></button>
                         <hr>
                         <button type="button" data-act="github">GitHub settings…</button>
                     </div>
@@ -242,10 +232,10 @@
                 </div>
             </nav>
             <div class="tb" id="tb" role="toolbar" aria-label="Tags"></div>
-            <div id="doc-wrap">
-                <button type="button" id="doc-head" title="Title &amp; tags"><span id="doc-h1"></span><span id="doc-desc"></span></button>
+            <div id="doc-wrap"><div id="gallery-window"><div class="content">
+                <div id="doc-head" role="button" tabindex="0" title="Title &amp; tags"><h1 id="doc-h1"></h1><p id="doc-desc"><i></i></p></div>
                 <div id="doc" contenteditable="true" spellcheck="true" data-empty="…"></div>
-            </div>
+            </div></div></div>
             <textarea id="src" spellcheck="false" aria-label="HTML source"></textarea>
             <div class="status"><span id="stats"></span><span id="pub-status" aria-live="polite"></span></div>
         </div>
@@ -294,7 +284,7 @@
 <div class="dlg wide" id="dlg-files" hidden role="dialog" aria-modal="true" aria-labelledby="files-title">
     <div class="title-bar"><span class="title" id="files-title">⚙ files</span><button class="close-btn" type="button" data-close>&times;</button></div>
     <div class="body">
-        <div class="field"><label>blog/<span id="out-html-name">…</span></label>
+        <div class="field"><label><span id="out-html-name">…</span></label>
             <textarea class="out" id="out-html" readonly></textarea>
             <div class="bar"><button class="chip" type="button" data-copy="out-html">copy</button></div></div>
         <div class="field"><label>localization/<span id="out-json-name">…</span></label>
@@ -309,7 +299,10 @@
 <!-- A post to edit: one in progress (an open pull request from Sofrut II), or a published one -->
 <div class="dlg" id="dlg-open" hidden role="dialog" aria-modal="true" aria-labelledby="open-title">
     <div class="title-bar"><span class="title" id="open-title">📂 open</span><button class="close-btn" type="button" data-close>&times;</button></div>
-    <div class="body"><h4 class="posts-h">in progress</h4><div class="posts" id="open-drafts"></div><h4 class="posts-h">published</h4><div class="posts" id="open-list"></div></div>
+    <div class="body">
+        <div class="bar"><button class="chip" type="button" id="open-device">📁 from this device (.sefer)…</button></div>
+        <h4 class="posts-h">in progress</h4><div class="posts" id="open-wip"></div><div class="posts" id="open-drafts"></div>
+        <h4 class="posts-h">published</h4><div class="posts" id="open-list"></div></div>
 </div>
 
 <!-- The sketch pad: draw a figure as you want it; a note for Claude says what to make of it -->
@@ -327,6 +320,8 @@
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
 </div>
+
+<input type="file" id="open-file" accept=".sefer,.html,.json,application/zip" multiple hidden>
 
 <!-- Keyboard shortcuts -->
 <div class="dlg" id="dlg-keys" hidden role="dialog" aria-modal="true" aria-labelledby="keys-title">
@@ -349,6 +344,8 @@
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const doc = $('doc'), src = $('src');
     const DRAFT = 'pelmeniboiler-sofrut2-draft', GH = 'pelmeniboiler-sofrut2-github';
+    // The post that was opened (from the repository or this device), whose files are written back in place; null for a new one.
+    let opened = null;
     const ZW = '​'; // a foothold for the caret when a tag is started or left
     const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     // "mod+shift+Z" → "⌘⇧Z" on a Mac, "Ctrl+Shift+Z" elsewhere.
@@ -449,7 +446,15 @@
         const pre = slugify($('prefix').value).replace(/-/g, '');
         $('prefix-warn').textContent = !(opened && pre === opened.prefix) && usedPrefixes.has(pre) ? '⚠ already used' : '';
     }
-    const showName = () => { $('doc-name').textContent = $('title').value.trim() || 'untitled'; $('doc-h1').textContent = $('title').value.trim(); $('doc-desc').textContent = $('desc').value.trim(); };
+    // The title and description over the post, where the post shows them: an older post has its own header (kept as
+    // written) and no title or description of the editor's; they are still in Title & tags, and for the blog list.
+    const showName = () => {
+        const title = $('title').value.trim(), desc = $('desc').value.trim();
+        $('doc-name').textContent = title || 'untitled';
+        $('doc-h1').textContent = title; $('doc-desc').firstChild.textContent = desc;
+        $('doc-h1').hidden = opened ? !opened.h1 : [...doc.children].some((b) => isRaw(b) && b.querySelector('h1#title'));
+        $('doc-desc').hidden = !desc || !!(opened && !opened.hadDesc && desc === opened.meta.desc);
+    };
     $('desc').addEventListener('input', () => showName());
 
     // ---------- dates: the site's own calendar ----------
@@ -501,7 +506,7 @@
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: KEYED, TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
@@ -529,7 +534,7 @@
     // changed where it stands (an island, data-island holding what the file has there); the English it only
     // points to (a picture's description, a label) rides along in data-en. As written, it is the block with
     // each island back as it was in the file.
-    const shellOf = (b) => { const c = b.cloneNode(true); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); }); return c; };
+    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); }); return c; };
     const islandHtml = (el) => blockHtml(el).split(ZW).join('');
     function clean(root, final) {
         for (const r of [...root.querySelectorAll('div[data-raw]')]) {
@@ -901,7 +906,8 @@
         return UP + name;
     }
     // Shown from the data kept here: a picture's src stays its place in the post; srcset shows it.
-    function showUploads() { doc.querySelectorAll(`img[src^="${UP}"]`).forEach((im) => { const d = uploads[im.getAttribute('src').slice(UP.length)]; if (d && im.getAttribute('srcset') !== d) im.setAttribute('srcset', d); }); }
+    // (And a picture that came in a .sefer, not on the site yet: kept here by its place under /photos/.)
+    function showUploads() { doc.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = u.startsWith(UP) ? uploads[u.slice(UP.length)] : uploads[decodeURI(u.slice(8))]; if (d && im.getAttribute('srcset') !== d) im.setAttribute('srcset', d); }); }
     new MutationObserver(showUploads).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
     const pictureFields = [{ id: 'file', label: 'from this device', type: 'file' }, { id: 'src', label: 'or its address', value: '/photos/' }];
     const pictureSrc = async (v) => (v.file ? upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '');
@@ -937,6 +943,55 @@
         const info = releaseList[v.name] || {}, src = await pictureSrc(v);
         insertBlock(`<div data-raw="" contenteditable="false"><figure class="release" data-release="${esc(v.name)}"${v.dl ? ` data-download="${esc(v.dl)}"` : ''}>${src ? `<img class="release-logo" src="${esc(src)}" alt="">` : v.emoji ? `<span class="release-logo${[...new Intl.Segmenter().segment(v.emoji)].length > 1 ? ' release-tiles' : ''}" aria-hidden="true">${esc(v.emoji)}</span>` : ''}<div class="release-body"><a class="release-title" href="${esc(info.url || `https://github.com/pelmeniboiler/${v.name}`)}">${esc(v.title || v.name)}</a></div></figure></div><p><br></p>`);
     }
+    // As the post shows it: each build fills in a release's version, its last commit and the download button (build.mjs
+    // bakeReleases, which drops what is there first); here the same, from the releases the site took, for the eye only:
+    // marked data-shown, never written out.
+    const DL_ICON = '<svg viewBox="0 0 24 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><path d="M12 4v24M5 21l7 7 7-7M4 30v6h16v-6"/></svg>';
+    const amDate = (iso) => new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+    let releasesFor = null;
+    async function showReleases() {
+        const figs = [...doc.querySelectorAll('figure.release[data-release]')].filter((f) => !f.querySelector('[data-shown]'));
+        if (!figs.length) return;
+        releaseList = releaseList || await (releasesFor = releasesFor || fetch('/tools/releases.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+        for (const fig of figs) {
+            const info = releaseList[fig.getAttribute('data-release')];
+            if (!info || fig.querySelector('[data-shown]')) continue;
+            const body = fig.querySelector('.release-body'); if (!body) continue;
+            const when = (iso) => `<time datetime="${esc(iso.slice(0, 10))}">${esc(amDate(iso))}</time>`;
+            let h = '';
+            if (info.tag) h += `<p class="release-line release-version" data-shown="">🏷️ ${info.release ? `<a href="${esc(info.release)}">${esc(info.tag)}</a>` : esc(info.tag)}${info.date ? ` · ${when(info.date)}` : ''}</p>`;
+            if (info.commit) h += `<p class="release-line release-commit" data-shown="">📝 <a href="${esc(info.commit.url)}"><code>${esc(info.commit.sha.slice(0, 7))}</code></a> <span dir="auto">${esc(info.commit.message)}</span>${info.commit.date ? ` · ${when(info.commit.date)}` : ''}</p>`;
+            body.insertAdjacentHTML('beforeend', h);
+            const file = fig.getAttribute('data-download');
+            fig.insertAdjacentHTML('beforeend', `<span class="release-download" data-shown="" title="${esc(`Download${file ? ` ${file.split('/').pop()}` : ''}`)}">${DL_ICON}</span>`);
+        }
+    }
+    // What the build draws into a published post from its own files (a font's every character and how it grew:
+    // build/font-inventory.mjs), shown from the post as the site has it, the same way: for the eye only.
+    const BUILT = 'figure.font-growth, figure.font-inventory';
+    let builtPage = null;
+    async function showBuilt() {
+        const want = [...doc.querySelectorAll(BUILT)].filter((f) => !f.querySelector('[data-shown]'));
+        if (!want.length || !opened || (opened.path && !opened.path.startsWith('blog/'))) return;
+        const url = `/blog/${encodeURIComponent(opened.slug)}/en/`;
+        if (!builtPage || builtPage.url !== url) builtPage = { url, page: fetch(url).then((r) => (r.ok ? r.text() : '')).then((h) => (h ? new DOMParser().parseFromString(h, 'text/html') : null)).catch(() => null) };
+        const page = await builtPage.page; if (!page) return;
+        const sig = (f) => `${f.className}|${f.getAttribute('data-font') || ''}|${f.getAttribute('data-from') || ''}`;
+        const theirs = [...page.querySelectorAll(`article ${BUILT.split(', ').join(', article ')}`)], seen = {};
+        for (const f of doc.querySelectorAll(BUILT)) {
+            const k = sig(f), i = seen[k] = (seen[k] ?? -1) + 1;
+            if (f.querySelector('[data-shown]')) continue;
+            const t = theirs.filter((x) => sig(x) === k)[i]; if (!t) continue;
+            for (const c of t.children) { const n = document.importNode(c, true); n.setAttribute('data-shown', ''); f.append(n); }
+        }
+    }
+    // What is only shown (a release's lines) goes before anything is written out or kept.
+    const unshown = (root) => { root.querySelectorAll('[data-shown]').forEach((e) => e.remove()); return root; };
+    new MutationObserver(() => {
+        if (doc.querySelector('figure.release[data-release]:not(:has([data-shown]))')) showReleases();
+        if (opened && doc.querySelector(`:is(${BUILT}):not(:has([data-shown]))`)) showBuilt();
+    }).observe(doc, { childList: true, subtree: true });
+
     // ---------- sketches ----------
     // Drawn here, kept in the post as an SVG in the text colour. Mostly for a
     // note for Claude to go with: "make this chart properly".
@@ -1151,7 +1206,8 @@
         if (matchKeys(e, 'mod+Z') || matchKeys(e, 'mod+shift+Z') || (!MAC && matchKeys(e, 'mod+Y'))) {
             if (document.activeElement === src) return; // the textarea keeps its own undo
             e.preventDefault(); (matchKeys(e, 'mod+Z') ? undo : redo)();
-        } else if (matchKeys(e, 'mod+S')) { e.preventDefault(); ACTIONS.save(); }
+        } else if (matchKeys(e, 'mod+shift+S')) { e.preventDefault(); saveSefer(); }
+        else if (matchKeys(e, 'mod+S')) { e.preventDefault(); ACTIONS.save(); }
         else if (matchKeys(e, 'mod+/')) { e.preventDefault(); toggleSource(); }
     });
     // The browser's own undo can't see the changes the tag bar makes, so the editor keeps its own:
@@ -1194,14 +1250,65 @@
     function toggleSource() {
         const pane = document.querySelector('.pane-doc');
         snap();
-        if (pane.classList.contains('source')) importHtml(src.value); else { clean(doc, true); src.value = [...doc.childNodes].map((n) => (isRaw(n) ? n.outerHTML : n.nodeType === 1 ? pretty(n.outerHTML) : n.textContent)).join('\n'); }
+        if (pane.classList.contains('source')) importHtml(src.value); else { clean(doc, true); src.value = [...doc.childNodes].map((n) => (isRaw(n) ? unshown(n.cloneNode(true)).outerHTML : n.nodeType === 1 ? pretty(n.outerHTML) : n.textContent)).join('\n'); }
         pane.classList.toggle('source');
         changed();
     }
     src.addEventListener('input', () => save());
     // (A picture from this device is kept once, in its own store: not again in the draft.)
-    const currentHtml = () => (document.querySelector('.pane-doc').classList.contains('source') ? src.value : doc.innerHTML).replace(/ srcset="data:[^"]*"/g, '');
+    const currentHtml = () => (document.querySelector('.pane-doc').classList.contains('source') ? src.value : unshown(doc.cloneNode(true)).innerHTML).replace(/ srcset="data:[^"]*"/g, '');
 
+    // The post's own styles (its <head>'s, and its stylesheets other than the site's two), as the post has them, but
+    // only for the article: each rule is made to reach into #gallery-window, as on the post's page; one for the page
+    // as a whole (body, the nav) is left out, so the editor around the post stays as it is.
+    const SITE_CSS = /^\/styles\/(pelmeni2025|article)\.css(\?|$)/;
+    function scopeCss(text) {
+        const sheet = new CSSStyleSheet();
+        try { sheet.replaceSync(text); } catch (_) { return ''; }
+        // Where a selector starts on the page itself (html, body, :root, or the body's mode classes), the article goes after that.
+        const PAGE = /^(?:(?:html|body|:root)(?:[.:#[][^\s>+~]*)?|(?:\.[\w-]*-mode)+(?::[\w-]+(?:\([^)]*\))?)*)(?=$|\s*[\s>+~])/;
+        const one = (sel) => {
+            sel = sel.trim();
+            if (/#nav-window/.test(sel)) return null;
+            if (/#gallery-window/.test(sel)) return sel;
+            const m = PAGE.exec(sel);
+            if (!m) return `#gallery-window ${sel}`;
+            const rest = sel.slice(m[0].length).trim();
+            return rest ? `${m[0]} #gallery-window ${rest.replace(/^>\s*/, '')}` : null;
+        };
+        const walk = (rules) => {
+            for (let i = rules.length - 1; i >= 0; i--) {
+                const r = rules[i];
+                if (r instanceof CSSStyleRule) {
+                    const list = []; let depth = 0, cur = '';
+                    for (const ch of r.selectorText) { if (ch === '(' || ch === '[') depth++; if (ch === ')' || ch === ']') depth--; if (ch === ',' && !depth) { list.push(cur); cur = ''; } else cur += ch; }
+                    list.push(cur);
+                    const sels = list.map(one).filter(Boolean);
+                    if (!sels.length) { (r.parentRule || r.parentStyleSheet).deleteRule(i); continue; }
+                    r.selectorText = sels.join(', ');
+                } else if (r.cssRules && !(r instanceof CSSKeyframesRule)) walk(r.cssRules);
+            }
+        };
+        walk(sheet.cssRules);
+        return [...sheet.cssRules].map((r) => r.cssText).join('\n');
+    }
+    let stylesFor = null;
+    async function postStyles(html) {
+        if (stylesFor === html) return;
+        stylesFor = html;
+        let el = document.getElementById('post-styles');
+        if (!html) { if (el) el.textContent = ''; return; }
+        const head = new DOMParser().parseFromString(html, 'text/html').head, parts = [];
+        for (const n of head.querySelectorAll('style, link[rel~="stylesheet"][href]')) {
+            if (n.tagName === 'STYLE') { parts.push(n.textContent); continue; }
+            const href = n.getAttribute('href');
+            if (SITE_CSS.test(href) || !/^\/[^/]/.test(href)) continue;   // the site's two are here already; only this site's
+            parts.push(await fetch(href).then((r) => (r.ok ? r.text() : '')).catch(() => ''));
+        }
+        if (stylesFor !== html) return;
+        if (!el) { el = document.createElement('style'); el.id = 'post-styles'; document.head.append(el); }
+        el.textContent = parts.map(scopeCss).join('\n');
+    }
     // ---------- draft ----------
     function save() {
         try { localStorage.setItem(DRAFT, JSON.stringify({ html: currentHtml(), title: $('title').value, desc: $('desc').value, slug: $('slug').value, prefix: $('prefix').value, date: dateVal(), author: $('author').value, kw: [...selectedKw], opened })); } catch (_) { /* full or blocked */ }
@@ -1244,9 +1351,9 @@
     // block, and so is everything outside the article. Publishing writes the
     // article back into the same file and the English back into the same JSON,
     // leaving the other languages and the keys the editor doesn't own alone.
-    let opened = null;
     function setOpened(o) {
         opened = o;
+        postStyles(o && o.html);
         ['slug', 'prefix'].forEach((id) => { $(id).readOnly = !!o; });
         checkSlug();
     }
@@ -1310,7 +1417,7 @@
         return rest.trim() ? null : { start, end, keys, ids, h1 };
     }
     const decode = (h) => { const t = document.createElement('textarea'); t.innerHTML = h; return t.value; };
-    function loadPost(slug, html, json, notes, newline = true) {
+    function loadPost(slug, html, json, notes, newline = true, path = `blog/${slug}.html`) {
         const page = new DOMParser().parseFromString(html, 'text/html');
         const meta = (n) => { const m = page.querySelector(`meta[name="${n}"]`); return m ? m.getAttribute('content') || '' : ''; };
         const prefix = meta('translation-source');
@@ -1347,7 +1454,8 @@
         const fits = (tg, k) => { const t = document.createElement('template'); t.innerHTML = tg === 'figcaption' ? `<figure><figcaption>${en[k]}</figcaption></figure>` : `<${tg}>${en[k]}</${tg}>`; const was = t.content.querySelector(tg).innerHTML; clean(t.content, true); const e = t.content.querySelector(tg); return !!e && e.innerHTML === was; };
         const keyOk = (el, k) => !!k && k in en && typeof en[k] === 'string' && !owned.has(k) && empty(el);
         const onlyEls = (el) => [...el.childNodes].every((c) => c.nodeType === 1 || (c.nodeType === 3 && !c.data.trim()));
-        const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}">`; };
+        // (One without the 300px limit the editor gives a picture is shown without it: data-full.)
+        const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}"${(el.getAttribute('style') || '').includes('max-height') ? '' : ' data-full=""'}>`; };
         for (const pc of art.out) {
             const was = pc.pre + pc.str;
             if (pc.comment) { const m = pc.str.match(/^<!--\s*note for Claude:\s*([\s\S]*?)\s*-->$/); if (m) out.push(`<p data-note="">${esc(m[1])}</p>`); else raw(pc); continue; }
@@ -1435,7 +1543,7 @@
         $('slug').dataset.touched = '1'; $('prefix').dataset.touched = '1';
         setDate(date); if (author) $('author').value = author;
         [...selectedKw].forEach((k) => addChip(k, false)); kw.forEach((k) => addChip(k, true));
-        setOpened({ slug, prefix, html, json, notes: notes || null, owned: [...owned], kept, left, hadDesc, h1, orig, same, headText, nav: nav ? { ids: nav.ids, h1: nav.h1 } : null, newline, meta: { title, desc, date, author, kw: kw.join(', ') } });
+        setOpened({ slug, path, prefix, html, json, notes: notes || null, owned: [...owned], kept, left, hadDesc, h1, orig, same, headText, nav: nav ? { ids: nav.ids, h1: nav.h1 } : null, newline, meta: { title, desc, date: date || dateVal(), author, kw: kw.join(', ') } });   // (a post with no date yet gets none written unless one is picked)
         showName(); changed();
     }
     // A file from the repository, as committed (the token, if there is one, for a private repository).
@@ -1455,10 +1563,10 @@
         closeDlg($('dlg-open'));
         const st = $('pub-status'); st.textContent = 'opening…'; waiting(true);
         try {
-            const file = p.filename || `${p.slug}.html`, prefix = p.translationSource;
-            const [html, json, notes] = await Promise.all([repoFile(`blog/${file}`), repoFile(`localization/${prefix}.json`), repoFile(`localization/notes/${prefix}.json`, true)]);
-            loadPost(file.replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'));
-            st.textContent = '';
+            const file = p.filename || `${p.slug}.html`, prefix = p.translationSource, where = p.path || `blog/${file}`;
+            const [html, json, notes] = await Promise.all([repoFile(where), repoFile(`localization/${prefix}.json`), repoFile(`localization/notes/${prefix}.json`, true)]);
+            loadPost(file.replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'), where);
+            st.textContent = p.path && !p.path.startsWith('blog/') ? `in progress: ${p.path}` : '';
             doc.focus(); placeCaret(doc.firstElementChild || doc);
         } catch (e) { st.textContent = openError(e); } finally { waiting(false); }
     }
@@ -1474,8 +1582,8 @@
             if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
             drafts = (await r.json()).filter((pr) => pr.head && /^sofrut\//.test(pr.head.ref) && pr.head.repo && pr.head.repo.full_name === repoName());
             box.innerHTML = drafts.map((pr, i) => `<button type="button" data-i="${i}"><span>${esc(pr.title.replace(/^(Post|Edit): /, ''))} <small>#${pr.number}</small></span><time>${esc(fmtDate(isoDay(new Date(pr.updated_at))))}</time></button>`).join('')
-                || '<div class="hint">none</div>';
-        } catch (e) { box.innerHTML = `<div class="hint">${esc(openError(e))}</div>`; }
+                || (inProgress.length ? '' : '<div class="hint">none</div>');
+        } catch (e) { box.innerHTML = `<div class="hint">${esc(openError(e).replace('couldn’t open it', 'couldn’t look for posts sent from here'))}</div>`; }
     }
     async function openDraft(pr) {
         const name = pr.title.replace(/^(Post|Edit): /, '');
@@ -1485,24 +1593,33 @@
         try {
             const r = await ghRead(`https://api.github.com/repos/${repoName()}/pulls/${pr.number}/files?per_page=100`);
             if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
-            const f = (await r.json()).find((x) => /^blog\/[^/]+\.html$/.test(x.filename) && x.status !== 'removed');
+            const f = (await r.json()).find((x) => /^(blog|inprogress)\/[^/]+\.html$/.test(x.filename) && x.status !== 'removed');
             if (!f) throw new Error('its pull request changes no post');
             const ref = pr.head.ref, html = await repoFile(f.filename, false, ref);
             const prefix = (new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="translation-source"]') || {}).content;
             if (!prefix) throw new Error('the page names no translation-source');
             const [json, notes] = await Promise.all([repoFile(`localization/${prefix}.json`, false, ref), repoFile(`localization/notes/${prefix}.json`, true, ref)]);
-            loadPost(f.filename.slice(5).replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'));
+            loadPost(f.filename.replace(/^[^/]+\//, '').replace(/\.html$/, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'), f.filename);
             Object.assign(opened, { branch: ref, draft: !posts.some((p) => p.slug === opened.slug), pr: pr.number }); save();
             st.textContent = `in progress: #${pr.number}`;
             doc.focus(); placeCaret(doc.firstElementChild || doc);
         } catch (e) { st.textContent = openError(e); } finally { waiting(false); }
     }
+    // Posts in progress in the repository (inprogress/, as the build lists them): not on the blog yet, written back there.
+    let inProgress = [];
+    async function loadInProgress() {
+        const box = $('open-wip');
+        inProgress = await fetch('/tools/inprogress.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+        box.innerHTML = inProgress.map((p, i) => `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)} <small>${esc(p.path)}</small></span><time>${p.date ? esc(fmtDate(isoDay(new Date(p.date)))) : ''}</time></button>`).join('');
+    }
     function openList() {
         $('open-list').innerHTML = posts.filter((p) => p.translationSource && p.slug)
             .map((p, i) => `<button type="button" data-i="${i}"><span>${esc(p.title || p.slug)}</span><time>${p.date ? esc(fmtDate(isoDay(new Date(p.date)))) : ''}</time></button>`).join('');
         openDlg('dlg-open');
-        loadDrafts();
+        loadInProgress(); loadDrafts();
     }
+    $('open-wip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(inProgress[+b.dataset.i]); });
+    $('open-device').addEventListener('click', () => $('open-file').click());
     $('open-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPost(posts.filter((p) => p.translationSource && p.slug)[+b.dataset.i]); });
     $('open-drafts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openDraft(drafts[+b.dataset.i]); });
 
@@ -1532,7 +1649,7 @@
         const keyFor = (el, attr, make) => { let k = el.getAttribute(attr); if (!k || seen.has(k)) { do { k = make(); } while (taken.has(k) || seen.has(k)); } seen.add(k); return k; };
         // A picture from this device: its place beside the post, and its file sent with it.
         const sent = [];
-        const placed = (u) => { if (!u.startsWith(UP)) return u; const name = u.slice(UP.length); if (uploads[name] && !sent.some((x) => x.name === name)) sent.push({ name, data: uploads[name] }); return `/photos/${slug}/${name}`; };
+        const placed = (u) => { if (!u.startsWith(UP)) return u; const name = u.slice(UP.length); if (uploads[name] && !sent.some((x) => x.path === `photos/${slug}/${name}`)) sent.push({ path: `photos/${slug}/${name}`, data: uploads[name] }); return `/photos/${slug}/${name}`; };
         const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image" style="max-height: 300px;">`; };
         // An opened post keeps its own wording where nothing has changed.
         const keep = (k, v, unchanged) => { en[k] = unchanged && k in baseEn ? baseEn[k] : v; };
@@ -1701,20 +1818,132 @@ ${articleBody}
             Object.assign(allNotes, notes);
             notesJson = Object.keys(allNotes).length ? JSON.stringify(allNotes, null, 2) + '\n' : '';
         }
+        // A picture that came in a .sefer and isn't on the site yet goes up with the post, where the post has it.
+        for (const m of html.matchAll(/["'(]\/photos\/([^"'()\s?#]+)/g)) {
+            const at = decodeURI(m[1]);
+            if (!at.startsWith('_upload/') && uploads[at] && !sent.some((x) => x.path === `photos/${at}`)) sent.push({ path: `photos/${at}`, data: uploads[at] });
+        }
+        const where = (opened && opened.path) || `blog/${slug}.html`;
         $('out-html').value = html; $('out-json').value = json; $('out-notes').value = notesJson;
-        $('out-html-name').textContent = `${slug}.html`; $('out-json-name').textContent = $('out-notes-name').textContent = `${prefix}.json`;
+        $('out-html-name').textContent = where; $('out-json-name').textContent = $('out-notes-name').textContent = `${prefix}.json`;
         $('notes-field').hidden = !notesJson;
         changed();
-        return { html, json, notesJson, slug, prefix, title, hadNotes: !!(opened && opened.notes), pictures: sent };
+        return { html, json, notesJson, slug, prefix, title, path: where, hadNotes: !!(opened && opened.notes), pictures: sent };
     }
     document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', () => { const el = $(btn.dataset.copy); el.select(); if (navigator.clipboard) navigator.clipboard.writeText(el.value).catch(() => {}); }));
-    function download() {
-        const f = generate();
-        for (const [name, text] of [[`${f.slug}.html`, f.html], [`${f.prefix}.json`, f.json], ...(f.notesJson ? [[`${f.prefix}.notes.json`, f.notesJson]] : [])]) {
-            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-            a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    // ---------- .sefer: the post's files in one ----------
+    // A zip, its files where they go in the repository: the post (blog/<slug>.html, or inprogress/), its English and
+    // translations (localization/<prefix>.json), its translator notes (localization/notes/), and its pictures
+    // (photos/…), with sefer.json saying which is which. Opening one brings the post back as it was saved: written
+    // back, left alone, it is the same files.
+    const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc32 = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+    function zip(files) {   // [{ name, data: Uint8Array }] → a Blob; stored, not compressed (the pictures are already)
+        const enc = new TextEncoder(), parts = [], dir = [], d = new Date();
+        const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+        let off = 0;
+        for (const f of files) {
+            const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+            const h = new DataView(new ArrayBuffer(30));
+            [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, name.length, 2], [28, 0, 2]].forEach(([at, v, w]) => (w === 4 ? h.setUint32(at, v, true) : h.setUint16(at, v, true)));
+            const c = new DataView(new ArrayBuffer(46));
+            [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, name.length, 2], [42, off, 4]].forEach(([at, v, w]) => (w === 4 ? c.setUint32(at, v, true) : c.setUint16(at, v, true)));
+            parts.push(h, name, f.data); dir.push(c, name);
+            off += 30 + name.length + n;
         }
+        const size = dir.reduce((t, x) => t + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+        e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+        return new Blob([...parts, ...dir, e], { type: 'application/zip' });
     }
+    async function unzip(buf) {   // → Map of name → bytes (stored or deflated: a .sefer zipped again elsewhere opens too)
+        const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder(), out = new Map();
+        let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+        if (e < 0) throw new Error('it isn’t a .sefer');
+        let p = v.getUint32(e + 16, true);
+        for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+            if (v.getUint32(p, true) !== 0x02014b50) throw new Error('the .sefer is damaged');
+            const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), lo = v.getUint32(p + 42, true);
+            const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+            p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+            if (name.endsWith('/') || /(^|\/)(__MACOSX|\.DS_Store)/.test(name)) continue;
+            const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u8.slice(start, start + size);
+            if (method === 0) out.set(name, raw);
+            else if (method === 8) out.set(name, new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()));
+        }
+        return out;
+    }
+    const dataUrl = (bytes, name) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no;
+        r.readAsDataURL(new Blob([bytes], { type: ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif' })[(name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream' })); });
+    const bytesOf = (u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b));
+    let saving = false;
+    async function saveSefer() {
+        if (saving) return;
+        const f = generate(), enc = new TextEncoder(), st = $('pub-status');
+        saving = true; document.documentElement.setAttribute('aria-busy', 'true'); st.textContent = 'packing…';
+        try {
+            const files = [], pics = new Map(f.pictures.map((x) => [x.path, x.data]));
+            // The pictures the post has from the site go in too, so the .sefer is the whole post.
+            for (const m of f.html.matchAll(/["'(]\/photos\/([^"'()\s?#]+)/g)) {
+                const at = `photos/${decodeURI(m[1])}`;
+                if (pics.has(at) || at.startsWith('photos/_upload/')) continue;
+                pics.set(at, await fetch(`/${encodeURI(at)}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+            }
+            const manifest = { sefer: 1, post: f.path, localization: `localization/${f.prefix}.json`, notes: f.notesJson ? `localization/notes/${f.prefix}.json` : null,
+                pictures: [...pics].filter(([, d]) => d).map(([at]) => at), ...(opened && opened.branch ? { branch: opened.branch, pr: opened.pr } : {}) };
+            files.push({ name: 'sefer.json', data: enc.encode(JSON.stringify(manifest, null, 2) + '\n') },
+                { name: f.path, data: enc.encode(f.html) }, { name: manifest.localization, data: enc.encode(f.json) });
+            if (f.notesJson) files.push({ name: manifest.notes, data: enc.encode(f.notesJson) });
+            for (const [at, d] of pics) if (d) files.push({ name: at, data: typeof d === 'string' ? await bytesOf(d) : new Uint8Array(d) });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files));
+            a.download = `${f.slug}.sefer`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            st.textContent = `saved ${f.slug}.sefer`;
+        } catch (e) { st.textContent = `✗ couldn’t pack it: ${e.message}`; }
+        finally { saving = false; document.documentElement.removeAttribute('aria-busy'); }
+    }
+    // Opening from this device: a .sefer, or the post's own files picked together (its .html and .json, and the
+    // notes Download used to give as <prefix>.notes.json).
+    async function openDevice(list) {
+        const picked = [...list]; if (!picked.length) return;
+        if (hasContent() && !await pelmeniDialog.confirm(`Open “${picked[0].name}”? This draft will be replaced.`)) return;
+        closeDlg($('dlg-open'));
+        const st = $('pub-status'); st.textContent = 'opening…'; waiting(true);
+        try {
+            let files = new Map();
+            for (const f of picked) {
+                if (/\.sefer$/i.test(f.name) || f.type === 'application/zip') for (const [k, b] of await unzip(await f.arrayBuffer())) files.set(k, b);
+                else files.set(f.name, new Uint8Array(await f.arrayBuffer()));
+            }
+            // A .sefer zipped again in a folder of its own: the folder goes.
+            const names = [...files.keys()], top = names.every((n) => n.includes('/')) && new Set(names.map((n) => n.split('/')[0])).size === 1 && !names.includes('sefer.json') ? names[0].split('/')[0] + '/' : '';
+            if (top && !['blog/', 'inprogress/', 'localization/', 'photos/'].includes(top)) files = new Map([...files].map(([k, b]) => [k.slice(top.length), b]));
+            const dec = new TextDecoder(), text = (k) => (k && files.has(k) ? dec.decode(files.get(k)) : null);
+            let manifest = {}; try { manifest = JSON.parse(text('sefer.json') || '{}'); } catch (_) { /* none */ }
+            const htmlName = manifest.post && files.has(manifest.post) ? manifest.post : [...files.keys()].find((k) => /^(blog|inprogress)\/[^/]+\.html$/.test(k)) || [...files.keys()].find((k) => /\.html$/i.test(k));
+            if (!htmlName) throw new Error('there is no post in it');
+            const html = text(htmlName);
+            const prefix = (new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="translation-source"]') || {}).content;
+            if (!prefix) throw new Error('the page names no translation-source');
+            const jsonName = [manifest.localization, `localization/${prefix}.json`, `${prefix}.json`].find((k) => k && files.has(k)) || [...files.keys()].find((k) => /\.json$/i.test(k) && k !== 'sefer.json' && !/notes/.test(k));
+            if (!jsonName) throw new Error(`there is no ${prefix}.json with it`);
+            const json = text(jsonName), notes = text([manifest.notes, `localization/notes/${prefix}.json`, `${prefix}.notes.json`].find((k) => k && files.has(k)));
+            const base = htmlName.split('/').pop(), path = /^(blog|inprogress)\//.test(htmlName) ? htmlName : `blog/${base}`;
+            // Its pictures: those the site doesn't have yet are kept here, shown in the post, and sent with it.
+            let kept = 0, big = false;
+            for (const [k, b] of files) {
+                if (!/^photos\/.+\.[a-z0-9]+$/i.test(k)) continue;
+                const at = k.slice(7);
+                if (await fetch(`/${encodeURI(k)}`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)) continue;
+                uploads[at] = await dataUrl(b, k); kept++;
+            }
+            if (kept && !keepUploads()) big = true;
+            loadPost(base.replace(/\.html$/i, ''), html, JSON.parse(json), notes ? JSON.parse(notes) : null, json.endsWith('\n'), path);
+            Object.assign(opened, { draft: path.startsWith('blog/') && !posts.some((p) => p.slug === opened.slug), ...(manifest.branch ? { branch: manifest.branch, pr: manifest.pr } : {}) }); save();
+            showUploads();
+            st.textContent = big ? 'Its pictures are too big to keep in this browser if the page reloads; send the post before closing it.' : `opened ${picked.map((f) => f.name).join(', ')}`;
+            doc.focus(); placeCaret(doc.firstElementChild || doc);
+        } catch (e) { st.textContent = `✗ couldn’t open it: ${e.message}`; } finally { waiting(false); }
+    }
+    $('open-file').addEventListener('change', () => { const l = [...$('open-file').files]; $('open-file').value = ''; openDevice(l); });
 
     // ---------- publish to GitHub ----------
     const ghCfg = () => { try { return JSON.parse(localStorage.getItem(GH)) || {}; } catch (_) { return {}; } };
@@ -1754,10 +1983,10 @@ ${articleBody}
             const pics = [];
             for (const p of f.pictures) {
                 const b = await gh(`${R}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: p.data.slice(p.data.indexOf(',') + 1), encoding: 'base64' }) });
-                pics.push({ path: `photos/${f.slug}/${p.name}`, mode: '100644', type: 'blob', sha: b.sha });
+                pics.push({ path: p.path, mode: '100644', type: 'blob', sha: b.sha });
             }
             const tree = await gh(`${R}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: (await gh(`${R}/git/commits/${parent}`)).tree.sha, tree: [...pics,
-                { path: `blog/${f.slug}.html`, mode: '100644', type: 'blob', content: f.html },
+                { path: f.path, mode: '100644', type: 'blob', content: f.html },
                 { path: `localization/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.json },
                 ...(f.notesJson ? [{ path: `localization/notes/${f.prefix}.json`, mode: '100644', type: 'blob', content: f.notesJson }]
                     : f.hadNotes ? [{ path: `localization/notes/${f.prefix}.json`, mode: '100644', type: 'blob', sha: null }] : [])] }) });
@@ -1782,14 +2011,14 @@ ${articleBody}
 
     // ---------- menu actions ----------
     const ACTIONS = {
-        new: newDoc, open: openList, publish, download, github: openGithub,
+        new: newDoc, open: openList, device: () => $('open-file').click(), publish, sefer: saveSefer, github: openGithub,
         props: () => openDlg('dlg-props'),
         source: toggleSource,
         files: () => { generate(); openDlg('dlg-files'); },
         undo, redo,
         save: () => { save(); const st = $('pub-status'); if (!publishing) { st.textContent = 'draft saved'; setTimeout(() => { if (st.textContent === 'draft saved') st.textContent = ''; }, 1500); } },
         keys: () => {
-            const rows = TAGS.filter((x) => x && x[3]).map((x) => [x[3], x[1].replace(/ \(.*$/, '')]).concat([['mod+Z', 'Undo'], ['mod+shift+Z', 'Redo'], ['mod+O', 'Open a post'], ['mod+S', 'Save draft'], ['mod+/', 'Source'], ['Tab', 'Next table cell (adds a row at the end)'], ['Escape', 'Close a dialog, menu or calendar'], ['F10', 'Menus (then arrows)']]);
+            const rows = TAGS.filter((x) => x && x[3]).map((x) => [x[3], x[1].replace(/ \(.*$/, '')]).concat([['mod+Z', 'Undo'], ['mod+shift+Z', 'Redo'], ['mod+O', 'Open a post'], ['mod+S', 'Save draft'], ['mod+shift+S', 'Save as .sefer'], ['mod+/', 'Source'], ['Tab', 'Next table cell (adds a row at the end)'], ['Escape', 'Close a dialog, menu or calendar'], ['F10', 'Menus (then arrows)']]);
             $('keys-list').innerHTML = rows.map(([k, n]) => `<dt>${esc(/\+/.test(k) ? keyLabel(k) : k)}</dt><dd>${esc(n)}</dd>`).join('');
             openDlg('dlg-keys');
         },
@@ -1797,6 +2026,7 @@ ${articleBody}
     document.addEventListener('keydown', (e) => { if (e.key === 'F10') { e.preventDefault(); const t = document.querySelector('.menubar .top'); t.parentElement.classList.add('open'); t.parentElement.querySelector('.menu button').focus(); } });
     $('dlg-props').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) { save(); showName(); } });
     $('doc-head').addEventListener('click', () => openDlg('dlg-props'));
+    $('doc-head').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDlg('dlg-props'); } });
 
     changed();
     // A blank draft starts with its title.
