@@ -230,6 +230,15 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     border: 2px solid var(--border-color);
 }
 
+/* The post's title in its .nav window: three lines at most. A long title is set smaller, by
+   how much scripts/nav-fit.js works out from its words (--fit: the size, per column width,
+   at which it takes three lines with no word cut); a short one stays 2em. */
+#nav-window .content li { container-type: inline-size; }
+#nav-window .content li > h1 { line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; }
+#nav-window .content li > h1[data-fit] { font-size: clamp(1.125em, calc(var(--fit) * 100cqi), 2em); }
+/* A subheading's indent (its em spaces, nav-fit.js) as a margin, so a second line lines up with the first. */
+#nav-window .content li > a[style*="--indent"] { margin-inline-start: calc(var(--indent) * 1em); }
+
 /* --- DESKTOP STYLES (769px and wider) --- */
 @media (min-width: 769px) {
 
@@ -388,6 +397,8 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     .window#nav-window.expanded .content {
         display: block;
         flex-grow: 1;
+        /* The full width, not its content's: the title fits itself to it (container queries, above). */
+        align-self: stretch;
         /* Allow content to fill the remaining space */
         overflow-y: auto;
         /* **THIS ENABLES SCROLLING** */

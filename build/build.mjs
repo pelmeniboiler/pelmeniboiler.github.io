@@ -23,6 +23,7 @@ import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
 import { bakeFontInventories } from './font-inventory.mjs';
+import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
 
@@ -1225,6 +1226,9 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
                 const val = lookup(lang, el.getAttribute('data-alt-key'));
                 if (val != null) el.setAttribute('alt', stripHtml(val));
             });
+
+            // The title in the .nav window: three lines at most (build/nav-fit.mjs).
+            fitNavTitles(doc, ROOT_DIR);
 
             // Her projects' release widgets, filled in for this release and this page's language.
             bakeReleases(doc, lang, lookup, slug);

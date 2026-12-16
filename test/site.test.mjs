@@ -232,6 +232,30 @@ try {
         ok(manifest.length > 0 && bad.length === 0, `Share pictures: every post's square is its og:image and its feed thumbnail (missing: ${bad.join(', ') || 'none'})`);
     }
 
+    // ============ .NAV TITLES (three lines at most, no word cut; subheadings wrap under themselves) ============
+    {
+        const ctx = await browser.newContext();
+        const page = await ctx.newPage();
+        const res = [];
+        for (const [w, slug] of [[1280, 'you-should-sometimes-tell-time-using-proportional-hours/en'], [1280, 'the-glyphs-no-monochrome-emoji-font-dare-touch/en'],
+            [1280, 'you-should-sometimes-tell-time-using-proportional-hours/gt'], [390, 'you-should-sometimes-tell-time-using-proportional-hours/en'],
+            [1280, 'this-blog-now-supports-rss/en']]) {
+            await page.setViewportSize({ width: w, height: 800 });
+            await page.goto(`${BASE}/blog/${slug}/`, { waitUntil: 'load' });
+            await page.waitForTimeout(400);
+            if (w < 769) { await page.click('#nav-window'); await page.waitForTimeout(200); }
+            res.push(await page.evaluate(() => {
+                const h = document.querySelector('#nav-window li > h1'), cs = getComputedStyle(h);
+                const sub = [...document.querySelectorAll('#nav-window li > a[style*="--indent"]')];
+                return { lines: Math.round(h.getBoundingClientRect().height / parseFloat(cs.lineHeight)), size: parseFloat(cs.fontSize),
+                    cut: h.scrollWidth > h.clientWidth + 1, emsp: sub.some((a) => a.textContent.includes('\u2003')), subs: sub.length };
+            }));
+        }
+        ok(res.every((r) => r.lines <= 3 && !r.cut && !r.emsp) && res[4].size === 32 && res[0].size < 32 && res[0].subs > 0,
+            `.nav titles: three lines at most, no word cut, a short one at full size; subheadings indented by margin (${JSON.stringify(res)})`);
+        await ctx.close();
+    }
+
     // ============ SHARE (single chain button, copies highlight link) ============
     {
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
