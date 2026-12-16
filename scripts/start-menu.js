@@ -457,7 +457,7 @@ function setupStartMenu() {
             document.addEventListener('pbarranged', () => {
                 readClosed();
                 updateWindowList(lastTranslations, lastLang);
-                document.documentElement.classList.add('pb-tray-ready');
+                trayReady();
             }, { once: true });
         }
 
@@ -470,7 +470,17 @@ function setupStartMenu() {
         // tray is complete, so it can be drawn (see .pb-tray-ready).
         updateTrayClock();
         markActive();
-        if (arranged) document.documentElement.classList.add('pb-tray-ready');
+        if (arranged) trayReady();
+    }
+    // The tray is drawn once its clock's font is here (FrankRuhlTray, its few Hebrew letters: build/font-slices.py),
+    // not in a stand-in for a moment; at most 3 s, as the windows wait for theirs (theme-loader.js).
+    function trayReady() {
+        const done = () => document.documentElement.classList.add('pb-tray-ready');
+        const clock = document.getElementById('tray-clock');
+        if (!clock || !document.fonts || !document.fonts.load) { done(); return; }
+        // Only the first family: load() fetches every face in the list that covers the text, wanted or not.
+        const cs = getComputedStyle(clock), first = cs.fontFamily.split(',')[0].trim();
+        Promise.race([document.fonts.load(`${cs.fontSize} ${first}`, clock.textContent || 'א'), new Promise((r) => setTimeout(r, 3000))]).then(done, done);
     }
 
     // --- Keyboard ----------------------------------------------------------

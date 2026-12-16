@@ -387,7 +387,7 @@ async function main() {
     console.log('Letting Graflect text wrap...');
     await wrapGraflectSpaces(ROOT_DIR);
 
-    console.log('Stamping canonical links on legacy article pages...');
+    console.log('Stamping canonical links and forwards on legacy article pages...');
     await injectLegacyCanonicals(processedPosts, BLOG_DIR);
 
     console.log('Generating sitemap...');
@@ -803,7 +803,7 @@ function versionAssets(html, version) {
 // their own, so hashing them is stable (no chicken-and-egg with the version).
 const VERSIONED_PAGES = ['screensaver/index.html'];
 
-/** Short content hash of all CSS + JS (+ inline-logic pages), the cache-busting version. */
+/** Short content hash of all CSS + JS + fonts (+ inline-logic pages), the cache-busting version. */
 async function computeAssetVersion(rootDir) {
     const dirs = ['styles', 'scripts'];
     const parts = [];
@@ -813,7 +813,9 @@ async function computeAssetVersion(rootDir) {
             for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
                 const full = path.join(dir, ent.name);
                 if (ent.isDirectory()) await walk(full);
-                else if (/\.(css|js)$/.test(ent.name) || /^(sprite\.svg|map\.json)$/.test(ent.name)) parts.push(await fs.readFile(full));
+                // Fonts too: a release that changes only a font (Selyodka, CLAUDE…) must retire the worker's cache, or
+                // it keeps serving the old one (sw.js).
+                else if (/\.(css|js|woff2?|ttf|otf)$/.test(ent.name) || /^(sprite\.svg|map\.json)$/.test(ent.name)) parts.push(await fs.readFile(full));
             }
         };
         try { await walk(base); } catch { /* dir may not exist */ }
@@ -1455,9 +1457,11 @@ ${bodies}
 }
 
 /**
- * Give each legacy flat article page (blog/<slug>.html — still served, still
- * linked from old bookmarks/feeds) a rel=canonical pointing at its pre-built
- * English page, so search engines fold the duplicate into the real URL.
+ * Each legacy flat article page (blog/<slug>.html — still served, still linked from old bookmarks, feeds and posts)
+ * gets a rel=canonical pointing at its pre-built English page, so search engines fold the duplicate into the real
+ * URL, and sends the reader on to the built page in their language (as theme-loader.js picks it: ?l=, the saved
+ * language, the browser's), English if there is none. The flat page is unbaked: its text arrives by script, its
+ * emoji in the system font until emoji.js has its map (Dec 2026). Without script it stays as it is.
  * In-place and idempotent, like the other build stamps.
  */
 async function injectLegacyCanonicals(processedPosts, blogDir) {
@@ -1466,13 +1470,20 @@ async function injectLegacyCanonicals(processedPosts, blogDir) {
         const slug = post.filename.replace(/\.html$/, '');
         const filePath = path.join(blogDir, post.filename);
         let html = await fs.readFile(filePath, 'utf-8');
-        if (html.includes('rel="canonical"')) continue;
-        const canonical = `<link rel="canonical" href="${SITE_URL}blog/${slug}/en/">`;
+        if (html.includes('data-pb-forward')) continue;
+        const langs = [];
+        for (const ent of await fs.readdir(path.join(blogDir, slug), { withFileTypes: true }).catch(() => [])) {
+            if (ent.isDirectory() && await fs.access(path.join(blogDir, slug, ent.name, 'index.html')).then(() => true, () => false)) langs.push(ent.name);
+        }
+        if (!langs.includes('en')) continue;
+        langs.sort();
+        const canonical = html.includes('rel="canonical"') ? '' : `<link rel="canonical" href="${SITE_URL}blog/${slug}/en/">\n    `;
+        const forward = `<script data-pb-forward>(function(){var L=${JSON.stringify(langs)},l=null;try{l=new URLSearchParams(location.search).get("l")||localStorage.getItem("pelmeniboiler-lang")}catch(e){}l=l||(navigator.language||"en").split("-")[0];location.replace("/blog/${slug}/"+(L.indexOf(l)<0?"en":l)+"/"+location.search+location.hash)})();</script>`;
         const anchor = '<link rel="manifest" href="/manifest.json">';
         if (html.includes(anchor)) {
-            html = html.replace(anchor, `${anchor}\n    ${canonical}`);
+            html = html.replace(anchor, `${anchor}\n    ${canonical}${forward}`);
         } else {
-            html = html.replace('</head>', `    ${canonical}\n</head>`);
+            html = html.replace('</head>', `    ${canonical}${forward}\n</head>`);
         }
         await fs.writeFile(filePath, html);
     }
