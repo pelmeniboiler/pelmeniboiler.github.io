@@ -2472,6 +2472,100 @@ try {
         await c.close();
     }
 
+    // Sofrut II: the posts in progress (inprogress/) are listed and open from there, and are written back there; a post
+    // saved as a .sefer (one file: the post, its English and translations, its pictures) opens from this device and,
+    // left alone, writes back the same files; an opened post survives a reload; the post is drawn by the article's
+    // own stylesheet, and what is only shown (a release's lines) is never written out.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block', acceptDownloads: true });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        const SRC = process.cwd();
+        await c.route('https://api.github.com/**', async (route) => {
+            const m = new URL(route.request().url()).pathname.match(/\/contents\/(.+)$/);
+            const f = m && path.join(SRC, decodeURIComponent(m[1]));
+            const body = f && f.startsWith(SRC) ? await fs.readFile(f).catch(() => null) : null;
+            route.fulfill({ status: body ? 200 : 404, headers: { 'access-control-allow-origin': '*' }, body: body || '{}' });
+        });
+        const fresh = async () => {
+            await p.evaluate(() => localStorage.removeItem('pelmeniboiler-sofrut2-draft')); await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+            await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0, null, { timeout: 5000 }).catch(() => {});
+        };
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' }); await fresh();
+        const settle = () => p.waitForFunction(() => !['·', 'opening…', 'packing…'].includes(document.querySelector('#pub-status').textContent));
+        const open = async (sel) => {
+            await p.click('#doc'); await p.keyboard.press('Control+O');
+            await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+            await p.waitForSelector(sel); await p.click(sel); await settle();
+        };
+        const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { name: await p.textContent('#out-html-name'), html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
+        const src = (f) => fs.readFile(path.join(SRC, f), 'utf-8');
+        const wip = JSON.parse(await fs.readFile(path.join(ROOT, 'tools/inprogress.json'), 'utf-8'));
+        const badWip = [];
+        for (let i = 0; i < wip.length; i++) {
+            await open(`#open-wip button[data-i="${i}"]`);
+            const o = await files();
+            if (o.name !== wip[i].path || o.html !== await src(wip[i].path) || o.json !== await src(`localization/${wip[i].translationSource}.json`)) badWip.push(wip[i].path);
+            await fresh();
+        }
+        ok(wip.length > 0 && wip.every((w) => w.path.startsWith('inprogress/')) && !badWip.length,
+            `Sofrut II: the posts in progress are listed, open from inprogress/ and, left alone, write back the same files there (${wip.map((w) => w.path).join(', ')}${badWip.length ? `; differ: ${badWip.join(', ')}` : ''})`);
+
+        // A published post with pictures, saved as a .sefer and opened again from this device.
+        const posts = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8')).filter((x) => x.translationSource && x.slug);
+        const pi = posts.findIndex((x) => x.translationSource === 'ct125'), post = posts[pi];
+        await open(`#open-list button[data-i="${pi}"]`);
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.keyboard.press('Control+Shift+S')]);
+        const sefer = path.join(await fs.mkdtemp('/tmp/sefer-'), dl.suggestedFilename()); await dl.saveAs(sefer);
+        const zipped = await fs.readFile(sefer);
+        const names = await p.evaluate(async (b64) => { const u8 = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)), v = new DataView(u8.buffer); let e = u8.length - 22; while (v.getUint32(e, true) !== 0x06054b50) e--;
+            let q = v.getUint32(e + 16, true); const out = []; for (let i = v.getUint16(e + 10, true); i > 0; i--) { const nl = v.getUint16(q + 28, true); out.push(new TextDecoder().decode(u8.subarray(q + 46, q + 46 + nl))); q += 46 + nl + v.getUint16(q + 30, true) + v.getUint16(q + 32, true); } return out; }, zipped.toString('base64'));
+        await fresh();
+        await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+        await p.setInputFiles('#open-file', sefer); await settle();
+        const back = await files(), ro = await p.$eval('#slug', (e) => e.readOnly);
+        ok(dl.suggestedFilename() === `${post.slug}.sefer` && names.includes('sefer.json') && names.includes(`blog/${post.filename}`) && names.includes('localization/ct125.json') && names.some((n) => n.startsWith('photos/ct125/'))
+            && back.name === `blog/${post.filename}` && back.html === await src(`blog/${post.filename}`) && back.json === await src('localization/ct125.json') && ro && !errs.length,
+            `Sofrut II: a post saved as a .sefer holds its page, its English and translations and its pictures, and opened from this device writes back the same files (${JSON.stringify({ names: names.length, ro, errs })})`);
+
+        // Reloaded, the opened post is still the opened post (its files written back in place, its slug fixed).
+        await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+        const again = await files(), ro2 = await p.$eval('#slug', (e) => e.readOnly);
+        ok(again.html === back.html && again.json === back.json && ro2, `Sofrut II: an opened post is still opened after a reload (${JSON.stringify({ same: again.html === back.html, ro2 })})`);
+
+        // A new post with a picture from this device: saved as a .sefer, opened again, the picture is shown and goes with it.
+        await fresh();
+        await p.evaluate(() => { document.querySelector('#title').value = 'Sefer Test'; document.querySelector('#title').dispatchEvent(new Event('input')); });
+        await p.click('#doc'); await p.keyboard.type('A first paragraph.');
+        await p.click('#tb button[data-name="Image"]');
+        await p.setInputFiles('#askf-file', { name: 'dot.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+        await p.fill('#askf-alt', 'a dot'); await p.click('#ask-form button[type=submit]');
+        const made = await files();
+        const [dl2] = await Promise.all([p.waitForEvent('download'), p.keyboard.press('Control+Shift+S')]);
+        const sefer2 = path.join(path.dirname(sefer), dl2.suggestedFilename()); await dl2.saveAs(sefer2);
+        await fresh(); await p.evaluate(() => localStorage.removeItem('pelmeniboiler-sofrut2-uploads')); await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+        await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+        await p.setInputFiles('#open-file', sefer2); await settle();
+        const reopened = await files();
+        const pic = await p.evaluate(() => { const im = document.querySelector('#doc img'); return im && { src: im.getAttribute('src'), shown: (im.getAttribute('srcset') || '').startsWith('data:image/png') }; });
+        ok(made.html.includes('src="/photos/sefer-test/dot.png"') && reopened.html === made.html && reopened.json === made.json && pic && pic.src === '/photos/sefer-test/dot.png' && pic.shown && !errs.length,
+            `Sofrut II: a new post's .sefer brings back the same files and its picture from this device, shown in the post (${JSON.stringify({ pic, errs })})`);
+
+        // As the post shows it: the article's own stylesheet; an older post's own header, not the editor's title; a
+        // release's version and download as the build draws them, shown but never written out.
+        await fresh();
+        const si = posts.findIndex((x) => x.slug === 'sunshine'), ci = posts.findIndex((x) => x.slug === 'claude-emojis');
+        await open(`#open-list button[data-i="${si}"]`);
+        const old = await p.evaluate(() => ({ title: !document.querySelector('#doc-h1').hidden, header: !!document.querySelector('#doc div[data-raw] h1') }));
+        await fresh();
+        await open(`#open-list button[data-i="${ci}"]`);
+        await p.waitForSelector('#doc figure.release .release-line', { timeout: 5000 }).catch(() => {});
+        const rel = await p.evaluate(() => ({ lines: document.querySelectorAll('#doc figure.release .release-line').length, button: !!document.querySelector('#doc figure.release .release-download svg'), indent: getComputedStyle(document.querySelector('#doc > p[data-key]')).textIndent, title: !document.querySelector('#doc-h1').hidden }));
+        const relOut = await files();
+        ok(!old.title && old.header && rel.title && rel.indent !== '0px' && rel.lines > 0 && rel.button && relOut.html === await src('blog/claude-emojis.html') && !/release-line|release-download/.test(relOut.html) && !errs.length,
+            `Sofrut II: a post looks as it does on its page (its own header, the article's indents, a release's version and download), and what's only shown isn't written (${JSON.stringify({ old, rel, errs })})`);
+        await c.close();
+    }
+
     // The site's tooltip: a title shows beside the cursor in the theme's colours instead of the system's; the
     // title comes off while the pointer is on it (page scripts still read it) and goes back when it leaves.
     {

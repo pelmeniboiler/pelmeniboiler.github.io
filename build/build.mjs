@@ -307,6 +307,21 @@ async function generatePhotoScreensaverManifest(manifestItems, blogDir, rootDir,
     console.log(`  → wrote ${photos.length} screensaver photos + excerpts from ${photoPosts.length} photo article(s).`);
 }
 
+/** The posts in progress (inprogress/*.html with a translation-source), their titles in English, for Sofrut II. */
+async function inProgressPosts() {
+    const dir = path.join(SRC_DIR, 'inprogress'), out = [];
+    for (const file of (await fs.readdir(dir).catch(() => [])).filter((f) => f.endsWith('.html')).sort()) {
+        const html = await fs.readFile(path.join(dir, file), 'utf-8');
+        const prefix = html.match(/<meta\s+name="translation-source"\s+content="([^"]*)"/i)?.[1];
+        if (!prefix) continue;
+        const en = JSON.parse(await fs.readFile(path.join(SRC_DIR, 'localization', `${prefix}.json`), 'utf-8').catch(() => '{}')).en || {};
+        const title = stripHtml(en[`${prefix}_title`] || html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || file);
+        const date = html.match(/<meta\s+name="pubDate"\s+content="([^"]*)"/i)?.[1] || '';
+        out.push({ filename: file, path: `inprogress/${file}`, slug: file.replace(/\.html$/, ''), translationSource: prefix, title, date });
+    }
+    return out;
+}
+
 async function main() {
     console.log('Staging sources into /_site...');
     await stageSources();
@@ -316,6 +331,8 @@ async function main() {
     RELEASES = await fetchReleases(OUT_DIR);
     // Sofrut II's 📦 (a release widget) offers these projects and shows what the widget will.
     await fs.writeFile(path.join(OUT_DIR, 'tools', 'releases.json'), JSON.stringify(RELEASES));
+    // Sofrut II's File → Open lists the posts in progress (inprogress/) beside the published ones.
+    await fs.writeFile(path.join(OUT_DIR, 'tools', 'inprogress.json'), JSON.stringify(await inProgressPosts()));
 
     console.log('Splitting the stylesheet per theme...');
     THEME_CSS = await splitThemeCss(ROOT_DIR);
