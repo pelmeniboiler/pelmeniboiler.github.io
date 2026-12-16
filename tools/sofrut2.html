@@ -36,9 +36,12 @@
             border: 0; background: var(--win-bg-color); color: var(--text-color);
             font: inherit; padding: 3px 10px; cursor: var(--cur-pointer, pointer);
         }
-        .menubar .top:hover, .menubar .m.open > .top, .menu button:hover, .menu button:focus-visible {
+        .menubar .m.open > .top, .menu button:focus-visible {
             background: var(--text-color); color: var(--win-bg-color); outline: none;
         }
+        @media (hover: hover) { .menubar .top:hover, .menu button:hover {
+            background: var(--text-color); color: var(--win-bg-color); outline: none;
+        } }
         .menu { display: none; position: absolute; top: 100%; left: 0; min-width: 210px; background: var(--win-bg-color); border: 2px solid var(--text-color); padding: 2px 0; }
         .menubar .m.open > .menu { display: block; }
         .menu button { display: flex; justify-content: space-between; gap: 24px; width: 100%; text-align: left; }
@@ -51,7 +54,8 @@
             border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color);
             font-size: 17px; line-height: 1; min-width: 32px; height: 30px; padding: 0 4px; cursor: var(--cur-pointer, pointer);
         }
-        .tb button.on, .tb button:hover, .tb button:focus-visible, .sk-tools button.on, .sk-tools button:hover, .sk-tools button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        .tb button.on, .tb button:focus-visible, .sk-tools button.on, .sk-tools button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        @media (hover: hover) { .tb button:hover, .sk-tools button:hover { background: var(--text-color); color: var(--win-bg-color); outline: none; } }
         /* A letter where a picture would say less: Italic is an italic serif I. */
         .tb .glyph { font-family: var(--font-body); font-style: italic; font-weight: bold; font-size: 20px; }
         .tb .sep, .sk-tools .sep { width: 2px; background: var(--text-color); margin: 0 3px; }
@@ -166,11 +170,13 @@
             border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color);
             padding: 2px 8px; cursor: var(--cur-pointer, pointer); font-family: monospace; font-size: 13px;
         }
-        .chip.on, .chip:hover, .chip:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        .chip.on, .chip:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        @media (hover: hover) { .chip:hover { background: var(--text-color); color: var(--win-bg-color); outline: none; } }
         .datebtn { text-align: left; cursor: var(--cur-pointer); }
         #slug-warn, #prefix-warn, .hint { font-size: 13px; }
         .posts button { display: flex; justify-content: space-between; gap: 16px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--text-color); background: none; color: inherit; font: inherit; padding: 6px 4px; cursor: var(--cur-pointer, pointer); }
-        .posts button:hover, .posts button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        .posts button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+        @media (hover: hover) { .posts button:hover { background: var(--text-color); color: var(--win-bg-color); outline: none; } }
         .posts time { white-space: nowrap; }
         .posts-h { margin: 10px 0 4px; } .posts-h:first-child { margin-top: 0; }
         .posts .hint { padding: 6px 4px; }
@@ -186,7 +192,8 @@
         /* The site's calendar (as in the CT125 manual), never the browser's. */
         .cal { position: absolute; z-index: 90; width: 292px; padding: 8px; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--text-color); }
         .cal button { border: 1px solid transparent; background: none; color: inherit; padding: 0; font: inherit; cursor: var(--cur-pointer); }
-        .cal button:hover, .cal button:focus-visible { border-color: var(--text-color); outline: none; }
+        .cal button:focus-visible { border-color: var(--text-color); outline: none; }
+        @media (hover: hover) { .cal button:hover { border-color: var(--text-color); outline: none; } }
         .cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
         .cal-head b { flex: 1; text-align: center; }
         .cal-head button { width: 32px; height: 32px; font-size: 1.1rem; }

@@ -618,10 +618,14 @@ h1.title { font-size: inherit; line-height: inherit; margin: 0; cursor: inherit;
     background: none; border: 1px solid transparent; cursor: var(--cur-pointer);
     color: var(--text-color); font-size: 16px; padding: 2px 6px; line-height: 1;
 }
-.tray-icon:hover, .tray-icon:focus-visible {
+.tray-icon:focus-visible {
     background-color: var(--inv-bg-color); color: var(--inv-text-color);
     border-color: var(--border-color);
 }
+@media (hover: hover) { .tray-icon:hover {
+    background-color: var(--inv-bg-color); color: var(--inv-text-color);
+    border-color: var(--border-color);
+} }
 #tray-clock {
     font-size: 13px; white-space: nowrap; color: var(--text-color);
     background: none; border: 1px solid transparent; cursor: var(--cur-pointer);
@@ -630,15 +634,21 @@ h1.title { font-size: inherit; line-height: inherit; margin: 0; cursor: inherit;
 /* FrankRuhlTray is the few Hebrew letters the clock writes on a page in another language (see
    build/font-slices.py). A Hebrew page has all of FrankRuhl already, and Win98 and WordArt draw their own. */
 :root[lang="he"] #tray-clock, :root.win98-mode #tray-clock, :root.wordart-mode #tray-clock { font-family: inherit; }
-#tray-clock:hover, #tray-clock:focus-visible {
+#tray-clock:focus-visible {
     background-color: var(--inv-bg-color); color: var(--inv-text-color);
     border-color: var(--border-color);
 }
+@media (hover: hover) { #tray-clock:hover {
+    background-color: var(--inv-bg-color); color: var(--inv-text-color);
+    border-color: var(--border-color);
+} }
 .tray-logo { display: flex; align-items: center; padding: 2px 6px 2px 4px; margin-inline-end: 2px; border-inline-end: 1px solid var(--border-color); }
 .tray-logo img, .tray-logo svg { width: 18px; height: 18px; }
 .tray-logo svg path { fill: var(--text-color); }
-.tray-logo:hover, .tray-logo:focus-visible { background-color: var(--text-color); }
-.tray-logo:hover svg path, .tray-logo:focus-visible svg path { fill: var(--bg-color); }
+.tray-logo:focus-visible { background-color: var(--text-color); }
+@media (hover: hover) { .tray-logo:hover { background-color: var(--text-color); } }
+.tray-logo:focus-visible svg path { fill: var(--bg-color); }
+@media (hover: hover) { .tray-logo:hover svg path { fill: var(--bg-color); } }
 #tray-settings { border-inline-start: 1px solid var(--border-color); border-radius: 0; }
 /* Wide screens: the tray IS the program launcher; retire the start-menu box. */
 @media (min-width: 769px) { .start-menu { display: none; } }
@@ -897,21 +907,31 @@ p { font-size: 14px; margin-bottom: 0.8em; }
 }
 
 a:link, a:visited { color: var(--text-color); text-decoration: none; }
-a:hover, a:active, a:focus-visible {
+a:active, a:focus-visible {
     background-color: var(--link-hover-bg);
     color: var(--link-hover-color);
     text-decoration: underline;
 }
+@media (hover: hover) { a:hover {
+    background-color: var(--link-hover-bg);
+    color: var(--link-hover-color);
+    text-decoration: underline;
+} }
 
 .close-btn, .normal-btn, .window-list li, .settings-nav li { cursor: var(--cur-pointer); }
 
 .close-btn { color: var(--inv-text-color); background: transparent; border: none; font-size: 20px; font-weight: bold; padding: 0 4px; min-width: 24px; min-height: 24px; }
 .rss-btn { min-width: 24px; min-height: 24px; }
-.close-btn:hover, .close-btn:active, .close-btn:focus-visible {
+.close-btn:active, .close-btn:focus-visible {
     outline: none;
     background-color: var(--inv-text-color);
     color: var(--inv-bg-color);
 }
+@media (hover: hover) { .close-btn:hover {
+    outline: none;
+    background-color: var(--inv-text-color);
+    color: var(--inv-bg-color);
+} }
 
 /* UPDATED: Added font-family: inherit to ensure buttons use the body's font stack */
 .normal-btn { 
@@ -921,16 +941,25 @@ a:hover, a:active, a:focus-visible {
     padding: 6px 12px; 
     font-family: inherit; 
 }
-.normal-btn:hover, .normal-btn:active, .normal-btn:focus-visible {
+.normal-btn:active, .normal-btn:focus-visible {
     background-color: var(--text-color);
     color: var(--win-bg-color);
 }
+@media (hover: hover) { .normal-btn:hover {
+    background-color: var(--text-color);
+    color: var(--win-bg-color);
+} }
 
-.window-list li:hover, .window-list li:focus-visible,
-.settings-nav li:hover, .settings-nav li:focus-visible {
+.window-list li:focus-visible,
+.settings-nav li:focus-visible {
     background-color: var(--text-color);
     color: var(--bg-color);
 }
+@media (hover: hover) { .window-list li:hover,
+.settings-nav li:hover {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+} }
 
 .dropdown:focus-visible,
 input:focus-visible {
@@ -1139,11 +1168,14 @@ html.pb-own-sb.pb-sb-shown body { padding-right: 14px; box-sizing: border-box; }
     color: var(--win-bg-color);
     font-weight: bold;
 }
-.filter-btn:hover:not(.active),
 .filter-btn:focus-visible:not(.active) {
     background-color: var(--text-color);
     color: var(--win-bg-color);
 }
+@media (hover: hover) { .filter-btn:hover:not(.active) {
+    background-color: var(--text-color);
+    color: var(--win-bg-color);
+} }
 /* The chosen one is already inverted, so focus on it (and on any of them where a
    theme draws its own buttons) is a ring, as in the no-JS filters below. */
 .filter-btn.active:focus-visible,
@@ -1156,11 +1188,14 @@ html.pb-own-sb.pb-sb-shown body { padding-right: 14px; box-sizing: border-box; }
     outline-offset: 2px;
 }
 :root.funky-mode .filter-btn.active,
-:root.funky-mode .filter-btn:hover:not(.active),
 :root.funky-mode .filter-btn:focus-visible:not(.active) {
     background-color: var(--theme-accent-color);
     color: var(--theme-bg-color);
 }
+@media (hover: hover) { :root.funky-mode .filter-btn:hover:not(.active) {
+    background-color: var(--theme-accent-color);
+    color: var(--theme-bg-color);
+} }
 .rss-dropdown-container {
     position: relative;
     margin-left: auto;
@@ -1173,10 +1208,14 @@ html.pb-own-sb.pb-sb-shown body { padding-right: 14px; box-sizing: border-box; }
     cursor: var(--cur-pointer);
     padding: 0 6px;
 }
-.rss-btn:hover, .rss-btn:focus-visible {
+.rss-btn:focus-visible {
     background-color: var(--inv-text-color);
     color: var(--inv-bg-color);
 }
+@media (hover: hover) { .rss-btn:hover {
+    background-color: var(--inv-text-color);
+    color: var(--inv-bg-color);
+} }
 .rss-dropdown-content {
     display: none;
     position: absolute;
@@ -1196,10 +1235,14 @@ html.pb-own-sb.pb-sb-shown body { padding-right: 14px; box-sizing: border-box; }
     display: block;
     text-align: left;
 }
-.rss-dropdown-content a:hover, .rss-dropdown-content a:focus-visible {
+.rss-dropdown-content a:focus-visible {
     background-color: var(--text-color);
     color: var(--bg-color);
 }
+@media (hover: hover) { .rss-dropdown-content a:hover {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+} }
 .show { display: block !important; }
 aside {
   margin: 1.5em 0;
@@ -1229,18 +1272,26 @@ details.inline-details summary::-webkit-details-marker,
 details.inline-details summary::marker {
   display: none;
 }
-details.inline-details summary:hover,
 details.inline-details summary:focus-visible {
   background-color: var(--text-color);
   color: var(--bg-color);
   text-decoration-style: solid;
   outline: none;
 }
-:root.funky-mode details.inline-details summary:hover,
+@media (hover: hover) { details.inline-details summary:hover {
+  background-color: var(--text-color);
+  color: var(--bg-color);
+  text-decoration-style: solid;
+  outline: none;
+} }
 :root.funky-mode details.inline-details summary:focus-visible {
   background-color: var(--theme-accent-color);
   color: var(--theme-bg-color);
 }
+@media (hover: hover) { :root.funky-mode details.inline-details summary:hover {
+  background-color: var(--theme-accent-color);
+  color: var(--theme-bg-color);
+} }
 details.inline-details .details-content {
   display: none;
   position: absolute;
@@ -1284,10 +1335,14 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
     font-family: inherit;
     font-size: 14px;
 }
-.share-btn:hover, .share-btn:focus-visible {
+.share-btn:focus-visible {
     background-color: var(--text-color);
     color: var(--win-bg-color);
 }
+@media (hover: hover) { .share-btn:hover {
+    background-color: var(--text-color);
+    color: var(--win-bg-color);
+} }
 .share-titlebar-btn {
     background: transparent;
     border: none;
@@ -1302,10 +1357,14 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 /* A touch area a little taller than the button (up and down, away from the ×
    beside it), so it's easy to tap without being drawn any bigger. */
 .share-titlebar-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
-.share-titlebar-btn:hover, .share-titlebar-btn:focus-visible {
+.share-titlebar-btn:focus-visible {
     background-color: var(--inv-text-color);
     color: var(--inv-bg-color);
 }
+@media (hover: hover) { .share-titlebar-btn:hover {
+    background-color: var(--inv-text-color);
+    color: var(--inv-bg-color);
+} }
 
 /* --- VERSION 8 (Wendy, Kislev 5787) ---
    Bigger things to press: 44px title bars and window buttons, a taller tray, blog filters as chips.
@@ -1332,9 +1391,12 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
     background-color: var(--win-bg-color); color: var(--text-color);
 }
 :root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.title, .title a, .close-btn, .rss-btn, .share-titlebar-btn) { color: var(--text-color); }
-:root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.close-btn, .rss-btn, .share-titlebar-btn):is(:hover, :active, :focus-visible) {
+:root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.close-btn, .rss-btn, .share-titlebar-btn):is(:active, :focus-visible) {
     background-color: var(--text-color); color: var(--win-bg-color);
 }
+@media (hover: hover) { :root.js:not(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .window:not(.win-active) > .title-bar :is(.close-btn, .rss-btn, .share-titlebar-btn):hover {
+    background-color: var(--text-color); color: var(--win-bg-color);
+} }
 /* A title bar with keyboard focus: its window is the one in front (focus raises it), and the filled bar
    says so. Nothing more is drawn: inverting it would look like a window behind, and a ring inside it
    looked like a second selection (Wendy). */
@@ -1375,7 +1437,8 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
     -webkit-text-stroke: 3px var(--text-color); paint-order: stroke;
 }
 .music-glyph svg { stroke: var(--text-color); stroke-width: 90px; stroke-linejoin: round; paint-order: stroke; }
-.music-art:hover, .music-art:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+.music-art:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+@media (hover: hover) { .music-art:hover { outline: 2px solid var(--text-color); outline-offset: 2px; } }
 /* The heading's capitals start level with the top of the album art, however the lines below it wrap. */
 .music-text h3 { margin: -0.05em 0 6px; font-size: 1.3em; line-height: 1; }
 .music-text h4 { margin: 0; font-size: 14px; font-weight: normal; }
@@ -1392,9 +1455,12 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .app-folder summary::-webkit-details-marker { display: none; }
 .app-folder summary { list-style: none; }
 /* A folder inverts under the pointer or keyboard focus, like the links beside it (Wendy). */
-.app-folder summary:hover, .app-folder summary:focus-visible {
+.app-folder summary:focus-visible {
     background-color: var(--link-hover-bg); color: var(--link-hover-color); text-decoration: underline; outline: none;
 }
+@media (hover: hover) { .app-folder summary:hover {
+    background-color: var(--link-hover-bg); color: var(--link-hover-color); text-decoration: underline; outline: none;
+} }
 .content .app-folder .app-list { padding: 0; padding-inline-start: 22px; }
 /* A folder inside a folder (article.demos → Graflect) steps in like the folder's own entries. */
 .content .app-folder .app-folder { margin-inline-start: 22px; }
@@ -1411,10 +1477,12 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 .post-thumb span { position: absolute; inset: 0; background-color: var(--text-color); -webkit-mask-size: 96px 96px; mask-size: 96px 96px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .post-thumb-emoji { border-color: transparent; background: none; display: flex; align-items: center; justify-content: center; color: var(--text-color); text-decoration: none; }
 .post-thumb-emoji svg { width: 68px; height: 68px; fill: currentColor; overflow: visible; }
-/* Under the pointer, a tap or keyboard focus a square inverts like any link: the dither swaps its two colours,
+/* Under the pointer (where there is one; a tap leaves none behind) or keyboard focus a square inverts like any link: the dither swaps its two colours,
    an emoji's square fills in behind it. */
-a.post-thumb:hover, a.post-thumb:focus-visible { background-color: var(--link-hover-bg); color: var(--link-hover-color); outline: none; }
-a.post-thumb:hover span, a.post-thumb:focus-visible span { background-color: var(--link-hover-color); }
+a.post-thumb:focus-visible { background-color: var(--link-hover-bg); color: var(--link-hover-color); outline: none; }
+@media (hover: hover) { a.post-thumb:hover { background-color: var(--link-hover-bg); color: var(--link-hover-color); outline: none; } }
+a.post-thumb:focus-visible span { background-color: var(--link-hover-color); }
+@media (hover: hover) { a.post-thumb:hover span { background-color: var(--link-hover-color); } }
 .blog-post p { font-size: 15px; }
 
 /* The tray: a 52px bar. Full-height lines at its two ends, beside the ShZh and the clock; between the
@@ -1824,7 +1892,8 @@ html.dev-tiles #tile-bar {
     font-family: var(--font-body); font-size: 14px;
 }
 #tile-bar a { display: flex; align-items: center; gap: 4px; padding: 0 12px; color: inherit; text-decoration: none; border-inline-end: 1px solid var(--border-color); }
-#tile-bar a:hover, #tile-bar a:focus-visible { background-color: var(--text-color); color: var(--win-bg-color); outline: none; }
+#tile-bar a:focus-visible { background-color: var(--text-color); color: var(--win-bg-color); outline: none; }
+@media (hover: hover) { #tile-bar a:hover { background-color: var(--text-color); color: var(--win-bg-color); outline: none; } }
 #tile-bar .tile-all { font-weight: bold; }
 /* The zoomed pane's entry is shown pressed. */
 #desktop:has(#welcome-window:target) #tile-bar a[href="#welcome-window"],

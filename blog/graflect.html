@@ -270,13 +270,17 @@
             padding: 0 4px;
         }
 
-        .modal-close:hover,
         .modal-close:active,
         .modal-close:focus-visible {
             outline: none;
             background-color: var(--inv-text-color);
             color: var(--inv-bg-color);
         }
+        @media (hover: hover) { .modal-close:hover {
+            outline: none;
+            background-color: var(--inv-text-color);
+            color: var(--inv-bg-color);
+        } }
 
         #dictionary-editor-modal .content {
             max-height: 70vh;

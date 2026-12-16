@@ -31,7 +31,7 @@
         #vscroll.zoomed #vimg, #vzo { cursor: var(--cur-zoom-out, zoom-out); }
         #copy, #sharecopy { cursor: var(--cur-copy, copy); }
         button { cursor: var(--cur-pointer, pointer); background: var(--bg-color); border: 1px solid var(--text-color); padding: 4px 10px; }
-        button:hover, a.btn:hover { background: var(--text-color); color: var(--bg-color); }
+        @media (hover: hover) { button:hover, a.btn:hover { background: var(--text-color); color: var(--bg-color); } }
         :focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
         body a[href] { color: inherit; text-decoration: underline; }
         body .links a[href], .brand a[href] { text-decoration: none; }
@@ -62,8 +62,8 @@
         /* The odometer: drum wheels in a bezel. Each wheel shows its digit and
            the edges of its neighbours, cut off by the window. */
         .odo-view { display: inline-flex; align-items: flex-end; gap: 6px; border: 0; padding: 0; background: none; }
-        .odo-view:hover { background: none; color: inherit; }
-        .odo-view:hover .odometer { outline: 2px dashed var(--text-color); outline-offset: 3px; }
+        @media (hover: hover) { .odo-view:hover { background: none; color: inherit; } }
+        @media (hover: hover) { .odo-view:hover .odometer { outline: 2px dashed var(--text-color); outline-offset: 3px; } }
         .odometer { display: inline-flex; border: 3px double var(--text-color); padding: 3px; gap: 2px; background: var(--bg-color); }
         .wheel { position: relative; display: flex; flex-direction: column; align-items: center; width: 1.05em; height: 1.45em; overflow: hidden; border: 1px solid var(--text-color); font: 600 min(2rem, calc((100vw - 110px) / (var(--n, 6) * 1.25))) / 0.82 'FairfaxHD', ui-monospace, monospace; }
         /* hairlines where the drum curves away */
@@ -73,23 +73,26 @@
         .wheel > span { flex: none; height: 0.82em; display: flex; align-items: center; transform: translateY(-0.5em); }
         .odo-unit { font-size: .9rem; padding-bottom: 4px; }
         .home-logo { display: inline-block; width: 1.25em; height: 1.25em; align-self: center; background: var(--text-color); -webkit-mask: url(/logo/shzh.svg) center / contain no-repeat; mask: url(/logo/shzh.svg) center / contain no-repeat; }
-        .home-logo:hover { outline: 2px solid var(--text-color); outline-offset: 2px; }
+        @media (hover: hover) { .home-logo:hover { outline: 2px solid var(--text-color); outline-offset: 2px; } }
         /* Dropdowns: the hub's, made to fit here. */
         .bike .custom-dropdown { width: auto; }
         .bike .custom-dropdown-toggle { gap: 10px; min-height: 40px; border-color: var(--text-color); }
         .bike .custom-dropdown-menu { min-width: 100%; width: max-content; max-width: 80vw; border-top: 2px solid var(--text-color); border-color: var(--text-color); }
         body a.custom-dropdown-item[href] { cursor: var(--cur-pointer, pointer); text-decoration: none; }
-        .custom-dropdown-item:hover, .custom-dropdown-item:focus-visible, .custom-dropdown-item[aria-selected="true"] { background: var(--text-color); color: var(--bg-color); outline: none; }
+        .custom-dropdown-item:focus-visible, .custom-dropdown-item[aria-selected="true"] { background: var(--text-color); color: var(--bg-color); outline: none; }
+        @media (hover: hover) { .custom-dropdown-item:hover { background: var(--text-color); color: var(--bg-color); outline: none; } }
         /* The bike's name is the menu of bikes: a big name with a small pointer. */
         .name-dd .custom-dropdown-toggle { border: 0; padding: 0; background: none; min-height: 0; justify-content: flex-start; align-items: baseline; }
-        .name-dd .custom-dropdown-toggle:hover { background: none; color: inherit; }
-        .name-dd .custom-dropdown-toggle:hover .bike-name, .name-dd .custom-dropdown-toggle[aria-expanded="true"] .bike-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+        @media (hover: hover) { .name-dd .custom-dropdown-toggle:hover { background: none; color: inherit; } }
+        .name-dd .custom-dropdown-toggle[aria-expanded="true"] .bike-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+        @media (hover: hover) { .name-dd .custom-dropdown-toggle:hover .bike-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } }
         .name-dd .custom-dropdown-arrow { font-size: 1.4rem; line-height: 1; }
         .name-dd .custom-dropdown-item { font-size: 1.05rem; }
         .unit-dd .custom-dropdown-toggle { padding: 0 8px; }
         .bike-tools .custom-dropdown-toggle, .bike button { color: var(--text-color); }
-        .bike button:hover, .bike button:focus-visible { color: var(--bg-color); }
-        .bike .name-dd button:hover { color: var(--text-color); }
+        .bike button:focus-visible { color: var(--bg-color); }
+        @media (hover: hover) { .bike button:hover { color: var(--bg-color); } }
+        @media (hover: hover) { .bike .name-dd button:hover { color: var(--text-color); } }
         .tick { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; font-size: .84rem; text-decoration: none; }
         .bh-tools { display: flex; gap: 6px; }
         /* Numbers are typed: no grey spinner arrows. */
@@ -101,7 +104,8 @@
         /* The calendar: square cells, the theme's two colours, nothing moves. */
         .cal { position: absolute; z-index: 90; width: 292px; padding: 8px; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--text-color); }
         .cal button { border: 1px solid transparent; background: none; color: inherit; padding: 0; font: inherit; }
-        .cal button:hover, .cal button:focus-visible { border-color: var(--text-color); background: none; color: inherit; outline: none; }
+        .cal button:focus-visible { border-color: var(--text-color); background: none; color: inherit; outline: none; }
+        @media (hover: hover) { .cal button:hover { border-color: var(--text-color); background: none; color: inherit; outline: none; } }
         .cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
         .cal-head b { flex: 1; text-align: center; }
         .cal-head button { width: 32px; height: 32px; font-size: 1.1rem; }
@@ -211,7 +215,7 @@
         .tabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
         .tabs::-webkit-scrollbar { display: none; }
         .tabs button { flex: none; border: 0; border-bottom: 4px solid transparent; padding: 8px 12px; font-weight: bold; background: none; }
-        .tabs button:hover { background: none; color: inherit; border-bottom-color: var(--text-color); }
+        @media (hover: hover) { .tabs button:hover { background: none; color: inherit; border-bottom-color: var(--text-color); } }
         .tabs button[aria-selected="true"] { background: var(--text-color); color: var(--bg-color); }
 
         main .wrap { padding-top: 18px; padding-bottom: 60px; }
@@ -281,7 +285,7 @@
         .box .bh { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--text-color); color: var(--bg-color); }
         .box .bh h3 { margin: 0; font-size: 1rem; }
         .box .bh button { color: var(--text-color); }
-        .box .bh button:hover { outline: 1px solid var(--bg-color); color: var(--bg-color); }
+        @media (hover: hover) { .box .bh button:hover { outline: 1px solid var(--bg-color); color: var(--bg-color); } }
         .chk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--text-color); cursor: var(--cur-pointer, pointer); }
         .chk:first-of-type { border-top: 0; }
         .chk input[type=checkbox], .trow input { width: 20px; height: 20px; accent-color: var(--text-color); }
@@ -311,7 +315,7 @@
         .cost span, .cost p { font-size: .78rem; }
         .cost p { flex-basis: 100%; margin: 2px 0 0; }
         .linkbtn { border: 0; background: none; padding: 0; text-decoration: underline; }
-        .linkbtn:hover { background: none; color: inherit; }
+        @media (hover: hover) { .linkbtn:hover { background: none; color: inherit; } }
         .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .84rem; }
         .callout { border: 2px dashed var(--text-color); padding: 10px 12px; font-size: .92rem; }
         .gidx { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
@@ -378,7 +382,7 @@
         .plist2 small { display: block; }
         .links { display: flex; flex-direction: column; gap: 8px; }
         .links a { display: block; border: 1px solid var(--text-color); padding: 7px 12px; }
-        .links a:hover { background: var(--text-color); color: var(--bg-color); }
+        @media (hover: hover) { .links a:hover { background: var(--text-color); color: var(--bg-color); } }
         .links a b, .links a small { display: block; }
         ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 

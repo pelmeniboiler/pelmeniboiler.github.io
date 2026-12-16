@@ -22,18 +22,21 @@
 .pel-dialog input { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 6px; font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); }
 .pel-dialog .pel-buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .pel-btn, .pel-dialog .pel-buttons button { font: inherit; color: var(--text-color); background: var(--win-bg-color); border: 2px solid var(--border-color); padding: 4px 12px; cursor: var(--cur-pointer, pointer); }
-.pel-btn:hover, .pel-btn:focus-visible, .pel-dialog .pel-buttons button:hover, .pel-dialog .pel-buttons button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+.pel-btn:focus-visible, .pel-dialog .pel-buttons button:focus-visible { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+@media (hover: hover) { .pel-btn:hover, .pel-dialog .pel-buttons button:hover { background: var(--text-color); color: var(--win-bg-color); outline: none; } }
 .pel-btn:disabled { text-decoration: line-through; cursor: var(--cur-not-allowed, not-allowed); }
 .custom-dropdown.pel-select { display: inline-block; width: auto; min-width: 8em; vertical-align: middle; }
 .custom-dropdown.pel-select .custom-dropdown-toggle { gap: 8px; padding: 4px 8px; font-size: inherit; }
 .custom-dropdown.pel-select .custom-dropdown-menu { min-width: 100%; width: max-content; max-width: 90vw; max-height: 60vh; overflow: auto; }
 .custom-dropdown.pel-select .custom-dropdown-item { cursor: var(--cur-pointer, pointer); white-space: nowrap; }
-.custom-dropdown.pel-select .custom-dropdown-item[aria-selected="true"], .custom-dropdown.pel-select .custom-dropdown-item:hover, .custom-dropdown.pel-select .custom-dropdown-item:focus { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+.custom-dropdown.pel-select .custom-dropdown-item[aria-selected="true"], .custom-dropdown.pel-select .custom-dropdown-item:focus { background: var(--text-color); color: var(--win-bg-color); outline: none; }
+@media (hover: hover) { .custom-dropdown.pel-select .custom-dropdown-item:hover { background: var(--text-color); color: var(--win-bg-color); outline: none; } }
 .custom-dropdown.pel-select .custom-dropdown-item[aria-disabled="true"] { text-decoration: line-through; cursor: var(--cur-not-allowed, not-allowed); }
 .pel-file { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cal { position: absolute; z-index: 2147483001; width: 292px; padding: 8px; box-sizing: border-box; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--text-color); }
 .cal button { border: 1px solid transparent; background: none; color: inherit; padding: 0; font: inherit; cursor: var(--cur-pointer, pointer); }
-.cal button:hover, .cal button:focus-visible { border-color: var(--text-color); outline: none; }
+.cal button:focus-visible { border-color: var(--text-color); outline: none; }
+@media (hover: hover) { .cal button:hover { border-color: var(--text-color); outline: none; } }
 .cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
 .cal-head b { flex: 1; text-align: center; }
 .cal-head button { width: 32px; height: 32px; font-size: 1.1rem; }

@@ -43,17 +43,24 @@
 #gallery-window .content details > summary::before { content: '▸ '; }
 #gallery-window .content details[open] > summary::before { content: '▾ '; }
 #gallery-window .content details[open] > summary { border-bottom: 1px solid var(--border-color); margin-bottom: 0.5em; }
-#gallery-window .content details > summary:hover,
 #gallery-window .content details > summary:focus-visible {
     background-color: var(--text-color);
     color: var(--bg-color);
     outline: none;
 }
-:root.funky-mode #gallery-window .content details > summary:hover,
+@media (hover: hover) { #gallery-window .content details > summary:hover {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+    outline: none;
+} }
 :root.funky-mode #gallery-window .content details > summary:focus-visible {
     background-color: var(--theme-accent-color);
     color: var(--theme-bg-color);
 }
+@media (hover: hover) { :root.funky-mode #gallery-window .content details > summary:hover {
+    background-color: var(--theme-accent-color);
+    color: var(--theme-bg-color);
+} }
 
 /* The font stack as a sandwich (build/font-sandwich.mjs): the page on top, a slice per font, a column per character. A
    character falls from the page through the fonts without it (the line), lands on the first with it (solid); the fonts
@@ -188,8 +195,8 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
     cursor: var(--cur-pointer, pointer);
 }
 #gallery-window .content .release-download svg { width: 24px; height: 40px; }
-#gallery-window .content .release-download:hover,
 #gallery-window .content .release-download:focus-visible { background-color: var(--text-color); color: var(--win-bg-color); outline: none; }
+@media (hover: hover) { #gallery-window .content .release-download:hover { background-color: var(--text-color); color: var(--win-bg-color); outline: none; } }
 @media (max-width: 768px) {
     #gallery-window .content .release-logo,
     #gallery-window .content .release picture { width: 64px; height: 64px; }
