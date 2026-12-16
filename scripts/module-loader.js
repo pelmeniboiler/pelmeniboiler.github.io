@@ -20,6 +20,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.appendChild(s);
     }
 
+    // A post's title in its .nav window, fitted again in the reader's own font (the build fitted it in the body font).
+    if (document.querySelector('#nav-window li > h1')) {
+        const s = document.createElement('script');
+        s.src = '/scripts/nav-fit.js';
+        document.head.appendChild(s);
+    }
+
     // Defines which modules to load and where to put them.
     const modules = [
         { id: 'settings-module-placeholder', path: '/modules/settings-module.html' },
