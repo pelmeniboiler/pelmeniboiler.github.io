@@ -230,11 +230,14 @@ rt {
     opacity: 0.7;
 }
 
-.suggestion-item.active,
-.suggestion-item:hover:not(.divider) {
+.suggestion-item.active {
     background-color: var(--text-color);
     color: var(--bg-color);
 }
+@media (hover: hover) { .suggestion-item:hover:not(.divider) {
+    background-color: var(--text-color);
+    color: var(--bg-color);
+} }
 
 /* --- Buttons & Controls --- */
 
@@ -265,10 +268,10 @@ rt {
     cursor: var(--cur-pointer);
 }
 
-.editor-controls button:hover {
+@media (hover: hover) { .editor-controls button:hover {
     background-color: var(--text-color);
     color: var(--win-bg-color);
-}
+} }
 
 /* --- Shared Modal Styles --- */
 
@@ -359,12 +362,15 @@ rt {
     border-radius: 0;
 }
 
-.modal-footer button:hover,
 .modal-footer button:active,
 .modal-footer button:focus-visible {
     background-color: var(--text-color);
     color: var(--win-bg-color);
 }
+@media (hover: hover) { .modal-footer button:hover {
+    background-color: var(--text-color);
+    color: var(--win-bg-color);
+} }
 
 .modal-form {
     display: flex;

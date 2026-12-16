@@ -332,10 +332,10 @@
             color: var(--text-color); 
             cursor: var(--cur-pointer, pointer);
         }
-        .transliterator-input-grid button:hover {
+        @media (hover: hover) { .transliterator-input-grid button:hover {
             background-color: var(--text-color);
             color: var(--win-bg-color);
-        }
+        } }
         /* --- Queue: lines with no Graflect yet --- */
         .transliterator-queue-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
         .transliterator-queue-list button, .transliterator-publish button { padding: 6px 12px; }

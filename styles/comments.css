@@ -30,7 +30,8 @@
     font: inherit; font-family: monospace; color: var(--text-color, currentColor); background: var(--win-bg-color, transparent);
     border: 2px solid var(--border-color, currentColor); padding: 2px 12px; cursor: var(--cur-pointer, pointer);
 }
-.comments button:hover, .comments button:focus-visible { background: var(--text-color, currentColor); color: var(--win-bg-color, Canvas); outline: none; }
+.comments button:focus-visible { background: var(--text-color, currentColor); color: var(--win-bg-color, Canvas); outline: none; }
+@media (hover: hover) { .comments button:hover { background: var(--text-color, currentColor); color: var(--win-bg-color, Canvas); outline: none; } }
 .comments button[disabled] { cursor: var(--cur-default, default); }
 .comments .cm-replies { margin: 0.4em 0 0 1.2em; padding-left: 0.8em; border-left: 2px dashed var(--border-color, currentColor); }
 .comments .cm-replies > .cm-item:first-child { border-top: 0; padding-top: 0.2em; }

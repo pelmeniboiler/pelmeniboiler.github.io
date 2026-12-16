@@ -61,11 +61,16 @@
             cursor: var(--cur-copy, copy); /* a click copies the character */
             font: inherit;
         }
-        .symbol-item:hover, .symbol-item:focus-visible {
+        .symbol-item:focus-visible {
             background-color: var(--text-color);
             color: var(--win-bg-color);
             outline: none;
         }
+        @media (hover: hover) { .symbol-item:hover {
+            background-color: var(--text-color);
+            color: var(--win-bg-color);
+            outline: none;
+        } }
         .symbol-item .glyph {
             grid-area: glyph;
             font-size: 2.5rem;
@@ -111,8 +116,15 @@
            the lighter (a dark theme, Funky or Zikit with light text, or a light theme's square under the pointer), the
            flag is typed in Standard Dark, whose ink is the flag's light and its edge. */
         @font-face { font-family: 'Standard Dark'; src: url('/styles/fonts/Standard-Dark.woff2') format('woff2'); }
+        @media (hover: hover) {
         :root:is(.dark-mode, .flag-inv) .symbol-item:not(:hover, :focus-visible) .glyph[data-flag],
         :root:not(.dark-mode, .flag-inv) .symbol-item:is(:hover, :focus-visible) .glyph[data-flag] { font-family: 'Standard Dark' !important; }
+        }
+        /* A touch screen has no pointer to stay over a square: only focus counts. */
+        @media not all and (hover: hover) {
+        :root:is(.dark-mode, .flag-inv) .symbol-item:not(:focus-visible) .glyph[data-flag],
+        :root:not(.dark-mode, .flag-inv) .symbol-item:focus-visible .glyph[data-flag] { font-family: 'Standard Dark' !important; }
+        }
     </style>
 </head>
 <!-- no-emoji: this page shows how this machine draws each character, so the build bakes nothing here and
