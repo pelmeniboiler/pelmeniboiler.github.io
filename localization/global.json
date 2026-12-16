@@ -67,7 +67,11 @@
     "cm_replying": "Replying to {who}",
     "cm_cancel": "Cancel",
     "release_download": "Download",
-    "related_title": "Related"
+    "related_title": "Related",
+    "related_log": "Reading log",
+    "review_seal": "Recommended",
+    "review_good": "Good",
+    "review_bad": "Not good"
   },
   "he": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> מוזיקה.ogg",
@@ -134,7 +138,11 @@
     "cm_replying": "תשובה ל־{who}",
     "cm_cancel": "ביטול",
     "release_download": "הורדה",
-    "related_title": "קשורים"
+    "related_title": "קשורים",
+    "related_log": "יומן קריאה",
+    "review_seal": "מומלץ",
+    "review_good": "טוב",
+    "review_bad": "לא טוב"
   },
   "ru": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> музыка.ogg",
@@ -201,7 +209,11 @@
     "cm_replying": "Ответ для {who}",
     "cm_cancel": "Отмена",
     "release_download": "Скачать",
-    "related_title": "Похожие"
+    "related_title": "Похожие",
+    "related_log": "Дневник чтения",
+    "review_seal": "Рекомендую",
+    "review_good": "Хорошо",
+    "review_bad": "Так себе"
   },
   "ja": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> 音楽.ogg",
@@ -268,7 +280,11 @@
     "cm_replying": "{who} への返信",
     "cm_cancel": "キャンセル",
     "release_download": "ダウンロード",
-    "related_title": "関連"
+    "related_title": "関連",
+    "related_log": "読書記録",
+    "review_seal": "おすすめ",
+    "review_good": "良い",
+    "review_bad": "いまいち"
   },
   "de": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> musik.ogg",
@@ -335,7 +351,11 @@
     "cm_replying": "Antwort an {who}",
     "cm_cancel": "Abbrechen",
     "release_download": "Herunterladen",
-    "related_title": "Verwandt"
+    "related_title": "Verwandt",
+    "related_log": "Lesetagebuch",
+    "review_seal": "Empfohlen",
+    "review_good": "Gut",
+    "review_bad": "Nicht gut"
   },
   "gt": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> .ogg",
