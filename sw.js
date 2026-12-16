@@ -51,7 +51,8 @@ function appResponse(event) {
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE)
-            .then((cache) => cache.addAll(PRECACHE))
+            // cache: 'reload': the files as this deploy has them, not a copy the browser's HTTP cache kept from the last one.
+            .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
             .then(() => self.skipWaiting()),
     );
 });
@@ -144,6 +145,28 @@ self.addEventListener('notificationclick', (event) => {
     event.waitUntil(self.clients.openWindow(url));
 });
 
+// Which deploy each page is from: the ?v= stamp the build puts on its stylesheets' and scripts' addresses (build/build.mjs
+// versionAssets, the same hash as VERSION), read off the start of the page as it arrives. A page with no stamp, or
+// one read before this worker last started, counts as this worker's.
+const pageVersions = new Map();
+function remember(clientId, version) {
+    if (pageVersions.size > 50) pageVersions.delete(pageVersions.keys().next().value);
+    pageVersions.set(clientId, version);
+}
+function versionOf(res) {
+    if (!res.body) return Promise.resolve(null);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let text = '';
+    const step = () => reader.read().then(({ done, value }) => {
+        if (done) return null;
+        text += dec.decode(value, { stream: true });
+        const m = text.match(/\.(?:css|js)\?v=([0-9a-f]{8})\b/);
+        if (m || text.length > 65536) { reader.cancel().catch(() => {}); return m ? m[1] : null; }
+        return step();
+    });
+    return step().catch(() => null);
+}
+
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
@@ -163,6 +186,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(req, { cache: 'no-store' })
                 .then((res) => {
+                    if (res.ok && event.resultingClientId) remember(event.resultingClientId, versionOf(res.clone()));
                     const copy = res.clone();
                     caches.open(CACHE).then((cache) => cache.put(req, copy));
                     return res;
@@ -174,24 +198,29 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Assets: cache-first (they carry ?v= content hashes, so a stale hit is
-    // impossible across deploys — a new page references new URLs). ignoreSearch
-    // lets a precached bare URL satisfy its ?v= variant and vice versa.
-    // Exception: the emoji sprite and map. A page from a newer deploy may ask
-    // this (older) worker for a newer sprite; answering with the cached old
-    // one would leave every newly added emoji blank until the worker updates.
-    // Those two are matched by their exact URL, ?v= included.
+    // Assets: cache-first, from this worker's cache, which holds one deploy's files. But a page from another deploy
+    // (the first visit after a deploy: the page comes from the network, this worker and its cache are still the last
+    // deploy's until the new one takes over) must not get them: it would be drawn with the old stylesheet, fonts,
+    // scripts, modules, translations and emoji map, wrong fonts and system emoji until the next load (Dec 2026).
+    // Each page's deploy is read off its ?v= stamp (versionOf, below); such a page gets everything from the network,
+    // and this cache only offline. A request that asks for a fresh copy (emoji.js's map, cache: 'no-cache') gets
+    // the network first too.
+    // The emoji sprite and map are matched by their exact URL, ?v= included; the rest ignore ?v=, so a precached
+    // bare URL answers for its ?v= twin of the same deploy.
     const exact = url.pathname.startsWith('/styles/emoji/');
+    const cached = () => caches.match(req, { ignoreSearch: !exact });
+    const network = (store) => fetch(req, store ? undefined : { cache: 'no-cache' }).then((res) => {
+        if (store && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+    });
     event.respondWith(
-        caches.match(req, { ignoreSearch: !exact }).then((hit) => {
-            if (hit) return hit;
-            return fetch(req).then((res) => {
-                if (res.ok) {
-                    const copy = res.clone();
-                    caches.open(CACHE).then((cache) => cache.put(req, copy));
-                }
-                return res;
-            });
+        Promise.resolve(pageVersions.get(event.clientId)).then((v) => {
+            if (v && VERSION !== 'dev' && v !== VERSION) return network(false).catch(() => cached().then((hit) => hit || Promise.reject()));
+            if (req.cache === 'no-cache' || req.cache === 'no-store' || req.cache === 'reload') return network(true).catch(() => cached().then((hit) => hit || Promise.reject()));
+            return cached().then((hit) => hit || network(true));
         }),
     );
 });

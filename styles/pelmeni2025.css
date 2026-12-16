@@ -503,9 +503,11 @@ body.eink-mode .symbol {
 /* html.emoji-pending (set by module-loader.js, lifted by emoji.js once it has
    its map, a few ms later): symbols that scripts insert as plain text are kept
    away from the emoji fonts, so nothing big is downloaded just to draw a glyph
-   that is about to become SVG. Nothing is hidden — letters used as icons (ש)
-   and already-drawn SVG show at once. */
-html.emoji-pending .symbol { font-family: sans-serif; }
+   that is about to become SVG. Their text is unseen meanwhile: sans-serif is the
+   OS's colour emoji for an emoji (Dec 2026). Already-drawn SVG shows at once (its
+   fill is currentColor, which text-fill-color leaves alone); letters used as icons
+   (ש) wait those few ms with the rest. */
+html.emoji-pending .symbol { font-family: sans-serif; -webkit-text-fill-color: transparent; }
 /* text-indent: 0, as an inline-block is a block of its own and would otherwise indent its picture by its paragraph's
    first-line indent (articles indent every paragraph). */
 .emoji { position: relative; display: inline-block; white-space: nowrap; text-indent: 0; }
