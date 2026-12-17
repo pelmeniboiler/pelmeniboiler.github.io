@@ -12,6 +12,8 @@ import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 // Tests run against the built site (npm run build), not the sources.
 const ROOT = path.join(process.cwd(), '_site');
@@ -43,8 +45,35 @@ function startServer() {
     return new Promise((resolve) => server.listen(PORT, '127.0.0.1', () => resolve(server)));
 }
 
+// Each test below is a block of its own (its own browser context, nothing shared but the browser and the server),
+// so they run side by side, TEST_JOBS at a time (TEST_JOBS=1: one after another, as they used to). They mostly
+// wait on pages, not the processor: twice the cores is the default. Each block's lines are printed together,
+// in the file's order, whatever order they finish in. slow: started first, so the longest don't finish last.
 let pass = 0, fail = 0;
-const ok = (cond, msg) => { (cond ? pass++ : fail++); console.log(`${cond ? '✅' : '❌'} ${msg}`); };
+const lines = new AsyncLocalStorage();
+const ok = (cond, msg) => {
+    (cond ? pass++ : fail++);
+    const line = `${cond ? '✅' : '❌'} ${msg}`, mine = lines.getStore();
+    mine ? mine.push(line) : console.log(line);
+};
+const tests = [];
+const test = (fn, { slow = false } = {}) => tests.push({ fn, slow, at: tests.length });
+async function run() {
+    const jobs = Math.max(1, Number(process.env.TEST_JOBS) || os.availableParallelism() * 2);
+    const queue = [...tests].sort((a, b) => b.slow - a.slow || a.at - b.at);
+    const out = tests.map(() => null);
+    let shown = 0;
+    const show = () => { for (; shown < tests.length && out[shown]; shown++) out[shown].forEach((l) => console.log(l)); };
+    await Promise.all(Array.from({ length: Math.min(jobs, tests.length) }, async () => {
+        for (let t; (t = queue.shift());) {
+            const mine = [];
+            try { await lines.run(mine, t.fn); } catch (e) { fail++; mine.push(`❌ threw: ${e?.stack || e}`); }
+            out[t.at] = mine; show();
+        }
+    }));
+    await browser.close();
+    server.close();
+}
 // The theme's dialogs (scripts/native.js) in place of the browser's: answer every one OK, typing `text`
 // into a prompt first, as p.on('dialog', (d) => d.accept(text)) did for the browser's.
 const acceptDialogs = (p, text) => p.addInitScript((t) => {
@@ -61,9 +90,9 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 
-try {
+{
     // ============ HUB ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -98,10 +127,10 @@ try {
         const jaDate = (await page.textContent('#blog-posts-list .post-date'))?.trim();
         ok(/令和|平成/.test(jaDate), `Hub: JA dates use the imperial era (got "${jaDate}")`);
         await ctx.close();
-    }
+    });
 
     // ============ ARTICLE (fully baked, no demos) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         let locReqs = 0;
@@ -122,10 +151,10 @@ try {
         await page.waitForURL('**/blog/sunshine/en/', { timeout: 10000 }).catch(() => {});
         ok(new URL(page.url()).pathname === '/blog/sunshine/en/', `Article: language switch NAVIGATES (${page.url()})`);
         await ctx.close();
-    }
+    });
 
     // ============ RTL + demo pages still fetch ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         let locReqs = 0;
@@ -135,10 +164,10 @@ try {
         ok(await page.getAttribute('html', 'dir') === 'rtl', 'Article HE: <html dir> is rtl');
         ok(locReqs > 0, `Article with demos: DOES fetch localization (got ${locReqs})`);
         await ctx.close();
-    }
+    });
 
     // ============ E-INK: theme lock + true dithering ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         await ctx.addInitScript(() => {
             localStorage.setItem('pelmeniboiler-mode', 'eink');
@@ -170,10 +199,10 @@ try {
         ok(dither && /\/img\/photos\/.+-eink\.png$/.test(dither.src) && dither.bw > dither.other * 20,
             `E-ink: photos use the build-time 1-bit dither (bw=${dither?.bw}, other=${dither?.other}, src=${dither?.src.split('/').pop()})`);
         await ctx.close();
-    }
+    });
 
     // ============ FAVICON theming ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         await ctx.addInitScript(() => {
             localStorage.setItem('pelmeniboiler-mode', 'eink');
@@ -201,10 +230,10 @@ try {
         });
         ok(fav && fav.dark > 50 && fav.light > 50, `Favicon (dark theme): dark tile + light logo (${JSON.stringify(fav)})`);
         await ctx.close();
-    }
+    });
 
     // ============ PRINT styles ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
@@ -215,10 +244,10 @@ try {
         }));
         ok(r.nav === 'none' && r.pos === 'static', `Print: chrome hidden, article reflows (${JSON.stringify(r)})`);
         await ctx.close();
-    }
+    });
 
     // ============ SHARE PICTURES (the blog list's square, for link previews and the feeds) ============
-    {
+    test(async () => {
         const manifest = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8'));
         const feed = await fs.readFile(path.join(ROOT, 'rss/en/feed.xml'), 'utf-8');
         const bad = [];
@@ -230,10 +259,10 @@ try {
             if (!exists || !head.includes(`<meta property="og:image" content="${pic}">`) || !inFeed) bad.push(p.slug);
         }
         ok(manifest.length > 0 && bad.length === 0, `Share pictures: every post's square is its og:image and its feed thumbnail (missing: ${bad.join(', ') || 'none'})`);
-    }
+    });
 
     // ============ .NAV TITLES (three lines at most, no word cut; subheadings wrap under themselves) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         const res = [];
@@ -254,10 +283,10 @@ try {
         ok(res.every((r) => r.lines <= 3 && !r.cut && !r.emsp) && res[4].size === 32 && res[0].size < 32 && res[0].subs > 0,
             `.nav titles: three lines at most, no word cut, a short one at full size; subheadings indented by margin (${JSON.stringify(res)})`);
         await ctx.close();
-    }
+    });
 
     // ============ SHARE (single chain button, copies highlight link) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
@@ -276,12 +305,12 @@ try {
         const clip = await page.evaluate(() => navigator.clipboard.readText());
         ok(clip.startsWith(`${BASE}/blog/sunshine/en/#highlight=`), `Share: chain button copies precise highlight link, no ?l= (${clip})`);
         await ctx.close();
-    }
+    });
 
     // Share's other half (share-tools.js, drawing highlights) waits until it's wanted: not fetched with the
     // page nor by the share button, which copies the page link itself; a #highlight= link still draws its
     // highlight on arrival.
-    {
+    test(async () => {
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
         const page = await ctx.newPage();
         const got = [];
@@ -307,13 +336,13 @@ try {
         await c2.close();
         ok(atLoad === 0 && onHover === 0 && clip === `${BASE}/blog/sunshine/en/` && lit.length === 1 && lit[0] === 12,
             `Share: its tools load only for a highlight, the page button copies the page link, a highlight link draws (${JSON.stringify({ atLoad, onHover, clip, lit })})`);
-    }
+    });
 
     // The body font comes in slices: an English page fetches the Latin one and the tray clock's few
     // Hebrew letters, never the whole font, all of its Hebrew or the rest; a Hebrew page preloads
     // Latin and Hebrew, draws its Hebrew in FrankRuhl, and needs no tray slice. A saved theme and mode still take hold with the settings
     // window shut.
-    {
+    test(async () => {
         const c = await browser.newContext();
         await c.addInitScript(() => { localStorage.setItem('pelmeniboiler-mode', 'lcd'); localStorage.setItem('pelmeniboiler-theme', 'techelet'); });
         const p = await c.newPage();
@@ -344,13 +373,13 @@ try {
             && !heFonts.includes('FrankRuhl-tray.woff2') && he.preloads.includes('FrankRuhl-latin.woff2') && he.preloads.includes('FrankRuhl-hebrew.woff2') && he.drawn
             && state.theme && state.lcd && state.settingsShut,
         `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, heFonts, he, state })})`);
-    }
+    });
 
     // The zmanim clock and the e-ink ditherer load only when wanted. A phone in colour fetches
     // neither; opening the clock from the start menu loads it and it runs; switching to e-ink
     // loads the ditherer, which dithers the photos at once. A wide screen, whose tray shows the
     // clock, loads it with the page and the tray tells Hebrew time.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
         const p = await c.newPage();
         const got = [];
@@ -383,10 +412,10 @@ try {
             && got.includes('eink-dither') && dithered > 0
             && wideGot.includes('zman-clock') && !wideGot.includes('eink-dither') && /[א-י]׳/.test(tray),
         `Clock and ditherer load when wanted (${JSON.stringify({ atLoad, got, clock, dithered, wideGot, tray })})`);
-    }
+    });
 
     // ============ ZINE ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/zine/en/`, { waitUntil: 'load' });
@@ -397,19 +426,19 @@ try {
         const jaZine = await page.goto(`${BASE}/zine/ja/`, { waitUntil: 'load' });
         ok(jaZine.ok() && await page.getAttribute('html', 'lang') === 'ja', 'Zine: per-language editions exist');
         await ctx.close();
-    }
+    });
 
     // ============ CANONICAL on legacy flat pages ============
-    {
+    test(async () => {
         const html = await fs.readFile(path.join(ROOT, 'blog/sunshine.html'), 'utf-8');
         const m = html.match(/<link rel="canonical" href="([^"]+)"/);
         ok(m && m[1].endsWith('/blog/sunshine/en/'), `Legacy page canonical → per-language URL (got ${m && m[1]})`);
-    }
+    });
 
     // ============ SELYODKA: the font's own characters stay in the font ============
     // Its arrows and maths (← → ⇒ ≠ ≤ …) are in the emoji baker's range; in the inventory and the specimen they're
     // Selyodka's, not the site's emoji pictures, at build or after the scripts run.
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/selyodka/en/`, { waitUntil: 'load' });
@@ -421,10 +450,10 @@ try {
         }));
         ok(s.chars > 300 && s.arrows && s.baked === 0, `Selyodka: its inventory's arrows and maths are set in the font, not as emoji (${JSON.stringify(s)})`);
         await ctx.close();
-    }
+    });
 
     // ============ NOTIFY BELL (dev-forced standalone) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ permissions: ['notifications'] });
         await ctx.addInitScript(() => localStorage.setItem('pelmeniboiler-force-bell', '1'));
         const page = await ctx.newPage();
@@ -437,7 +466,11 @@ try {
         ok(rows >= 3, `Bell: dropdown offers All + categories (${rows} rows)`);
 
         await page.check('#notify-enabled');
-        await page.waitForTimeout(800);
+        // The worker writes the prefs and the baseline of seen posts: wait for both (a busy machine takes longer than 800 ms).
+        await page.evaluate(async () => {
+            const cache = await caches.open('pelmeniboiler-meta');
+            for (let i = 0; i < 50 && !((await cache.match('/notify-prefs')) && (await cache.match('/notify-seen'))); i++) await new Promise((r) => setTimeout(r, 200));
+        });
         const prefs = await page.evaluate(async () => {
             const cache = await caches.open('pelmeniboiler-meta');
             const hit = await cache.match('/notify-prefs');
@@ -464,20 +497,20 @@ try {
         });
         ok(recheck.after === recheck.before, `Bell: worker detects new posts and re-baselines (${JSON.stringify(recheck)})`);
         await ctx.close();
-    }
+    });
 
     // ============ BELL ABSENT in a normal tab ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         await page.waitForTimeout(500);
         ok(await page.locator('#notify-bell-btn').count() === 0, 'Bell: hidden in a plain browser tab');
         await ctx.close();
-    }
+    });
 
     // ============ THEMED MANIFEST (icon follows theme at install time) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         await ctx.addInitScript(() => {
             localStorage.setItem('pelmeniboiler-mode', 'lcd');
@@ -491,14 +524,14 @@ try {
         ok(mResp.theme_color === '#4169E1' && mResp.icons[0].src.includes('techelet'),
             `Techelet manifest carries themed colours + icons (${mResp.theme_color})`);
         await ctx.close();
-    }
+    });
 
     // ============ Windows are drawn once, in place (no layout shift) ============
     // pbArrange (theme-loader.js) arranges them before the first paint; they used to be drawn
     // at their CSS spots and pushed apart seconds later. The Hebrew visitor waits for the
     // hub's translation instead, and every visitor for web fonts still on their way (here held
     // back 800 ms). Same arrangement either way: nothing overlaps.
-    for (const [w, h, locale, slowFonts] of [[1366, 768, 'en-US'], [800, 600, 'en-US'], [1366, 768, 'he-IL'], [1280, 800, 'en-US', true]]) {
+    for (const [w, h, locale, slowFonts] of [[1366, 768, 'en-US'], [800, 600, 'en-US'], [1366, 768, 'he-IL'], [1280, 800, 'en-US', true]]) test(async () => {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale });
         if (slowFonts) await ctx.route(/\.woff2?(\?|$)/, async (route) => { await new Promise((res) => setTimeout(res, 800)); route.continue(); });
         const page = await ctx.newPage();
@@ -516,10 +549,10 @@ try {
         });
         ok(r.cls < 0.001 && r.open >= 3 && r.overlaps === 0, `Hub at ${w}×${h} (${locale}${slowFonts ? ', slow fonts' : ''}): windows drawn once, in place (${JSON.stringify(r)})`);
         await ctx.close();
-    }
+    });
 
     // ============ SOFRUT multiplex (no page scroll on wide screens) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/tools/sofrut.html`, { waitUntil: 'load' });
@@ -532,10 +565,10 @@ try {
         ok(r.display === 'grid' && r.panes === 6 && r.pageScroll <= 1,
             `Sofrut: 6 panes multiplexed in a grid, no page scroll (${JSON.stringify(r)})`);
         await ctx.close();
-    }
+    });
 
     // ============ APP LIBRARY (baked) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -555,10 +588,10 @@ try {
         ok(lib.exists && lib.hoiItems === 2 && lib.demoArticleFolders >= 1 && lib.demos >= 3 && !lib.workbench,
             `App library: hoi4 folder + per-article demo folders, graflect.workbench suppressed (${JSON.stringify(lib)})`);
         await ctx.close();
-    }
+    });
 
     // ============ TRAY: minimized windows + calendar clock ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -584,10 +617,10 @@ try {
         const trayAfter = await page.locator('#tray-icons .tray-icon').count();
         ok(reopened && trayAfter === 0, 'Tray: clicking the icon restores the window');
         await ctx.close();
-    }
+    });
 
     // ============ TRAY IS THE LAUNCHER (wide): logo, settings, clock window ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -708,10 +741,10 @@ try {
         });
         ok(about.p <= about.h2 + 2, `About: description no wider than the name heading (${JSON.stringify(about)})`);
         await ctx.close();
-    }
+    });
 
     // ============ RESET BUTTON: clears state + caches ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         await ctx.addInitScript(() => {
             // Init scripts run on EVERY navigation — including the post-reset
@@ -738,10 +771,10 @@ try {
         ok(after.theme === null && after.glass === null && !after.glassClass,
             `Reset button clears saved state and reloads clean (${JSON.stringify(after)})`);
         await ctx.close();
-    }
+    });
 
     // ============ FONTS: every face loads, WOFF2 only, emoji monochrome ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         const fontUrls = [];
@@ -777,10 +810,10 @@ try {
             `Fonts: browsers fetch WOFF2, never TTF (${fontUrls.map((u) => u.split('/').pop()).join(', ')})`);
         ok(r.ink > 200 && r.colour === 0, `Fonts: Twemoji renders monochrome (ink=${r.ink}, colour=${r.colour})`);
         await ctx.close();
-    }
+    });
 
     // ============ IMAGES: <picture>, modern formats, sizes, e-ink never fetches originals ============
-    {
+    test(async () => {
         const fetched = async (mode) => {
             const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
             await ctx.addInitScript((m) => localStorage.setItem('pelmeniboiler-mode', m), mode);
@@ -824,10 +857,10 @@ try {
         const eink = await fetched('eink');
         ok(eink.urls.some((u) => u.endsWith('-eink.png')) && !eink.urls.some((u) => u.startsWith('/photos/')),
             `Images: e-ink mode loads pre-dithered files, never the original PNGs (${eink.urls.filter((u) => u.startsWith('/photos/')).length} originals)`);
-    }
+    });
 
     // ============ TILED DESKTOP: no-JS layout + hidden developer preview ============
-    {
+    test(async () => {
         const PANES = ['blog-window', 'app-library', 'music-window', 'about-window'];
         const layout = (page) => page.evaluate((ids) => {
             const vw = innerWidth, vh = innerHeight;
@@ -980,10 +1013,10 @@ try {
         });
         ok(st.h >= 320 && st.w > 1000 && st.devTab, `Dev tiles: settings opens as a tall full-width pane, dev tab stays visible (${JSON.stringify(st)})`);
         await tctx.close();
-    }
+    });
 
     // ============ WINDOW MANAGER: pointer drag, clamp, raise, persistence, a11y ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -1048,10 +1081,10 @@ try {
         });
         ok(a11y.named === a11y.total && a11y.closeLabelled && a11y.iconsHidden, `WM: windows are named regions, close buttons labelled, title icons hidden from screen readers (${JSON.stringify(a11y)})`);
         await ctx.close();
-    }
+    });
 
     // ============ EMOJI: our glyphs as SVG, never the OS colour font ============
-    {
+    test(async () => {
         const EXT = /\p{Extended_Pictographic}/u;
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         await ctx.addInitScript(() => localStorage.setItem('pelmeniboiler-mode', 'lcd'));
@@ -1160,12 +1193,12 @@ try {
         ok(ev.layers > 1000 && ev.distinct, `Emoji viewer: each character shows the rest of the font stack beside the winner (${ev.layers} layers)`);
         ok(ev.offTheme.length === 0, `Emoji viewer: theme colours only, no shadows or rounded corners (${JSON.stringify(ev.offTheme)})`);
         await vctx.close();
-    }
+    });
 
     // ============ EMOJI FONTS STAY ON THE SHELF ============
     // With every symbol drawn from the sprite, ordinary pages must never
     // download an emoji font (they are megabytes each).
-    {
+    test(async () => {
         for (const url of ['/', '/blog/sunshine/en/', '/screensaver/']) {
             const ctx = await browser.newContext({ serviceWorkers: 'block' });
             const page = await ctx.newPage();
@@ -1177,10 +1210,10 @@ try {
             ok(fonts.length === 0, `Emoji fonts: ${url} downloads none (${fonts.join(', ') || 'none'})`);
             await ctx.close();
         }
-    }
+    });
 
     // ============ KEYBOARD ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
@@ -1231,10 +1264,10 @@ try {
         await page.keyboard.press('w');
         ok(theme2 === theme3 && (await at()) === here, `Keys: letter keys can be switched off (${theme2} = ${theme3}, focus stayed on ${here})`);
         await ctx.close();
-    }
+    });
 
     // ============ SEARCH (the blog list's box) ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const page = await ctx.newPage();
         const asked = [];
@@ -1281,16 +1314,19 @@ try {
         const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const p2 = await c2.newPage();
         await p2.goto(`${BASE}/search/`, { waitUntil: 'load' });
+        // (It forwards to /#search: wait for that page, or the wait below can end with the page it leaves.)
+        await p2.waitForURL(/#search$/, { timeout: 8000 }).catch(() => {});
         await p2.waitForFunction(() => document.activeElement?.id === 'blog-search', null, { timeout: 8000 }).catch(() => {});
-        ok(await p2.evaluate(() => location.hash === '#search' && document.activeElement?.id === 'blog-search'), 'Search: /search lands in the box');
+        const landed = await p2.evaluate(() => ({ hash: location.hash, focus: document.activeElement?.id || document.activeElement?.tagName, box: !document.getElementById('blog-search-box')?.hidden }));
+        ok(landed.hash === '#search' && landed.focus === 'blog-search', `Search: /search lands in the box (${JSON.stringify(landed)})`);
         await c2.close();
-    }
+    });
 
     // ============ ONLY THE SLICES A PAGE NEEDS ============
     // Garamond and FairfaxHD are cut into unicode-range slices, and the emoji
     // sprite into a shared core plus a per-page set (build/font-slices.py,
     // build/emoji.mjs splitSprites).
-    {
+    test(async () => {
         const load = async (url) => {
             const ctx = await browser.newContext({ serviceWorkers: 'block' });
             const page = await ctx.newPage();
@@ -1334,13 +1370,13 @@ try {
                 `Emoji: settings icons load when settings opens, not before (early=${early}, parked=${parked}, fetched=${got.length}, ${JSON.stringify(after)})`);
             await ctx.close();
         }
-    }
+    });
 
     // ============ THE HUB TRAVELS LIGHT ============
     // Pre-rendered in English with its chrome baked in: an English visitor
     // fetches no translations, no modules, and only the one text font. The
     // gallery background uses the encoded photos, never the originals.
-    {
+    test(async () => {
         const ctx = await browser.newContext({ serviceWorkers: 'block' });
         const page = await ctx.newPage();
         const hits = [];
@@ -1353,10 +1389,10 @@ try {
         const photos = (await (await fetch(`${BASE}/screensaver/photos.json`)).json()).photos;
         ok(photos.length > 10 && photos.every((p) => /^\/img\/.*\.webp$/.test(p.src) && p.full), `Gallery/screensaver: every photo is served as an encoded WebP (${photos.length} photos)`);
         await ctx.close();
-    }
+    });
 
     // ============ LEGACY ROOT URLS + HUB HEAD ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ javaScriptEnabled: false });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/dixie_and_vegas.html`, { waitUntil: 'load' });
@@ -1372,10 +1408,10 @@ try {
         ok(head.charsetFirst && head.desc && /\.png$/.test(head.og) && head.audioInBody,
             `Hub head: charset first, description, PNG og:image, <audio> in body (${JSON.stringify(head)})`);
         await ctx.close();
-    }
+    });
 
     // ============ OFFLINE PWA ============
-    {
+    test(async () => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
@@ -1391,10 +1427,9 @@ try {
         const cards = await page.locator('#blog-posts-list .blog-post').count().catch(() => 0);
         ok(cards >= 6, `Offline: hub renders from cache (${cards} cards)`);
         await ctx.close();
-    }
-} finally {
+    });
     // --- ARIA stamped by build/aria.mjs, kept live by the runtime ---
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
@@ -1434,10 +1469,10 @@ try {
         ok(opened === 'true' && live.expanded === 'false' && live.tab === 'true' && live.panel && live.pressed === 'false,true',
             `ARIA: states follow the UI — dropdown, keyboard tab switch, filter toggle (${JSON.stringify(live)})`);
         await ctx.close();
-    }
+    });
 
     // ============ /ct125/: the manual app ============
-    {
+    test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         const page = await ctx.newPage();
         const errors = [], imgs = [];
@@ -1691,7 +1726,7 @@ try {
             await p2.click('#bedit');
             const labels = await p2.evaluate(() => [...document.querySelectorAll('#byear .custom-dropdown-item')].map((o) => o.textContent).join(' / '));
             await p2.click('#byear .custom-dropdown-toggle'); await p2.click('#byear .custom-dropdown-item[data-value="2023:2024"]'); await p2.click('#bsave');
-            await p2.waitForFunction(() => /JA65/.test(document.querySelector('.bike-year')?.textContent || '') && /2023/.test(document.querySelector('#sub').textContent));
+            await p2.waitForFunction(() => /JA65/.test(document.querySelector('.bike-year')?.textContent || '') && /2023/.test(document.querySelector('#sub')?.textContent || ''));
             await p2.click('.tabs [data-v=service]');
             const y = await p2.evaluate(() => ({ unit: document.querySelector('.box .bh h3').textContent, filter: [...document.querySelectorAll('.chk .nm2')].some((n) => /oil filter$/i.test(n.firstChild.textContent.trim())), pn: document.querySelector('#shopbox')?.textContent.includes('15412-MGS-D21'), tools: !document.querySelector('.tabs [data-v=tools]').hidden }));
             y.labels = labels;
@@ -1699,7 +1734,7 @@ try {
             const codes = await p2.evaluate(() => document.querySelectorAll('#v-codes .dt').length);
             ok(/^(12,000 km|7,500 mi)$/.test(y.unit) && y.filter && y.pn && y.tools && codes === 3 && /2022 \(JA55\) \/ 2023 \(JA65\)/.test(y.labels), `CT125: the 2023+ year has its km schedule, oil filter part, tools and both code tables (${JSON.stringify({ ...y, codes })})`);
             await p2.click('#bedit'); await p2.click('#byear .custom-dropdown-toggle'); await p2.click('#byear .custom-dropdown-item[data-value="2021:2021"]'); await p2.click('#bsave');
-            await p2.waitForFunction(() => /2021/.test(document.querySelector('#sub').textContent));
+            await p2.waitForFunction(() => /2021/.test(document.querySelector('#sub')?.textContent || ''));
             await p2.close();
         }
 
@@ -1757,10 +1792,10 @@ try {
                 `CT125: a PDF shows its fingerprint, and a listed one is recognised with its page offset (${JSON.stringify({ fp, ...got })})`);
         }
         await ctx.close();
-    }
+    }, { slow: true });
 
     // Roundup: page-level regressions found by a sweep of every page, theme and screen size.
-    {
+    test(async () => {
         const lum = (c) => { const m = c.match(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/); const v = m ? m.slice(1, 4).map(Number) : c.match(/[\d.]+/g).slice(0, 3).map((x) => x / 255); return v.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0); };
         const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
         const themed = async (theme, view = { viewport: { width: 1280, height: 800 } }) => { const c = await browser.newContext({ ...view, serviceWorkers: 'block' }); await c.addInitScript((t) => { localStorage.setItem('pelmeniboiler-theme', t); localStorage.setItem('pelmeniboiler-mode', 'lcd'); }, theme); return c; };
@@ -1803,10 +1838,10 @@ try {
         for (let i = 0; i < 30; i++) { await pf.goto(`${BASE}/`, { waitUntil: 'load' }); await pf.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && /color/i.test(a.transitionProperty || ''))); const [bar, text, bg] = await pf.evaluate(() => { const t = getComputedStyle(document.querySelector('.title-bar')); return [t.backgroundColor, getComputedStyle(document.body).color, getComputedStyle(document.body).backgroundColor].concat([t.color]); }).then((v) => [[v[3], v[0]], [v[1], v[2]]]).then(([a, b]) => [ratio(...a), ratio(...b), 0]); worst = Math.min(worst, bar, text); }
         await cf.close();
         ok(worst >= 3, `Roundup: Funky's random palettes stay readable (worst contrast over 30 draws ${worst.toFixed(2)})`);
-    }
+    }, { slow: true });
 
     // A link to a window opens it: the clock link in the proportional-hours post, and arriving at /index.html#zman-clock-window.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage();
         const isOpen = () => p.evaluate(() => { const w = document.getElementById('zman-clock-window'); return !!w && getComputedStyle(w).display !== 'none' && !w.classList.contains('init-closed'); });
@@ -1819,11 +1854,11 @@ try {
         const onArrival = await isOpen();
         await c.close();
         ok(!before && fromLink && onArrival, `Window links: the clock link opens shaon.zmanim, and so does arriving with its hash (${JSON.stringify({ before, fromLink, onArrival })})`);
-    }
+    });
 
     // The vault: a translation that makes the author a man, adds a dash she didn't write, drops her
     // semicolon, or misnames a settled term is caught; a faithful one isn't.
-    {
+    test(async () => {
         const { judge, loadRules } = await import('../build/vault-check.mjs');
         const rules = await loadRules();
         const rulesOf = (lang, en, t) => judge(rules, lang, en, t).map((h) => h.rule).sort();
@@ -1847,10 +1882,10 @@ try {
         const rows = await ev.evaluate(ev.dictionarySystem(await ev.graflectData()));
         const right = rows.reduce((a, r) => a + r.right, 0), words = rows.reduce((a, r) => a + r.words, 0);
         ok(rows.length >= 8 && right / words >= 0.6, `Graflect grader: the dictionary spells ${(100 * right / words).toFixed(0)}% of held-out words as she does, over ${rows.length} articles`);
-    }
+    });
 
     // The Graflect queue: lines with no Graflect, drafted from the dictionary, published (mocked) as one commit.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         let tree = null;
@@ -1893,10 +1928,10 @@ try {
             && JSON.stringify(committed) === JSON.stringify(['localization/sunshine.json', 'localization/tl-status.json'])
             && sun && fixtureQueue.files.sunshine.slice(1).every(({ key }) => /[\uE000-\uF8FF]/.test(sun.gt[key] || '')) && left === '{}' && !errs.length,
             `Graflect queue: uses a built draft where there is one, drafts the rest in SLUG from the dictionary, marks Latin, publishes the file and the tracker in one commit (${JSON.stringify({ built, n, committed, left, errs })})`);
-    }
+    });
 
     // The Graflect queue spells text at every depth (inside <i>, <b>, <li>…), keeps the tags, and leaves keyboard keys alone.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         const line = '<i>Like paper, no less.</i> I <b>use</b> the <kbd>HEEL</kbd> key';
@@ -1915,10 +1950,10 @@ try {
         const inside = (tag) => ((saved.match(new RegExp(`<${tag}>(.*?)</${tag}>`)) || [])[1] || '');
         ok(segs.length === 5 && /[\uE000-\uF8FF]/.test(inside('i')) && !/[A-Za-z]{3}/.test(inside('i')) && /[\uE000-\uF8FF]/.test(inside('b')) && saved.includes('<kbd>HEEL</kbd>') && !errs.length,
             `Graflect queue: spells the text inside formatting, keeps the tags, leaves keys alone (${JSON.stringify({ segs, kbd: saved.includes('<kbd>HEEL</kbd>'), errs })})`);
-    }
+    });
 
     // Translation review: lines with back-translations, questions with options; her answers go back as one commit.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await acceptDialogs(p, 'Is this the right word for tyres?');
@@ -1963,10 +1998,10 @@ try {
         ok(shown.lines > 20 && shown.backs > 40 && shown.qs > 5 && shown.en.trim() && tree && tree.tree[0].path === 'vault/reviews/ct125.json'
             && q.status === 'answered' && q.answer.pick === 1 && q.thread.at(-1).who === 'wendy' && asked.thread[0].text === 'Is this the right word for tyres?' && switched === 2 && !errs.length,
             `Translation review: shows lines, back-translations and questions; sends her pick, note and new question as one commit; switching articles shows the new one's questions (${JSON.stringify({ shown: { ...shown, en: undefined }, switched, errs })})`);
-    }
+    });
 
     // The daylight figure: the north pole turns the axis through the year, dated in the Hebrew calendar.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/you-should-sometimes-tell-time-using-proportional-hours.html`, { waitUntil: 'load' });
@@ -2005,12 +2040,12 @@ try {
             `Hours figure: midday moves through the year, e-ink buttons step the date, the zine drops the controls, Time has ⌛ (${JSON.stringify({ h0, h1, lcdButtons, einkButtons, einkStill, e0: e0.date, e1: e1.date, zine, timeIcon })})`);
         ok(!caption && w0 !== w1 && held && later.date !== before.date && !errs.length,
             `Daylight figure: walks through the year until focused; keys move the date (${JSON.stringify({ caption, w0, w1, held, before: before.date, later: later.date, errs })})`);
-    }
+    });
 
     // Comments (scripts/comments.js, against a fake worker): names are addresses, flags are drawn by the site, dates
     // are the site's calendar, the form is the theme's and says what it posts under, a reply sits under what it
     // answers and is sent with it; the emails' page (tools/comments.html) shows the comment and puts it up.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         const posted = [];
@@ -2068,10 +2103,10 @@ try {
         ok(before.ip === '198.51.100.9' && before.text === 'Held one' && before.up && !before.down && after.status === 'Up.' && !after.up && after.down && mod.token === tok && mod.action === 'publish' && !errs.length,
             `Comments: the email's page shows the comment and puts it up, then can take it down (${JSON.stringify({ before, after, mod, errs })})`);
         await c.close();
-    }
+    });
 
     // Sofrut II: emoji typed into the post are drawn live by the site's fonts (CLAUDE, Standard, the stack), never the device's.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
@@ -2089,11 +2124,11 @@ try {
         ok(r.family === 'CLAUDE' && r.claude && r.standard && r.symbola && r.joined && !r.swapped && !errs.length,
             `Sofrut II: emoji are drawn live by the site's fonts as they're typed (${JSON.stringify({ ...r, errs })})`);
         await c.close();
-    }
+    });
 
     // Sofrut II: a picture from this device shows in the post as it's written, and sending puts it beside the post
     // (photos/<slug>/<name>, its own blob), the post pointing there.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         let tree = null, blob = null;
@@ -2131,12 +2166,12 @@ try {
         ok(shown && shown.src === '/photos/_upload/my-dog.png' && shown.data.startsWith('data:image/png') && blob && blob.encoding === 'base64' && pic && pic.path === 'photos/picture-test/my-dog.png' && pic.sha === 'pic1'
             && post && post.content.includes('src="/photos/picture-test/my-dog.png"') && !post.content.includes('data:image') && !errs.length,
             `Sofrut II: a picture from this device shows as written, and goes up beside the post (${JSON.stringify({ shown, paths, errs })})`);
-    }
+    });
 
     // Sofrut II: a picture in the post, clicked, can be put in another's place (🔄, its description asked again) or taken
     // out (🗑️; a review's art back to its kind's mark, which takes a picture the same way). A tall one is drawn as the post
     // draws it (not stretched), and the e-ink preview dithers the pictures not sent yet.
-    {
+    test(async () => {
         const sharp = (await import('sharp')).default;
         const pic = (w, h) => sharp({ create: { width: w, height: h, channels: 3, background: { r: 200, g: 60, b: 40 } } }).png().toBuffer();
         const [tall, wide, square] = await Promise.all([pic(400, 600), pic(1200, 400), pic(500, 500)]);
@@ -2186,11 +2221,11 @@ try {
             && !Object.values(out.j).includes('A caption') && mark && mark.includes('📖') && markBar && !/review-art" src/.test(art) && !/pic-on|srcset/.test(art)
             && dith.length === 1 && dith[0] && !errs.length,
             `Sofrut II: a picture is replaced or deleted with a click, tall ones keep their shape, and e-ink preview dithers them (${JSON.stringify({ box, bar, was, mark, markBar, dith, errs, art: art.slice(0, 600) })})`);
-    }
+    });
 
     // Sofrut II: inline tags start and stop at the caret, notes for Claude stay out of the article,
     // one click publishes both files to GitHub (mocked), and pasted translation replies survive prose and fences.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         let tree = null; const calls = [];
@@ -2249,11 +2284,11 @@ try {
         const noteKey = Object.keys(notes)[0];
         ok(noteKey && notes[noteKey][0].text === 'prose' && notes[noteKey][0].note === 'keep the pun' && /Back to prose\./.test(en2[noteKey]) && !/data-tl|span/.test(JSON.stringify(en2)) && paths.includes(`localization/notes/${prefix}.json`) && kept === 1 && errs.length === 0,
             `Sofrut II: a translator note stays out of the English, goes to localization/notes/ and is published with it (${JSON.stringify({ notes, paths, kept, errs })})`);
-    }
+    });
 
     // Sofrut II: details (a summary that opens), a post in progress opened from its pull request and published
     // back to the same branch, and the theme's scrollbar on the article pane.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         const files = {}; let tree = null, msg = '', patched = '';
@@ -2318,11 +2353,11 @@ try {
         ok(listed.length === 1 && /Folding Test/.test(listed[0]) && back.sum === 'Open me' && back.open && back.title === 'Folding Test' && /refs\/heads\/sofrut\/folding-test$/.test(patched) && msg === 'Post: Folding Test' && /pull\/7/.test(pub)
             && json2.en.foldt_details1 === '<summary>Open me now</summary><p>Inside, folded. Still inside.</p>' && errs.length === 0,
             `Sofrut II: a post in progress opens from its pull request's branch and publishes back to it (${JSON.stringify({ listed, back, patched, msg, pub, errs })})`);
-    }
+    });
 
     // Sofrut II: a Cloute (Wendy and a Claude talking) and Claudementary written fresh, as the posts have them,
     // then opened again from the post's pull request: shown as they were written, and written back the same.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         const files = {};
@@ -2382,11 +2417,11 @@ try {
             && html2.includes('<span class="claude-mark" aria-hidden="true">🌞‍😊</span><span data-key="talk_cap1"></span>') && html2.replace('🌞‍😊</span><span data-key="talk_cap1">', '🌞‍🤓</span><span data-key="talk_cap1">') === files['blog/talk-test.html'] && !errs.length,
             `Sofrut II: a Cloute and Claudementary open again as written, write back the same, and edit in place (${JSON.stringify({ back, same, quote: en2.talk_quote2, errs })})`);
         await c.close();
-    }
+    });
 
     // Sofrut II, round two: description, the site's calendar (never the browser's), shortcuts, undo,
     // source view that can't run code, themed cursors, and a sheet the window manager leaves alone.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         await c.addInitScript(() => { localStorage.setItem('pelmeniboiler-theme', 'moroz'); localStorage.setItem('pelmeniboiler-mode', 'lcd'); });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
@@ -2434,11 +2469,11 @@ try {
             `Sofrut II: HTML from source view is cleaned before it can run (${JSON.stringify({ ran, cleaned })})`);
         ok(look.doc && /17303F/i.test(look.body) && look.dlgBar === 'url' && !look.sheetIsWindow && errs.length === 0,
             `Sofrut II: themed cursors everywhere, no plain OS arrow on dialog title bars (${JSON.stringify({ ...look, errs })})`);
-    }
+    });
 
     // Sofrut II, found by trying to break it: formatting across paragraphs, dialogs keeping the selection
     // (links, abbreviations), and blocks nested by broken source.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' }); await p.waitForSelector('#dlg-props:not([hidden])');
@@ -2457,69 +2492,80 @@ try {
         await c.close();
         ok(/<abbr title="Vilna Gaon">GRA<\/abbr>/.test(across) && /<a href="https:\/\/example.com\/m">manual<\/a>/.test(across) && (across.match(/<i>/g) || []).length === 2 && /<\/i><\/p><p><i>/.test(across) && !/<(p|h2)\b[^>]*>[^<]*<(b|i)>[^<]*<p>/.test(nested) && /<aside>one<br>two<\/aside>/.test(nested) && errs.length === 0,
             `Sofrut II: formatting across paragraphs, dialogs keep the selection, nested blocks unwrapped (${JSON.stringify({ across: across.slice(0, 220), nested })})`);
-    }
+    });
 
     // Sofrut II: File → Open takes a published post from the repository (mocked with the sources here) and,
     // left alone, writes back the very same files; an edit changes only what was edited; a sketch goes in as an SVG.
-    {
-        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
-        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
-        const SRC = process.cwd();
-        await c.route('https://api.github.com/**', async (route) => {
-            const m = new URL(route.request().url()).pathname.match(/\/contents\/(.+)$/);
-            const f = m && path.join(SRC, decodeURIComponent(m[1]));
-            const body = f && f.startsWith(SRC) ? await fs.readFile(f).catch(() => null) : null;
-            route.fulfill({ status: body ? 200 : 404, headers: { 'access-control-allow-origin': '*' }, body: body || '{}' });
-        });
-        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
-        await p.keyboard.press('Escape');
-        await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0, null, { timeout: 5000 }).catch(() => {});
-        const posts = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8')).filter((x) => x.translationSource && x.slug);
-        const open = async (i) => {
-            await p.click('#doc'); await p.keyboard.press('Control+O');
-            await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });   // so "done" can't be the old status
-            await p.click(`#open-list button[data-i="${i}"]`);
-            await p.waitForFunction(() => !document.querySelector('.pel-dialog') && !['·', 'opening…'].includes(document.querySelector('#pub-status').textContent));
-        };
-        const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json'), notes: await p.inputValue('#out-notes') }; await p.keyboard.press('Escape'); return o; };
-        // The post as a reader sees it in English (its title and description aside: the editor writes those itself).
-        const reads = (html, json) => p.evaluate(([h, j]) => {
-            const en = JSON.parse(j).en || {}, a = new DOMParser().parseFromString(h, 'text/html').querySelector('article');
-            a.querySelectorAll('script, style').forEach((e) => e.remove()); [...a.children].forEach((e) => { if (e.matches('h1#title, p[data-key$="_desc"]')) e.remove(); });
-            a.querySelectorAll('[data-key]').forEach((e) => { const k = e.getAttribute('data-key'); if (k in en) e.innerHTML = en[k]; });
-            return JSON.stringify({ text: a.textContent.replace(/\s+/g, ' ').trim(), imgs: [...a.querySelectorAll('img')].map((i) => i.getAttribute('src')), alts: [...a.querySelectorAll('[data-alt-key],[data-aria-key]')].map((e) => en[e.getAttribute('data-alt-key') || e.getAttribute('data-aria-key')] || ''),
-                cloutes: a.querySelectorAll('.cloute').length, boxes: a.querySelectorAll('.claude-box').length });
-        }, [html, json]);
-        const differ = [], hidden = [], badEdit = [], badAnew = [];
-        for (let i = 0; i < posts.length; i++) {
-            await open(i);
-            const o = await files(), pre = posts[i].translationSource;
-            const html0 = await fs.readFile(path.join(SRC, 'blog', posts[i].filename), 'utf-8'), json0 = await fs.readFile(path.join(SRC, 'localization', `${pre}.json`), 'utf-8'), j0 = JSON.parse(json0);
-            const same = o.html === html0 && o.json === json0
-                && o.notes === await fs.readFile(path.join(SRC, 'localization/notes', `${pre}.json`), 'utf-8').catch(() => '');
-            if (!same) differ.push(posts[i].slug);
-            // Every word the article has (a Cloute's, a Claudementary's, an older post's sections') is shown, and can be changed where it stands.
-            const unseen = await p.evaluate(([h, en, pre]) => [...new Set([...new DOMParser().parseFromString(h, 'text/html').querySelectorAll('article [data-key]')].map((e) => e.getAttribute('data-key')))]
-                .filter((k) => en[k] && en[k].replace(/<[^>]+>/g, '').trim() && k !== `${pre}_title` && k !== `${pre}_desc`)
-                .filter((k) => { const e = document.querySelector(`#doc [data-key="${CSS.escape(k)}"]`); return !(e && e.isContentEditable && e.textContent.trim()); }), [html0, j0.en, pre]);
-            if (unseen.length) hidden.push(`${posts[i].slug}: ${unseen.slice(0, 3).join(' ')}`);
-            // All of it changed at once: the page stays as it was, and only those keys' English changes.
-            const edited = await p.evaluate(() => [...document.querySelectorAll('#doc [data-key]')].filter((e) => e.isContentEditable && e.textContent.trim()).map((e) => { e.append(' ⁂'); return e.getAttribute('data-key'); }));
-            const o2 = await files(), j2 = JSON.parse(o2.json);
-            // A contents entry (pre_nav_x) follows its heading (pre_h2_x, pre_h3_x…), as the editor keeps them in step.
-            const follows = (k) => { const m = k.match(/_nav_(.+)$/); return !!m && edited.some((e) => e.endsWith(`_${m[1]}`) && /_h\d_/.test(e))
-                && j2.en[k] === j0.en[k].replace(/((?:<\/[^>]+>)*)$/, ' ⁂$1'); };
-            if (o2.html !== html0 || edited.some((k) => !(j2.en[k] || '').endsWith('⁂')) || Object.keys(j0.en).some((k) => !edited.includes(k) && j2.en[k] !== j0.en[k] && !follows(k))
-                || Object.keys(j0).some((l) => l !== 'en' && JSON.stringify(j0[l]) !== JSON.stringify(j2[l]))) badEdit.push(posts[i].slug);
-            // Written anew (as a new post, not over the old one), it reads the same.
-            await open(i);
-            await p.evaluate(() => { const k = 'pelmeniboiler-sofrut2-draft', d = JSON.parse(localStorage.getItem(k)); d.opened = null; localStorage.setItem(k, JSON.stringify(d)); });
-            await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
-            const o3 = await files();
-            if (await reads(o3.html, o3.json) !== await reads(html0, json0)) badAnew.push(posts[i].slug);
-            await p.evaluate(() => localStorage.removeItem('pelmeniboiler-sofrut2-draft')); await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+    test(async () => {
+        // The editor, in a context of its own: the sweep of every post below is shared among three of them.
+        const SRC = process.cwd(), errs = [];
+        const editor = async () => {
+            const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+            const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+            await c.route('https://api.github.com/**', async (route) => {
+                const m = new URL(route.request().url()).pathname.match(/\/contents\/(.+)$/);
+                const f = m && path.join(SRC, decodeURIComponent(m[1]));
+                const body = f && f.startsWith(SRC) ? await fs.readFile(f).catch(() => null) : null;
+                route.fulfill({ status: body ? 200 : 404, headers: { 'access-control-allow-origin': '*' }, body: body || '{}' });
+            });
+            await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+            await p.keyboard.press('Escape');
             await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0, null, { timeout: 5000 }).catch(() => {});
-        }
+            const open = async (i) => {
+                await p.click('#doc'); await p.keyboard.press('Control+O');
+                await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });   // so "done" can't be the old status
+                await p.click(`#open-list button[data-i="${i}"]`);
+                await p.waitForFunction(() => !document.querySelector('.pel-dialog') && !['·', 'opening…'].includes(document.querySelector('#pub-status').textContent));
+            };
+            const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json'), notes: await p.inputValue('#out-notes') }; await p.keyboard.press('Escape'); return o; };
+            // The post as a reader sees it in English (its title and description aside: the editor writes those itself).
+            const reads = (html, json) => p.evaluate(([h, j]) => {
+                const en = JSON.parse(j).en || {}, a = new DOMParser().parseFromString(h, 'text/html').querySelector('article');
+                a.querySelectorAll('script, style').forEach((e) => e.remove()); [...a.children].forEach((e) => { if (e.matches('h1#title, p[data-key$="_desc"]')) e.remove(); });
+                a.querySelectorAll('[data-key]').forEach((e) => { const k = e.getAttribute('data-key'); if (k in en) e.innerHTML = en[k]; });
+                return JSON.stringify({ text: a.textContent.replace(/\s+/g, ' ').trim(), imgs: [...a.querySelectorAll('img')].map((i) => i.getAttribute('src')), alts: [...a.querySelectorAll('[data-alt-key],[data-aria-key]')].map((e) => en[e.getAttribute('data-alt-key') || e.getAttribute('data-aria-key')] || ''),
+                    cloutes: a.querySelectorAll('.cloute').length, boxes: a.querySelectorAll('.claude-box').length });
+            }, [html, json]);
+            return { c, p, open, files, reads };
+        };
+        const { c, p, open, files, reads } = await editor();
+        const posts = JSON.parse(await fs.readFile(path.join(ROOT, 'blog/blog-manifest.json'), 'utf-8')).filter((x) => x.translationSource && x.slug);
+        const differ = [], hidden = [], badEdit = [], badAnew = [];
+        const first = { c, p, open, files, reads };
+        await Promise.all([0, 1, 2].map(async (share) => {
+            const { c, p, open, files, reads } = share ? await editor() : first;
+            for (let i = share; i < posts.length; i += 3) {
+                await open(i);
+                const o = await files(), pre = posts[i].translationSource;
+                const html0 = await fs.readFile(path.join(SRC, 'blog', posts[i].filename), 'utf-8'), json0 = await fs.readFile(path.join(SRC, 'localization', `${pre}.json`), 'utf-8'), j0 = JSON.parse(json0);
+                const same = o.html === html0 && o.json === json0
+                    && o.notes === await fs.readFile(path.join(SRC, 'localization/notes', `${pre}.json`), 'utf-8').catch(() => '');
+                if (!same) differ.push(posts[i].slug);
+                // Every word the article has (a Cloute's, a Claudementary's, an older post's sections') is shown, and can be changed where it stands.
+                const unseen = await p.evaluate(([h, en, pre]) => [...new Set([...new DOMParser().parseFromString(h, 'text/html').querySelectorAll('article [data-key]')].map((e) => e.getAttribute('data-key')))]
+                    .filter((k) => en[k] && en[k].replace(/<[^>]+>/g, '').trim() && k !== `${pre}_title` && k !== `${pre}_desc`)
+                    .filter((k) => { const e = document.querySelector(`#doc [data-key="${CSS.escape(k)}"]`); return !(e && e.isContentEditable && e.textContent.trim()); }), [html0, j0.en, pre]);
+                if (unseen.length) hidden.push(`${posts[i].slug}: ${unseen.slice(0, 3).join(' ')}`);
+                // All of it changed at once: the page stays as it was, and only those keys' English changes.
+                const edited = await p.evaluate(() => [...document.querySelectorAll('#doc [data-key]')].filter((e) => e.isContentEditable && e.textContent.trim()).map((e) => { e.append(' ⁂'); return e.getAttribute('data-key'); }));
+                const o2 = await files(), j2 = JSON.parse(o2.json);
+                // A contents entry (pre_nav_x) follows its heading (pre_h2_x, pre_h3_x…), as the editor keeps them in step.
+                const follows = (k) => { const m = k.match(/_nav_(.+)$/); return !!m && edited.some((e) => e.endsWith(`_${m[1]}`) && /_h\d_/.test(e))
+                    && j2.en[k] === j0.en[k].replace(/((?:<\/[^>]+>)*)$/, ' ⁂$1'); };
+                if (o2.html !== html0 || edited.some((k) => !(j2.en[k] || '').endsWith('⁂')) || Object.keys(j0.en).some((k) => !edited.includes(k) && j2.en[k] !== j0.en[k] && !follows(k))
+                    || Object.keys(j0).some((l) => l !== 'en' && JSON.stringify(j0[l]) !== JSON.stringify(j2[l]))) badEdit.push(posts[i].slug);
+                // Written anew (as a new post, not over the old one), it reads the same.
+                await open(i);
+                await p.evaluate(() => { const k = 'pelmeniboiler-sofrut2-draft', d = JSON.parse(localStorage.getItem(k)); d.opened = null; localStorage.setItem(k, JSON.stringify(d)); });
+                await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+                const o3 = await files();
+                if (await reads(o3.html, o3.json) !== await reads(html0, json0)) badAnew.push(posts[i].slug);
+                await p.evaluate(() => localStorage.removeItem('pelmeniboiler-sofrut2-draft')); await p.reload({ waitUntil: 'load' }); await p.keyboard.press('Escape');
+                await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0, null, { timeout: 5000 }).catch(() => {});
+            }
+            if (share) await c.close();
+        }));
+        [differ, hidden, badEdit, badAnew].forEach((a) => a.sort());
         ok(posts.length > 0 && !differ.length && !errs.length, `Sofrut II: every published post opens and, left alone, writes back byte for byte (${posts.length} posts${differ.length ? `; differ: ${differ.join(', ')}` : ''}${errs.length ? `; ${errs[0]}` : ''})`);
         ok(posts.length > 0 && !hidden.length, `Sofrut II: every published post's words are shown and editable, Cloutes, Claudementary and older posts' sections too (${hidden.join('; ') || 'all'})`);
         ok(posts.length > 0 && !badEdit.length, `Sofrut II: every word of every post changed at once changes only its English, never the page or another language (${badEdit.join(', ') || 'all'})`);
@@ -2552,13 +2598,13 @@ try {
             && o.html.includes('<meta name="pubDate" content="2026-11-18T00:00:00Z">') && !errs.length,
             `Sofrut II: an opened post's edit changes only what was edited; a deleted block's key goes in every language; a new one gets a fresh key; a sketch is an SVG (${JSON.stringify({ ro, sketch, newKey, untouched, errs })})`);
         await c.close();
-    }
+    }, { slow: true });
 
     // Sofrut II: the posts in progress (inprogress/) are listed and open from there, and are written back there; a post
     // saved as a .sefer (one file: the post, its English and translations, its pictures) opens from this device and,
     // left alone, writes back the same files; an opened post survives a reload; the post is drawn by the article's
     // own stylesheet, and what is only shown (a release's lines) is never written out.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block', acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         const SRC = process.cwd();
@@ -2646,13 +2692,13 @@ try {
         ok(!old.title && old.header && rel.title && rel.indent !== '0px' && rel.lines > 0 && rel.button && relOut.html === await src('blog/claude-emojis.html') && !/release-line|release-download/.test(relOut.html) && !errs.length,
             `Sofrut II: a post looks as it does on its page (its own header, the article's indents, a release's version and download), and what's only shown isn't written (${JSON.stringify({ old, rel, errs })})`);
         await c.close();
-    }
+    }, { slow: true });
 
     // Sofrut II (Tevet 5787): footnotes (a number in the text, its note at the end, written as the post has them and
     // read back the same), a picture pasted in, the related strip, a .sefer kept every two minutes, the changes against
     // what was opened, and the preview (the post's own page in a frame, in its languages, on a phone, with settings of
     // its own that leave the browser's alone). And the old post whose lists sat in paragraphs has real lists now.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         const SRC = process.cwd();
@@ -2703,6 +2749,8 @@ try {
         const fr = p.frameLocator('#pv-frames iframe').first();
         await fr.locator('article').waitFor({ timeout: 10000 }).catch(() => {});
         await fr.locator('nav.related li').first().waitFor({ timeout: 5000 }).catch(() => {});
+        // (Its words are put in after the article shows: on a busy machine, a moment later.)
+        await fr.locator('article', { hasText: 'Edited!' }).filter({ hasText: 'The source, page 4.' }).waitFor({ timeout: 10000 }).catch(() => {});
         const pv = { text: await fr.locator('article').innerText().catch(() => ''), related: await fr.locator('nav.related li').count().catch(() => 0) };
         ok(/~ p1/.test(chg) && /<ins> Edited!<\/ins>/.test(chg) && /Edited!/.test(pv.text) && /The source, page 4\./.test(pv.text) && pv.related > 0,
             `Sofrut II: the changes show the words put in, and the preview is the post's page as it will be (${JSON.stringify({ chg: chg.replace(/<[^>]+>/g, ' ').slice(0, 120), related: pv.related })})`);
@@ -2723,12 +2771,12 @@ try {
         for (const l of ['en', 'he', 'ja']) { await t.goto(`${BASE}/blog/this-blog-now-supports-rss/${l}/`, { waitUntil: 'domcontentloaded' }); lists.push(await t.evaluate(() => ({ ol: document.querySelectorAll('article ol[data-key="tbns_p3"] > li').length, ul: document.querySelectorAll('article ul[data-key] > li').length, inP: document.querySelectorAll('article p ul, article p ol').length, aside: !!document.querySelector('article aside[data-key="tbns_aside1"]') }))); }
         ok(lists.every((x) => x.ol === 2 && x.ul === 13 && !x.inP && x.aside), `Old posts: the RSS post's lists are lists in every language (${JSON.stringify(lists)})`);
         await t.close();
-    }
+    }, { slow: true });
 
     // Sofrut II's 📚 review: an entry in her reading log. A card (its art, title, by, ISBN, length, link, the seal of
     // recommendation and the stamp of quality) at the start of the post, the keyword, and the log's strip at the bottom,
     // which shows the entries around this one with it marked; written as the post has them and opened again the same.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
         await c.route('**/blog/blog-manifest.json', async (route) => {
@@ -2797,11 +2845,11 @@ try {
         const again = await files();
         ok(/class="review-stamp"[^>]*--turn: -4\d+deg/.test(again.html) && !/held|press-ghost/.test(again.html), `Sofrut II: a stamp is picked up off the card and pressed anew (${(again.html.match(/class="review-stamp"[^>]*/) || [''])[0]})`);
         await c.close();
-    }
+    });
 
     // The site's tooltip: a title shows beside the cursor in the theme's colours instead of the system's; the
     // title comes off while the pointer is on it (page scripts still read it) and goes back when it leaves.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage();
         await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
@@ -2828,11 +2876,11 @@ try {
         ok(key.focused && key.shown && /^Bold/.test(key.text) && key.under && key.left === 0 && esc && /^Italic/.test(next) && /^Bold/.test(mouse),
             `Tooltip: from the keyboard, under what has focus; Escape hides it; the mouse takes over (${JSON.stringify({ key, esc, next, mouse })})`);
         await c.close();
-    }
+    });
 
     // type.ime on the Graflect article: space opens the chooser and it stays open (a disabled editor used to
     // lose focus, which reset it at once); Enter takes the dictionary's spelling; a mouse click picks too.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1300, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/graflect/en/`, { waitUntil: 'load' });
@@ -2850,11 +2898,11 @@ try {
         const glyphs = (s) => [...s].filter((ch) => ch >= '' && ch <= '').length;
         ok(open && glyphs(first) > 0 && first.endsWith(' ') && !/the/.test(second) && glyphs(second) === 2 * glyphs(first) && errs.length === 0,
             `type.ime: the chooser stays open; Enter and a click both write Graflect (${JSON.stringify({ open, first, second, errs })})`);
-    }
+    });
 
     // The spelling test: one word at a time, glyphs as she types, answers kept across a reload, and the
     // download holds them (the models' answers are never on the page).
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 800 }, acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/spelltest.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.getElementById('word').textContent);
@@ -2869,11 +2917,11 @@ try {
         await c.close();
         ok(first && second && first !== second && /[-].* \/ .*[-]/.test(glyphs) && /1 answered/.test(count) && resumed === second && saved.answers[first] === 'kæt/kát' && words === 80 && !errs.length,
             `Spelling test: a word at a time, glyphs as she types, kept across a reload, downloadable (${JSON.stringify({ first, second, resumed, glyphs, count, saved: saved.answers, words, errs })})`);
-    }
+    });
 
     // The sentence test: a line at a time, shown in its passage (Hebrew lines read right to left), glyphs
     // as she types, kept across a reload and downloadable; and the passages never write G-d out.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 800 }, acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/sentbench.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.getElementById('word').textContent);
@@ -2893,11 +2941,11 @@ try {
         ok(/Jane Eyre/.test(title) && first.startsWith('Anybody') && here === second && /[-]/.test(glyphs) && /1 answered/.test(count) && saved.answers['eyre:1'] === 'enībxdī mē blēm mī'
             && hebrew === 'rtl' && passages.length === 7 && !written.length && !name.length && !errs.length,
             `Sentence test: a line at a time in its passage, Hebrew right to left, kept and downloadable, G-d never written out (${JSON.stringify({ title, first: first.slice(0, 20), here: (here || '').slice(0, 20), count, saved: saved.answers, hebrew, written, name, errs })})`);
-    }
+    });
 
     // The sentence test names letters Graflect doesn't have as she types (a plain a or o), word by word, and lets
     // the censored Name and Latin in ‹› pass.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/sentbench.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.getElementById('word').textContent);
@@ -2906,11 +2954,11 @@ try {
         await c.close();
         ok(/a in “haz”/.test(stray) && /o in “ov”/.test(stray) && !/G-D|Adèle|hæz/.test(stray) && clean === '' && !errs.length,
             `Sentence test: letters Graflect doesn't have are named as she types (${JSON.stringify({ stray, clean, errs })})`);
-    }
+    });
 
     // The flag tweaker: every flag, with how it's drawn; filters; a call on many flags at once, kept in this browser
     // and downloaded as the file the build reads (build/flag-tweaks.json).
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/flagtweak.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#grid .tile').length > 300);
@@ -2925,11 +2973,11 @@ try {
         await c.close();
         ok(tiles === index.length && shaped.join() === 'cz-prague,eg-ayyubid,it-spqr,it-venice,np,tr-byzantine,us-oh' && mine === 'two colours' && saved['us-ca'].how === 'two' && saved['us-co'].how === 'two' && !errs.length,
             `Flag tweaker: every flag, filtered by how it's drawn; a call on two at once, downloaded for the build (${JSON.stringify({ tiles, index: index.length, shaped, mine, saved, errs })})`);
-    }
+    });
 
     // The flag tweaker's editor: a flag's layers (numbered by the build, top first), its outline and its edge,
     // changed live and kept as her call; the build marks every flag's layers, outlines and edge for it.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/flagtweak.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#grid .tile').length > 300);
@@ -2954,13 +3002,13 @@ try {
             && saved.outlineWidth === 18 && saved.outlineColour === 'text' && saved.layers.order.join() === '0,1,3,2' && saved.layers.hidden.join() === '3' && /layers/.test(mine)
             && !unmarked.length && !errs.length,
             `Flag tweaker editor: layers top first, hidden and moved, outline thinner and recoloured, kept and downloaded (${JSON.stringify({ rows, before, thinner, stroke, hid, top, mine, saved, unmarked: unmarked.slice(0, 5), errs })})`);
-    }
+    });
 
     // Flags baked at build (build/emoji.mjs): each a picture in the theme's colours, coloured at build for every fixed
     // theme (build/flag-images.mjs), painted from a stencil in Funky's and Zikit's; no script and no flag drawing
     // fetched, the emoji kept for copying. And the flag font: a flag emoji typed in it is one flag (Regional
     // Indicators, or the black flag and tag letters), the width of a 4:3 flag, not two boxes.
-    {
+    test(async () => {
         const { JSDOM } = await import('jsdom');
         const { emojifyDocument, setFlagImages } = await import(new URL('../build/emoji.mjs', import.meta.url));
         const map = JSON.parse(await fs.readFile(path.join(ROOT, 'styles/emoji/map.json'), 'utf8'));
@@ -3025,11 +3073,11 @@ try {
         const good = Object.values(themes).every((t) => t.shots === 5 && t.n > 40 && t.rules > 40 && t.off < 0.01 && t.dark > 0.05 && t.light > 0.05 && t.flagDarkOk && !t.fetched.length && !t.errs.length);
         ok(good && flagBytes < 1e6 && !viewerBaked && baked.join() === 'us:fl fl-us,cz-prague:fl fl-cz-prague,us-id:fl fl-us-id' && kept.includes('🇺🇸') && Math.abs(widths[0] - 114.7) < 1 && Math.abs(widths[1] - 114.7) < 1 && widths[2] > 100 && widths[2] < 110,
             `Flags baked into pages are pictures in the theme's two colours, every theme, with no script; every flag's picture for a theme under 1 MB all together; the flag font makes each flag emoji one flag (${JSON.stringify({ baked, themes, widths, viewerBaked, flagKB: Math.round(flagBytes / 1e3) })})`);
-    }
+    }, { slow: true });
 
     // CLAUDE: the Claude sun wearing a face. 🌞 ZWJ a face (and ✻ ZWJ ☺, her own) is one glyph, the sun's width; the
     // emoji viewer shows every face and costume it has, and each as a cat (🐈), and the ^ω^ cat.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/emojiviewer.html`, { waitUntil: 'load' });
@@ -3045,11 +3093,11 @@ try {
         await c.close();
         ok(r.faces >= 70 && r.cry === r.sun && r.think === r.sun && r.hers === r.sun && r.apart > r.sun * 1.5 && r.costumes >= 7 && r.shown === r.want && errs.length === 0,
             `CLAUDE: the sun wearing a face is one glyph (🌞 ZWJ face, ✻ ZWJ ☺); the emoji viewer shows each, costumes and cats too (${JSON.stringify({ ...r, errs })})`);
-    }
+    });
 
     // ShZh: Ш ZWJ Ж set in .shzh is the mark, one glyph's width, in left-to-right and right-to-left text; bold unless
     // set otherwise (version 8's mark), the drawing as drawn at normal weight; without the ZWJ it's two letters.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/`, { waitUntil: 'load' });
@@ -3065,11 +3113,11 @@ try {
         await c.close();
         ok(r.mark === 86 && r.rtl === 86 && r.drawn === 84 && r.zhe === 86 && r.apart > 140 && r.bold === '700' && errs.length === 0,
             `ShZh: Ш ZWJ Ж in .shzh is the mark, one glyph, in LTR and RTL text, bold unless set otherwise (${JSON.stringify({ ...r, errs })})`);
-    }
+    });
 
     // The versions' logos (build/version-logos.py): Ш ZWJ Ж ZWJ 1 … 8 in .shzh is version N's logo, one glyph, narrower
     // than Ш, Ж and the digit set apart; the history post sets them before each version's heading and over its pie.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/this-blog-used-to-look-different.html`, { waitUntil: 'load' });
@@ -3087,11 +3135,11 @@ try {
         await c.close();
         ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && errs.length === 0,
             `ShZh: Ш ZWJ Ж ZWJ 1…8 is each version's logo, one glyph, before its heading and over its pie (${JSON.stringify({ ...r, errs })})`);
-    }
+    });
 
     // The sentence test's letter keys: 7×7 as on maycxc.github.io/type.html; a tap puts in the letter's
     // SLUG at the cursor, with · where two letters would read as one (d then h is d·h, not dh); ⌫ deletes.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/tools/sentbench.html`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelectorAll('#keys button').length > 49);
@@ -3103,11 +3151,11 @@ try {
         await c.close();
         ok(cells[0] === 52 && cells[1] === 47 && typed === 'd·hä' && glyphs === 3 && deleted === 'd·h' && focused === 'slug' && !errs.length,
             `Sentence test: the 7×7 letter keys type SLUG at the cursor, with · where letters would merge (${JSON.stringify({ cells, typed, glyphs, deleted, focused, errs })})`);
-    }
+    });
 
     // The theme's cursors, not the browser's: no page's own styles say cursor: pointer (or default, move…)
     // unless it's the fallback inside var(--cur-…). On the CT125 manual, a button gets the theme's hand.
-    {
+    test(async () => {
         const plain = [];
         const walk = async (dir) => {
             for (const e of await fs.readdir(dir, { withFileTypes: true })) {
@@ -3134,12 +3182,12 @@ try {
         });
         await c.close();
         ok(!plain.length && btn === 'url(' && !drag.link && drag.editor, `Cursors: every page uses the theme's, CT125's buttons get its hand, and the system's drag starts only in an editor (${JSON.stringify({ plain: plain.slice(0, 8), btn, drag })})`);
-    }
+    });
 
     // The whole family, in the theme: every cursor CSS names has its picture, and each says what a click
     // does where the site does it: the chain in an article's bar copies, a window's bar is dragged with the
     // open hand (the closed one while held), a disabled button can't be used, a busy page shows the hourglass.
-    {
+    test(async () => {
         const NAMES = ['default', 'context-menu', 'help', 'pointer', 'progress', 'wait', 'cell', 'crosshair', 'text', 'vertical-text', 'alias', 'copy',
             'move', 'no-drop', 'not-allowed', 'grab', 'grabbing', 'all-scroll', 'col-resize', 'row-resize', 'n-resize', 'e-resize', 's-resize', 'w-resize',
             'ne-resize', 'nw-resize', 'se-resize', 'sw-resize', 'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'zoom-in', 'zoom-out'];
@@ -3164,12 +3212,12 @@ try {
         const got = { set, bar: kind(bar), held: kind(held), off: kind(busy.off), prog: kind(busy.prog), wait: kind(busy.wait), chain: kind(chain) };
         ok(!set.length && got.bar === 'grab' && got.held === 'grabbing' && got.off === 'not-allowed' && got.prog === 'progress' && got.wait === 'wait' && got.chain === 'copy',
             `Cursors: all ${NAMES.length} drawn in the theme; the bar grabs, the chain copies, disabled is not-allowed, busy is the hourglass (${JSON.stringify(got)})`);
-    }
+    });
 
     // No fades, no motion: no stylesheet or page declares a transition or an animation (but none).
     // The keys do what settings does: T's favicon is the one a fresh load of that theme draws; L reaches
     // every language a post is in; and the 404 window holds still once e-ink is switched on.
-    {
+    test(async () => {
         const moving = [];
         const walk = async (dir) => {
             for (const e of await fs.readdir(dir, { withFileTypes: true })) {
@@ -3202,12 +3250,12 @@ try {
         await c.close();
         ok(!moving.length && theme === 'techelet' && byKey === fresh && /\/gt\/$/.test(lang) && at.join() === after.join() && !errs.length,
             `No fades; the keys match settings: T's favicon, L to every language, the 404 still in e-ink (${JSON.stringify({ moving: moving.slice(0, 8), theme, favicon: byKey === fresh, lang, at, after, errs })})`);
-    }
+    });
 
     // The daylight figure's leaders, every day of a year: none runs into the earth or along its rim,
     // and none crosses another, so each dot plainly belongs to its box. And the ⌂← home link is the
     // same (heading) size on every article as on Graflect's.
-    {
+    test(async () => {
         const vm = await import('node:vm');
         const m = { exports: {} }; vm.runInNewContext(await fs.readFile(path.join(ROOT, 'scripts/blog/demos/daylight.js'), 'utf8'), { module: m, Intl, Date, Math });
         const cx = 175, cy = 235, R = 150, problems = [];
@@ -3232,13 +3280,13 @@ try {
         await c.close();
         ok(!problems.length && new Set(Object.values(sizes)).size === 1 && /h2$/.test(Object.values(sizes)[0]),
             `Daylight leaders never touch the earth or cross, all year; ⌂← is one size everywhere (${JSON.stringify({ problems: problems.slice(0, 6), sizes })})`);
-    }
+    });
 
     // Flags in the theme's two colours (build/flags.mjs, build/flag-images.mjs): a flag emoji anywhere becomes a
     // picture in them (scripts/emoji.js), and --flag-dark is whichever of the theme's text and background is darker
     // (the text in a light theme, the background in a dark one). The emoji viewer types every flag in the flag
     // font, Standard, as it is before anything the build does.
-    {
+    test(async () => {
         const res = {};
         for (const theme of ['light', 'dark']) {
             const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
@@ -3288,10 +3336,10 @@ try {
         const L = res.light, D = res.dark;
         ok(L.flags > 300 && L.drawn === L.flags && D.drawn === D.flags && L.font && D.font && !L.pictures && !L.pbFlags && L.pic && D.pic && L.noScript && L.inText === 5 && D.inText === 5 && L.ratio.length === 5 && !badKeys.length && L.ratio.every((r) => r === 1.33) && L.copy && D.copy && L.dark === L.text && D.dark === D.bg && ![...L.errs, ...D.errs].length && !two.length && !hatched.length && !outlined.length && shape.ch && shape['us-ri'] && shape.us && shape.gaWindows > 1,
             `Flags in the theme's two colours: flag emoji anywhere as pictures, dark and light swapped by theme, hatching only where it reads; the viewer's flags in Standard, in a dark theme Standard Dark (${JSON.stringify(res)})`);
-    }
+    });
 
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(800);
@@ -3308,12 +3356,12 @@ try {
         await c.close();
         ok(t1 !== t0 && t2 === t0 && t3 !== t0 && t3 !== t1 && back === langs.at(-1) && fwd === langs[0] && !errs.length,
             `Shift steps back: Shift+T the previous theme, Shift+L the previous language (${JSON.stringify({ t0, t1, t2, t3, back, fwd, errs })})`);
-    }
+    });
 
     // The theme, never the browser: no page calls alert(), confirm() or prompt(), or scrolls smoothly; the
     // theme's dialog answers as confirm() did; a select is drawn as the theme's dropdown and still changes;
     // a date input opens the site's calendar. (The definition viewer is exempt: it relies on its colours.)
-    {
+    test(async () => {
         const LEGACY = new Set(['tools/definitionviewer.html', 'scripts/native.js']);   // (the definition viewer is exempt: its colours are its point; native.js names what it replaces)
         const found = [];
         const walk = async (dir) => {
@@ -3346,11 +3394,11 @@ try {
         await c.close();
         ok(!found.length && look[0] === 'solid' && look[1] === 'Sure?' && no === false && !shown && items.length > 1 && picked === want && changed && !dateShown && /^\d{4}-\d\d-\d\d$/.test(day) && !native && !errs.length,
             `The theme, never the browser: no alert/confirm/prompt or smooth scrolling anywhere; the theme's dialog, dropdown and calendar work (${JSON.stringify({ found: found.slice(0, 8), look, no, shown, items: items.length, picked, want, changed, dateShown, day, native, errs })})`);
-    }
+    });
 
     // Saved window positions come back only on a screen the size they were saved on: arranged on a wide
     // screen, they'd hang off a narrower one, so there the fresh arrangement stands.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 960, height: 900 } });
         const p = await c.newPage();
         await p.goto(`${BASE}/index.html`, { waitUntil: 'load' });
@@ -3364,11 +3412,11 @@ try {
         const same = await at({ pos: { 'music-window': [300, 500] }, closed: [], view: await p.evaluate(() => [document.documentElement.clientWidth, document.documentElement.clientHeight]) });
         await c.close();
         ok(wide[1] <= 960 && old[1] <= 960 && same[0] === 300, `Windows: positions saved on a wider screen aren't restored on a narrower one; same size, they are (${JSON.stringify({ wide, old, same })})`);
-    }
+    });
 
     // The Graflect tools' dialogs (manage, edit, confirm, create) are drawn as little windows, but they
     // aren't windows: they never land in the tray, and the dictionary manager still opens from its tool.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 960, height: 428 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/graflect/en/`, { waitUntil: 'load' });
@@ -3379,10 +3427,10 @@ try {
         const shown = await p.$eval('#dictionary-manager-modal', (m) => getComputedStyle(m).display !== 'none');
         await c.close();
         ok(tray.length && tray.every((t) => /\.\w/.test(t)) && shown && !errs.length, `Graflect page: only real windows in the tray, and the dictionary manager still opens (${JSON.stringify({ tray, shown, errs })})`);
-    }
+    });
 
     // Tabbing onto a blog filter shows it: inverted like the rest of the chrome, or ringed if it's the chosen one.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1366, height: 850 } });
         const p = await c.newPage();
         await p.goto(`${BASE}/blog/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
@@ -3395,11 +3443,11 @@ try {
         }
         await c.close();
         ok(seen.every(Boolean), `Blog filters: focus is visible on the chosen filter and the others (${JSON.stringify(seen)})`);
-    }
+    });
 
     // On a slow phone an article never downloads an emoji font: every icon, including those scripts add
     // (share, bell, tray), is drawn from the SVG sprite before the browser lays it out as text.
-    {
+    test(async () => {
         const c = await browser.newContext({ ...devices['Moto G4'] });
         const p = await c.newPage();
         const cdp = await c.newCDPSession(p);
@@ -3410,11 +3458,11 @@ try {
         await p.goto(`${BASE}/blog/claude-emojis/en/`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(500);
         await c.close();
         ok(!fonts.length, `Slow phone: an article downloads no emoji font (${JSON.stringify(fonts)})`);
-    }
+    });
 
     // On a phone the article navigator is a slim tab at the top of the side it comes in from: left, > ;
     // in Hebrew right, mirrored to <.
-    {
+    test(async () => {
         const seen = {};
         for (const lang of ['en', 'he']) {
             const c = await browser.newContext({ ...devices['Moto G4'] });
@@ -3425,10 +3473,10 @@ try {
         }
         const { en, he } = seen;
         ok(en.left === 0 && he.right === 0 && en.w < 30 && en.h > en.w * 2 && en.arrow === '">"', `Phone navigator: a slim tab on the starting edge (${JSON.stringify(seen)})`);
-    }
+    });
 
     // The blog list fetches its words from every article as one small gathered file, not each article's whole file.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1366, height: 850 } });
         const p = await c.newPage();
         const got = [];
@@ -3439,12 +3487,12 @@ try {
         const articles = got.filter((n) => !['global', 'blog-list'].includes(n));
         const he = titles.filter((t) => /[֐-׿]/.test(t)).length;
         ok(got.includes('blog-list') && !articles.length && he > 0, `Blog list: one gathered translation file, titles in Hebrew (${JSON.stringify({ got, he })})`);
-    }
+    });
 
     // Toasterbench's charts (the history post): pinch, Ctrl and the wheel, or a sideways scroll move
     // their time in the colour modes and nothing in e-ink, where buttons show instead; on a phone the
     // charts are drawn at its width, so their words stay full size.
-    {
+    test(async () => {
         const URL = `${BASE}/blog/this-blog-used-to-look-different/en/`;
         const span = (p) => p.$eval('#mx-zoom', (b) => Math.round((b.dataset.to - b.dataset.from) / 864e5));
         const open = async (opts, mode) => {
@@ -3495,12 +3543,12 @@ try {
             && eink.v7[0] < 40 && eink.v7[1] === 'true' && eink.back === eink.whole
             && phone.pinched < phone.whole / 2 && phone.text >= 12,
         `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
-    }
+    });
 
     // Version 8 on a phone (Wendy): the launcher is the whole bottom, the ShZh between two grips; settings and
     // the clock are in its list (no keyboard window, no tray buttons); in a blog post it goes while scrolling
     // down and is back scrolling up; the homepage doesn't zoom; settings' tabs are one row with their emoji.
-    {
+    test(async () => {
         const c = await browser.newContext({ ...devices['Moto G4'] });
         const p = await c.newPage();
         await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
@@ -3528,11 +3576,11 @@ try {
             && blog.globe === '🌐' && blog.hat && blog.hatBorder === 'rgba(0, 0, 0, 0)'
             && away.join() === 'true,false,true',
         `Version 8 phone: the launcher is the bottom, settings in it, tabs in a row, the globe, an emoji for a post with no picture, away while scrolling down (${JSON.stringify({ home, list, tabs, blog, away })})`);
-    }
+    });
 
     // Android Chrome draws its own grey, fading bar for the page and ignores ::-webkit-scrollbar: there the site
     // hides it and draws the theme's (scripts/scrollbar.js), which follows the page and drags. Not on a desktop.
-    {
+    test(async () => {
         const c = await browser.newContext({ ...devices['Pixel 7'] });
         const p = await c.newPage();
         await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
@@ -3548,10 +3596,10 @@ try {
         await d.close();
         ok(a.own && a.native === 'none' && a.shown && b.top > a.top + 50 && !desk.own && !desk.el,
             `Touch screens: the theme's own scrollbar replaces the browser's grey overlay, and follows the page; desktops keep theirs (${JSON.stringify({ a, b, desk })})`);
-    }
+    });
 
     // The music heading starts level with the album art, and the developer tab stays hidden until asked for.
-    {
+    test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const p = await c.newPage();
         await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
@@ -3602,11 +3650,10 @@ try {
             `Blog list: a square inverts under the pointer, its emoji or dither still showing (${JSON.stringify(inv)})`);
         ok(folder.bg === folder.want, `app.library: a folder inverts under the pointer, like the links (${JSON.stringify(folder)})`);
         ok(/^[0-9a-f]{6,}$/.test(info.build || '') && info.rules === 2 && info.version === 'Version 8', `Settings → Information: version and build id, the copyright in three sections (${JSON.stringify(info)})`);
-    }
-
-    await browser.close();
-    server.close();
+    });
 }
+
+await run();
 
 console.log(`\n${fail === 0 ? '🎉 ALL PASS' : '⚠️  FAILURES'} — ${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);
