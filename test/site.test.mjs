@@ -2689,10 +2689,13 @@ try {
         await p.fill('#askf-length', '300 pages'); await p.fill('#askf-link', 'https://example.com/listen'); await p.fill('#askf-linkText', 'Audiobook');
         await p.click('#ask-form button[type=submit]'); await p.waitForSelector('#dlg-ask', { state: 'hidden' });
         // Pressed where she clicks: the seal at the card's left edge (turned about -45°), the stamp at its right (about 45°).
-        await p.waitForFunction(() => /press the seal/.test(document.querySelector('#pub-status').textContent));
+        // In hand, no words: the seal follows the pointer, turned as it would land.
+        await p.waitForSelector('#doc figure.review .review-seal.press-ghost');
         const card = await p.locator('#doc figure.review').boundingBox();
+        await p.mouse.move(card.x + card.width * 0.02, card.y + card.height / 2);
+        const held = await p.evaluate(() => { const g = document.querySelector('#doc .press-ghost'); return { turn: g.style.getPropertyValue('--turn'), status: document.querySelector('#pub-status').textContent }; });
         await p.mouse.click(card.x + card.width * 0.02, card.y + card.height / 2);
-        await p.waitForFunction(() => /press the stamp/.test(document.querySelector('#pub-status').textContent));
+        await p.waitForSelector('#doc figure.review .review-stamp.press-ghost');
         await p.mouse.click(card.x + card.width * 0.98, card.y + card.height / 2);
         await p.waitForFunction(() => document.querySelector('#doc .review-stamp[style]'));
         await p.waitForSelector('#doc nav.related li', { timeout: 5000 }).catch(() => {});
@@ -2702,7 +2705,7 @@ try {
         const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
         const made = await files(), en = JSON.parse(made.json).en;
         const turn = (cls) => +((made.html.match(new RegExp(`class="${cls}"[^>]*--turn: (-?\\d+)deg`)) || [])[1] ?? NaN);
-        ok(ed.seal && ed.stamp && turn('review-seal') <= -40 && turn('review-stamp') >= 40 && !/review-seal-art|review-stamp-art|to-press/.test(made.html) && ed.first && ed.kw.some((k) => /Reading log/.test(k)) && ed.log.length === 2 && ed.log[0] === 'An Earlier Read' && ed.log[1] === '*Review Test' && /Reading log/.test(ed.label)
+        ok(/^-4\d+deg$/.test(held.turn) && !held.status.trim() && ed.seal && ed.stamp && turn('review-seal') <= -40 && turn('review-stamp') >= 40 && !/review-seal-art|review-stamp-art|to-press/.test(made.html) && ed.first && ed.kw.some((k) => /Reading log/.test(k)) && ed.log.length === 2 && ed.log[0] === 'An Earlier Read' && ed.log[1] === '*Review Test' && /Reading log/.test(ed.label)
             && made.html.includes('<figure class="review" data-review="book" data-recommended="" data-quality="good"><span class="review-art" aria-hidden="true">')
             && made.html.includes('<p class="review-title" data-key="rt_review_title"></p><p class="review-by" data-key="rt_review_by"></p>')
             && made.html.includes('<span class="review-isbn">ISBN 978-0-00-000000-2</span> · <span class="review-length" data-key="rt_review_length"></span> · <a href="https://example.com/listen" class="review-link" data-key="rt_review_link"></a>')
@@ -2711,7 +2714,8 @@ try {
             && en.rt_review_title === 'A Book' && en.rt_review_by === 'Someone, 1999' && en.rt_review_length === '300 pages' && en.rt_review_link === 'Audiobook' && /Reading log/.test(made.html),
             `Sofrut II: a 📚 review is written as the post has it, its seal and stamp pressed where she clicked, with its keyword and the reading log's strip (${JSON.stringify({ ed, en, turns: [turn('review-seal'), turn('review-stamp')] })})`);
         // Double-clicking the card (not its words) edits it: now not good, and no seal.
-        await p.dblclick('#doc figure.review .review-marks', { position: { x: 2, y: 2 } }); await p.waitForSelector('#dlg-ask:not([hidden])');
+        const fb = await p.locator('#doc figure.review').boundingBox();
+        await p.dblclick('#doc figure.review', { position: { x: 4, y: fb.height - 4 } }); await p.waitForSelector('#dlg-ask:not([hidden])');
         const was = await p.evaluate(() => ({ title: document.querySelector('#askf-title').value, isbn: document.querySelector('#askf-isbn').value }));
         await p.evaluate(() => [['askf-seal', ''], ['askf-stamp', 'bad']].forEach(([id, v]) => { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }));
         await p.click('#ask-form button[type=submit]'); await p.waitForSelector('#dlg-ask', { state: 'hidden' });
@@ -2725,6 +2729,15 @@ try {
         ok(was.title === 'A Book' && was.isbn === '978-0-00-000000-2' && edited.html.includes('<figure class="review" data-review="book" data-quality="bad">') && edited.html.includes(`<span class="review-stamp" role="img" data-aria-key="review_bad" style="${(made.html.match(/class="review-stamp"[^>]*style="([^"]+)"/) || [])[1]}">`)
             && !edited.html.includes('review-seal') && back.html === edited.html && back.json === edited.json && !errs.length,
             `Sofrut II: a review is edited by double-clicking its card, and opens again as it was (${JSON.stringify({ was, same: back.html === edited.html, errs })})`);
+        // A stamp picked up off the card and pressed again, at its right edge this time: it turns the other way.
+        const sb = await p.locator('#doc figure.review .review-stamp:not(.press-ghost)').boundingBox();
+        await p.mouse.click(sb.x + sb.width / 2, sb.y + sb.height / 2);
+        await p.waitForSelector('#doc figure.review .review-stamp.press-ghost');
+        const cb = await p.locator('#doc figure.review').boundingBox();
+        await p.mouse.click(cb.x + cb.width * 0.02, cb.y + cb.height / 2);
+        await p.waitForFunction(() => !document.querySelector('#doc .press-ghost'));
+        const again = await files();
+        ok(/class="review-stamp"[^>]*--turn: -4\d+deg/.test(again.html) && !/held|press-ghost/.test(again.html), `Sofrut II: a stamp is picked up off the card and pressed anew (${(again.html.match(/class="review-stamp"[^>]*/) || [''])[0]})`);
         await c.close();
     }
 
