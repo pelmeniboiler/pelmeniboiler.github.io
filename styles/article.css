@@ -262,7 +262,7 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
 #gallery-window .content .related-here .related-name { text-decoration: none; font-weight: bold; }
 /* Related posts (Sofrut II; filled in by build.mjs bakeRelated): a small window at the bottom of the post, its title
    bar as a window's behind the one in front, and the posts' squares from the blog list in a row, four at a time;
-   ← and → step through them (scripts/module-loader.js). Without scripts the row scrolls. */
+   the row scrolls. The reading log's ← and → step through it (scripts/module-loader.js); without scripts it scrolls too. */
 #gallery-window .content nav.related { border: 2px solid var(--border-color); margin: 2.5em 0 1em; }
 #gallery-window .content nav.related > .title-bar { background: var(--win-bg-color); color: var(--text-color); border-bottom: 2px solid var(--border-color); height: 44px; padding-inline-start: 12px; font-size: 17px; }
 #gallery-window .content nav.related > .title-bar .title { color: var(--text-color); font-weight: bold; }
@@ -273,9 +273,11 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
 @media (hover: hover) { #gallery-window .content .related-step:hover { background-color: var(--text-color); color: var(--win-bg-color); outline: none; } }
 :root:not(.js) #gallery-window .content .related-step { display: none; }
 [dir="rtl"] #gallery-window .content .related-step { transform: scaleX(-1); }   /* right to left, the arrows point the other way */
-#gallery-window .content .related-list { flex: 1; min-width: 0; display: flex; gap: 0; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-#gallery-window .content .related-list::-webkit-scrollbar { display: none; }
-:root:not(.js) #gallery-window .content .related-list { scrollbar-width: auto; }
+#gallery-window .content .related-list { flex: 1; min-width: 0; display: flex; gap: 0; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; }
+/* The reading log's arrows step through it, so its scrollbar goes; the related strip has none (Wendy, Tevet 5787), so it
+   keeps the theme's scrollbar (styles/pelmeni2025.css). */
+:root.js #gallery-window .content nav.related[data-related="log"] .related-list { scrollbar-width: none; }
+:root.js #gallery-window .content nav.related[data-related="log"] .related-list::-webkit-scrollbar { display: none; }
 #gallery-window .content .related-list > li { flex: 0 0 25%; box-sizing: border-box; padding: 10px 6px; scroll-snap-align: start; margin: 0; }
 #gallery-window .content .related-list a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: inherit; text-align: center; }
 #gallery-window .content .related-thumb { flex: none; }
