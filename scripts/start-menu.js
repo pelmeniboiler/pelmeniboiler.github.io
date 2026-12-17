@@ -544,7 +544,13 @@ function setupStartMenu() {
         if (!ROUTE_WINDOWS[name]) return openById(hash);   // a window's own id, as before
         if (!openById(ROUTE_WINDOWS[name])) return false;
         if (name === 'settings' && SETTINGS_TABS[sub]) showSettingsTab(SETTINGS_TABS[sub]);
-        if (name === 'search') { const btn = document.getElementById('blog-search-btn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('blog-search')?.focus(); }
+        if (name === 'search') {
+            const go = () => { const btn = document.getElementById('blog-search-btn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('blog-search')?.focus(); };
+            go();
+            // The windows are hidden until they are arranged (fonts on a slow line), and a hidden box can't take the
+            // cursor: it gets it again once they are.
+            if (!document.documentElement.classList.contains('pb-arranged')) document.addEventListener('pbarranged', go, { once: true });
+        }
         return true;
     };
     const routeFromHash = () => { if (location.hash.length > 1) { try { route(decodeURIComponent(location.hash.slice(1))); } catch (_) { /* malformed hash */ } } };

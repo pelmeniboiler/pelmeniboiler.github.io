@@ -57,20 +57,31 @@ const ok = (cond, msg) => {
     mine ? mine.push(line) : console.log(line);
 };
 const tests = [];
-const test = (fn, { slow = false } = {}) => tests.push({ fn, slow, at: tests.length });
+const test = (fn, { slow = false } = {}) => tests.push({ fn, slow, at: tests.length, line: new Error().stack.split('\n')[2]?.match(/:(\d+):\d+\)?$/)?.[1] });
 async function run() {
     const jobs = Math.max(1, Number(process.env.TEST_JOBS) || os.availableParallelism() * 2);
+    // TEST_ONLY=1234,2050: only the tests that start on those lines (TEST_TIMES lists them), each as many times as named.
+    if (process.env.TEST_ONLY) {
+        const want = process.env.TEST_ONLY.split(',');
+        tests.splice(0, tests.length, ...want.flatMap((l) => tests.filter((t) => t.line === l)).map((t, at) => ({ ...t, at })));
+    }
     const queue = [...tests].sort((a, b) => b.slow - a.slow || a.at - b.at);
     const out = tests.map(() => null);
     let shown = 0;
     const show = () => { for (; shown < tests.length && out[shown]; shown++) out[shown].forEach((l) => console.log(l)); };
     await Promise.all(Array.from({ length: Math.min(jobs, tests.length) }, async () => {
         for (let t; (t = queue.shift());) {
-            const mine = [];
+            const mine = [], t0 = Date.now();
             try { await lines.run(mine, t.fn); } catch (e) { fail++; mine.push(`❌ threw: ${e?.stack || e}`); }
+            t.ms = Date.now() - t0; t.first = mine[0];
             out[t.at] = mine; show();
         }
     }));
+    // TEST_TIMES=1: the slowest tests, to see what holds the run up.
+    if (process.env.TEST_TIMES) {
+        console.log('\nSlowest:');
+        [...tests].sort((a, b) => b.ms - a.ms).slice(0, 15).forEach((t) => console.log(`${(t.ms / 1000).toFixed(1).padStart(6)} s  line ${t.line}  ${(t.first || '').slice(0, 90)}`));
+    }
     await browser.close();
     server.close();
 }
@@ -85,10 +96,36 @@ const acceptDialogs = (p, text) => p.addInitScript((t) => {
 }, text ?? null);
 
 const server = await startServer();
-const browser = await chromium.launch({
+const chrome = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROMIUM_PATH || undefined,
 });
+// Every page notes when the site says it is ready (the module loader's modulesLoaded, settings' translationsReady),
+// so settled() below can wait for that rather than for a fixed time.
+const MARKS = () => {
+    document.addEventListener('modulesLoaded', () => { window.__pbModules = true; });
+    document.addEventListener('translationsReady', () => { window.__pbWords = true; });
+};
+const browser = {
+    newContext: async (o) => { const c = await chrome.newContext(o); await c.addInitScript(MARKS); return c; },
+    newPage: async (o) => { const p = await chrome.newPage(o); await p.addInitScript(MARKS); return p; },
+    close: () => chrome.close(),
+};
+// The page as a reader gets it: loaded; its scripts in and wired, and its words in, where the page has the module
+// loader; its fonts in; and nothing more on its way for half a second (Playwright's networkidle). Each step gives
+// up after 10 s, and the test's own check then says what was missing.
+const settled = async (p) => {
+    await p.waitForLoadState('load').catch(() => {});
+    await p.waitForFunction(() => !document.querySelector('script[src*="module-loader"]') || (window.__pbModules && window.__pbWords), null, { timeout: 10000 }).catch(() => {});
+    await p.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))).catch(() => {});
+    await p.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+};
+// Waits until fn (run in the page) returns something truthy, for up to 5 s; the check that follows reads the state.
+const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 }).catch(() => {});
+// Two frames: what a click or a key does is drawn by then (for effects that wait on something, use until).
+const frame = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+// The clipboard once something is in it (up to 5 s).
+const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 && !(await navigator.clipboard.readText()); i++) await new Promise((r) => setTimeout(r, 100)); });
 
 {
     // ============ HUB ============
@@ -137,7 +174,7 @@ const browser = await chromium.launch({
         page.on('request', (r) => { if (r.url().includes('/localization/')) locReqs++; });
 
         await page.goto(`${BASE}/blog/sunshine/ja/`, { waitUntil: 'load' });
-        await page.waitForTimeout(600);
+        await settled(page);
         ok(locReqs === 0, `Article JA (no demos): zero localization fetches (got ${locReqs})`);
 
         const h1 = (await page.textContent('#title'))?.trim();
@@ -160,7 +197,7 @@ const browser = await chromium.launch({
         let locReqs = 0;
         page.on('request', (r) => { if (r.url().includes('/localization/')) locReqs++; });
         await page.goto(`${BASE}/blog/graflect/he/`, { waitUntil: 'load' });
-        await page.waitForTimeout(600);
+        await settled(page);
         ok(await page.getAttribute('html', 'dir') === 'rtl', 'Article HE: <html dir> is rtl');
         ok(locReqs > 0, `Article with demos: DOES fetch localization (got ${locReqs})`);
         await ctx.close();
@@ -175,7 +212,7 @@ const browser = await chromium.launch({
         });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
-        await page.waitForTimeout(600);
+        await settled(page);
 
         const funkyDisabled = await page.evaluate(() =>
             document.querySelector('input[name="theme"][value="funky"]')?.disabled === true);
@@ -271,8 +308,8 @@ const browser = await chromium.launch({
             [1280, 'this-blog-now-supports-rss/en']]) {
             await page.setViewportSize({ width: w, height: 800 });
             await page.goto(`${BASE}/blog/${slug}/`, { waitUntil: 'load' });
-            await page.waitForTimeout(400);
-            if (w < 769) { await page.click('#nav-window'); await page.waitForTimeout(200); }
+            await settled(page);
+            if (w < 769) { await page.click('#nav-window'); await frame(page); }
             res.push(await page.evaluate(() => {
                 const h = document.querySelector('#nav-window li > h1'), cs = getComputedStyle(h);
                 const sub = [...document.querySelectorAll('#nav-window li > a[style*="--indent"]')];
@@ -290,7 +327,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
-        await page.waitForTimeout(400);
+        await settled(page);
         const btns = await page.locator('#gallery-window .title-bar .share-titlebar-btn').count();
         ok(btns === 1, `Share: exactly one titlebar share button (got ${btns})`);
         await page.evaluate(() => {
@@ -301,7 +338,7 @@ const browser = await chromium.launch({
         });
         await page.waitForSelector('#share-copy-url-btn', { state: 'visible', timeout: 3000 });
         await page.click('#share-copy-url-btn');
-        await page.waitForTimeout(500);
+        await clipboardFilled(page);
         const clip = await page.evaluate(() => navigator.clipboard.readText());
         ok(clip.startsWith(`${BASE}/blog/sunshine/en/#highlight=`), `Share: chain button copies precise highlight link, no ?l= (${clip})`);
         await ctx.close();
@@ -316,13 +353,13 @@ const browser = await chromium.launch({
         const got = [];
         page.on('request', (r) => { if (/share-tools\.js/.test(r.url())) got.push(r.url()); });
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
-        await page.waitForTimeout(800);
+        await settled(page);
         const atLoad = got.length;
         await page.hover('#gallery-window .share-titlebar-btn');
         await page.waitForTimeout(400);
         const onHover = got.length;
         await page.click('#gallery-window .share-titlebar-btn');
-        await page.waitForTimeout(500);
+        await clipboardFilled(page);
         const clip = await page.evaluate(() => navigator.clipboard.readText());
         const key = await page.$eval('article.content p[data-key]', (p) => p.dataset.key);
         await ctx.close();
@@ -349,7 +386,7 @@ const browser = await chromium.launch({
         const fonts = [];
         p.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) fonts.push(m[0]); });
         await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
-        await p.waitForTimeout(1200);
+        await settled(p);
         const state = await p.evaluate(() => ({
             tray: !!document.getElementById('tray-clock') && /FrankRuhlTray/.test(getComputedStyle(document.getElementById('tray-clock')).fontFamily) && document.fonts.check('13px FrankRuhlTray', 'א׳'),
             theme: document.documentElement.classList.contains('techelet-mode'),
@@ -362,7 +399,7 @@ const browser = await chromium.launch({
         const heFonts = [];
         p2.on('request', (r) => { const m = r.url().match(/FrankRuhl[^/?]*\.woff2/); if (m) heFonts.push(m[0]); });
         await p2.goto(`${BASE}/blog/dixie_and_vegas/he/`, { waitUntil: 'load' });
-        await p2.waitForTimeout(1200);
+        await settled(p2);
         const he = await p2.evaluate(() => ({
             preloads: [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => l.getAttribute('href').split('/').pop()),
             drawn: document.fonts.check('16px FrankRuhl', 'שלום') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'FrankRuhl' && f.status === 'loaded' && /5D0/.test(f.unicodeRange)),
@@ -386,7 +423,7 @@ const browser = await chromium.launch({
         p.on('request', (r) => { const m = r.url().match(/(zman-clock|eink-dither)\.js/); if (m) got.push(m[1]); });
         await p.goto(`${BASE}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' });
         await p.waitForFunction(() => document.querySelector('.start-menu .window-list li'), null, { timeout: 8000 }).catch(() => {});
-        await p.waitForTimeout(800);
+        await settled(p);
         const atLoad = [...got];
         await p.click('.start-button');
         const item = p.locator('.start-menu .window-list li', { hasText: 'shaon' }).first();
@@ -442,7 +479,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/blog/selyodka/en/`, { waitUntil: 'load' });
-        await page.waitForTimeout(600);
+        await settled(page);
         const s = await page.evaluate(() => ({
             chars: document.querySelectorAll('.font-inventory-block span').length,
             arrows: [...document.querySelectorAll('.font-inventory-block')].some((b) => /[←→⇒≠≤]/.test(b.textContent)),
@@ -504,7 +541,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await page.waitForTimeout(500);
+        await settled(page);
         ok(await page.locator('#notify-bell-btn').count() === 0, 'Bell: hidden in a plain browser tab');
         await ctx.close();
     });
@@ -541,7 +578,7 @@ const browser = await chromium.launch({
         });
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
         await page.waitForFunction(() => document.documentElement.classList.contains('pb-tray-ready'));
-        await page.waitForTimeout(400);
+        await settled(page);
         const r = await page.evaluate(() => {
             const open = [...document.querySelectorAll('#desktop > .window')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.getBoundingClientRect());
             const overlaps = open.filter((a, i) => open.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
@@ -556,7 +593,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/tools/sofrut.html`, { waitUntil: 'load' });
-        await page.waitForTimeout(400);
+        await settled(page);
         const r = await page.evaluate(() => ({
             display: getComputedStyle(document.querySelector('.forge')).display,
             pageScroll: document.scrollingElement.scrollHeight - window.innerHeight,
@@ -595,7 +632,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await page.waitForTimeout(800); // modules + start-menu wiring
+        await settled(page);
 
         const clock = (await page.textContent('#tray-clock').catch(() => '')) || '';
         ok(/57\d\d/.test(clock) && /[א-ת]{1,2}׳/.test(clock) && /ח/.test(clock) && !/\d{2}:\d{2}/.test(clock),
@@ -606,12 +643,12 @@ const browser = await chromium.launch({
             const win = document.getElementById('about-window');
             win.querySelector('.close-btn').click();
         });
-        await page.waitForTimeout(300);
+        await frame(page);
         const trayCount = await page.locator('#tray-icons .tray-icon').count();
         ok(trayCount === 1, `Tray: closed started-open window docks as icon (${trayCount})`);
 
         await page.click('#tray-icons .tray-icon');
-        await page.waitForTimeout(300);
+        await frame(page);
         const reopened = await page.evaluate(() =>
             getComputedStyle(document.getElementById('about-window')).display !== 'none');
         const trayAfter = await page.locator('#tray-icons .tray-icon').count();
@@ -624,7 +661,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await page.waitForTimeout(800);
+        await settled(page);
 
         const launcher = await page.evaluate(() => ({
             startMenuHidden: getComputedStyle(document.querySelector('.start-menu')).display === 'none',
@@ -645,14 +682,14 @@ const browser = await chromium.launch({
             `Custom SVG cursors applied (default/pointer/move are data-URIs)`);
 
         await page.click('#tray-settings');
-        await page.waitForTimeout(300);
+        await frame(page);
         const settingsOpen = await page.evaluate(() =>
             getComputedStyle(document.getElementById('settings-main-window')).display !== 'none');
         ok(settingsOpen, 'Tray ⚙ opens the settings window');
 
         // Zmanim clock: click the tray clock, verify the window + live values.
         await page.click('#tray-clock');
-        await page.waitForTimeout(600);
+        await until(page, () => getComputedStyle(document.getElementById('zman-clock-window') || document.body).display !== 'none' && /\d/.test(document.getElementById('zman-regaim')?.textContent || '')); await until(page, () => /\d/.test(document.getElementById('zman-chalakim')?.textContent || ''));
         const zman = await page.evaluate(() => ({
             open: getComputedStyle(document.getElementById('zman-clock-window')).display !== 'none',
             chalakim: parseInt(document.getElementById('zman-chalakim').textContent, 10),
@@ -711,9 +748,9 @@ const browser = await chromium.launch({
         await einkCtx2.addInitScript(() => localStorage.setItem('pelmeniboiler-mode', 'eink'));
         const einkPage = await einkCtx2.newPage();
         await einkPage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await einkPage.waitForTimeout(800);
+        await settled(einkPage);
         await einkPage.click('#tray-clock');
-        await einkPage.waitForTimeout(400);
+        await until(einkPage, () => getComputedStyle(document.getElementById('zman-clock-window') || document.body).display !== 'none' && /\d/.test(document.getElementById('zman-regaim')?.textContent || ''));
         const eA = await einkPage.textContent('#zman-regaim');
         await einkPage.waitForTimeout(500);
         const eB = await einkPage.textContent('#zman-regaim');
@@ -724,9 +761,9 @@ const browser = await chromium.launch({
         const rmCtx = await browser.newContext({ viewport: { width: 1400, height: 900 }, reducedMotion: 'reduce' });
         const rmPage = await rmCtx.newPage();
         await rmPage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await rmPage.waitForTimeout(800);
+        await settled(rmPage);
         await rmPage.click('#tray-clock');
-        await rmPage.waitForTimeout(400);
+        await until(rmPage, () => getComputedStyle(document.getElementById('zman-clock-window') || document.body).display !== 'none' && /\d/.test(document.getElementById('zman-regaim')?.textContent || ''));
         const rA = await rmPage.textContent('#zman-regaim');
         await rmPage.waitForTimeout(500);
         const rB = await rmPage.textContent('#zman-regaim');
@@ -761,8 +798,9 @@ const browser = await chromium.launch({
         // The button exists once the module HTML is injected, but its handler is
         // bound by settings.js — wait for settings to finish wiring first.
         await page.waitForFunction(() => window.translationsData, { timeout: 10000 });
-        await page.evaluate(() => document.getElementById('reset-site-btn').click());
-        await page.waitForTimeout(1500); // reset + reload
+        // It resets and reloads: wait for the new page, settled.
+        await Promise.all([page.waitForEvent('load', { timeout: 10000 }).catch(() => {}), page.evaluate(() => document.getElementById('reset-site-btn').click())]);
+        await settled(page);
         const after = await page.evaluate(() => ({
             theme: localStorage.getItem('pelmeniboiler-theme'),
             glass: localStorage.getItem('pelmeniboiler-liquid-glass'),
@@ -821,7 +859,7 @@ const browser = await chromium.launch({
             const urls = [];
             page.on('request', (r) => { if (r.resourceType() === 'image') urls.push(decodeURI(new URL(r.url()).pathname)); });
             await page.goto(`${BASE}/blog/elizabeth_park/en/`, { waitUntil: 'load' });
-            await page.waitForTimeout(800);
+            await settled(page);
             const info = await page.evaluate(() => {
                 const imgs = [...document.querySelectorAll('article.content img[src^="/photos/"]')];
                 return {
@@ -952,7 +990,7 @@ const browser = await chromium.launch({
         const fctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const fpage = await fctx.newPage();
         await fpage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await fpage.waitForTimeout(800);
+        await settled(fpage);
         const floating = await fpage.evaluate(() => ({
             pos: getComputedStyle(document.getElementById('blog-window')).position,
             bar: getComputedStyle(document.getElementById('tile-bar')).display,
@@ -965,7 +1003,7 @@ const browser = await chromium.launch({
 
         // Triple-clicking the tray's ⚙ opens settings on the developer tab.
         await fpage.click('#tray-settings', { clickCount: 3 });
-        await fpage.waitForTimeout(200);
+        await frame(fpage);
         const dev = await fpage.evaluate(() => ({
             tab: !document.getElementById('settings-nav-dev').hidden,
             page: document.getElementById('settings-page-dev').classList.contains('active'),
@@ -979,7 +1017,7 @@ const browser = await chromium.launch({
         await thctx.addInitScript(() => { localStorage.setItem('pelmeniboiler-mode', 'lcd'); localStorage.setItem('pelmeniboiler-theme', 'akai'); });
         const thpage = await thctx.newPage();
         await thpage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await thpage.waitForTimeout(800);
+        await settled(thpage);
         const folders = await thpage.evaluate(() => {
             const f = [...document.querySelectorAll('#theme-setting-group details.theme-folder')];
             const vals = (d) => [...d.querySelectorAll('input[name="theme"]')].map((i) => i.value);
@@ -996,7 +1034,7 @@ const browser = await chromium.launch({
         await tctx.addInitScript(() => localStorage.setItem('pelmeniboiler-dev-tiles', '1'));
         const tpage = await tctx.newPage();
         await tpage.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await tpage.waitForTimeout(800);
+        await settled(tpage);
         L = await layout(tpage);
         ok(L.shown === 4 && L.overlaps === 0 && L.inView && L.bar === 5, `Dev tiles: 4 panes, no overlap, window bar (${JSON.stringify({ shown: L.shown, overlaps: L.overlaps, bar: L.bar })})`);
         const before = L.rects['about-window'];
@@ -1006,7 +1044,7 @@ const browser = await chromium.launch({
         L = await layout(tpage);
         ok(Math.abs(L.rects['about-window'].l - before.l) < 1 && Math.abs(L.rects['about-window'].t - before.t) < 1, 'Dev tiles: title-bar drag does not move panes');
         await tpage.click('#tray-settings');
-        await tpage.waitForTimeout(200);
+        await frame(tpage);
         const st = await tpage.evaluate(() => {
             const r = document.getElementById('settings-main-window').getBoundingClientRect();
             return { h: Math.round(r.height), w: Math.round(r.width), devTab: !document.getElementById('settings-nav-dev').hidden };
@@ -1020,7 +1058,7 @@ const browser = await chromium.launch({
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
-        await page.waitForTimeout(800);
+        await settled(page);
         const box = (id) => page.evaluate((i) => {
             const el = document.getElementById(i); const r = el.getBoundingClientRect();
             return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), z: +getComputedStyle(el).zIndex || 0, shown: getComputedStyle(el).display !== 'none' };
@@ -1063,7 +1101,7 @@ const browser = await chromium.launch({
 
         await page.click('#music-window .close-btn');
         await page.reload({ waitUntil: 'load' });
-        await page.waitForTimeout(800);
+        await settled(page);
         const a3 = await box('about-window');
         const music = await box('music-window');
         const trayHasMusic = await page.evaluate(() => [...document.querySelectorAll('#tray-icons .tray-icon')].some((b) => /music/.test(b.title)));
@@ -1091,7 +1129,7 @@ const browser = await chromium.launch({
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         await page.waitForFunction(() => document.documentElement.classList.contains('emoji-svg'), null, { timeout: 8000 }).catch(() => {});
-        await page.waitForTimeout(600);
+        await settled(page);
         const hub = await page.evaluate((src) => {
             const ext = new RegExp(src, 'u');
             const skip = (el) => el.closest('script,style,textarea,input,option,title,code,pre,svg,noscript,.emoji-t,.no-emoji');
@@ -1360,7 +1398,7 @@ const browser = await chromium.launch({
             const early = got.length;
             const parked = await page.evaluate(() => document.querySelectorAll('#settings-main-window use[data-href]').length);
             await page.keyboard.press('s');
-            await page.waitForTimeout(1200);
+            await until(page, () => !document.querySelector('#settings-main-window .emoji use[data-href]')); await settled(page);
             const after = await page.evaluate(() => {
                 const uses = [...document.querySelectorAll('#settings-main-window .emoji use')];
                 const seen = uses.filter((u) => u.getClientRects().length);
@@ -1418,7 +1456,7 @@ const browser = await chromium.launch({
         await page.evaluate(() => navigator.serviceWorker.ready);
         await page.waitForTimeout(800);
         await page.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' });
-        await page.waitForTimeout(500);
+        await settled(page);
         await ctx.setOffline(true);
         await page.reload({ waitUntil: 'load' }).catch(() => {});
         const h1 = (await page.textContent('#title').catch(() => ''))?.trim();
@@ -1818,7 +1856,7 @@ const browser = await chromium.launch({
         ok(Object.values(widths).every((w) => w <= 412), `Roundup: Graflect text and the tools fit a phone (${JSON.stringify(widths)})`);
         // Right-to-left: the RSS menu opens inwards in Hebrew instead of widening the page.
         const ph = await browser.newContext({ ...phone, serviceWorkers: 'block' }); await ph.addInitScript(() => localStorage.setItem('pelmeniboiler-lang', 'he'));
-        const pr = await ph.newPage(); await pr.goto(`${BASE}/`, { waitUntil: 'load' }); await pr.click('#blog-window .rss-btn'); await pr.waitForTimeout(300);
+        const pr = await ph.newPage(); await pr.goto(`${BASE}/`, { waitUntil: 'load' }); await pr.click('#blog-window .rss-btn'); await settled(pr);
         const rw = await pr.evaluate(() => { const r = document.querySelector('#blog-window .rss-dropdown-content').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, left: Math.round(r.left) }; });
         await ph.close();
         ok(rw.sw <= 412 && rw.left >= 0, `Roundup: the RSS menu stays on screen in Hebrew (${JSON.stringify(rw)})`);
@@ -1848,9 +1886,9 @@ const browser = await chromium.launch({
         await p.goto(`${BASE}/blog/you-should-sometimes-tell-time-using-proportional-hours.html`, { waitUntil: 'load' });
         await p.waitForSelector('a[href="#zman-clock-window"]');
         const before = await isOpen();
-        await p.click('a[href="#zman-clock-window"]'); await p.waitForTimeout(300);
+        await p.click('a[href="#zman-clock-window"]'); await frame(p);
         const fromLink = await isOpen();
-        await p.goto(`${BASE}/index.html#zman-clock-window`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/index.html#zman-clock-window`, { waitUntil: 'load' }); await settled(p);
         const onArrival = await isOpen();
         await c.close();
         ok(!before && fromLink && onArrival, `Window links: the clock link opens shaon.zmanim, and so does arriving with its hash (${JSON.stringify({ before, fromLink, onArrival })})`);
@@ -2066,7 +2104,7 @@ const browser = await chromium.launch({
             const sc = document.createElement('script'); sc.src = '/scripts/comments.js'; document.body.append(sc);
         });
         await p.waitForFunction(() => document.querySelectorAll('.comments .cm-item').length === 2 && document.querySelector('.comments .cm-note .cm-ip'), null, { timeout: 8000 }).catch(() => {});
-        await p.waitForTimeout(800);
+        await settled(p);
         const shown = await p.evaluate(() => {
             const li = [...document.querySelectorAll('.comments .cm-item')];
             const b = document.querySelector('.comments button[type=submit]'), ta = document.querySelector('.comments textarea');
@@ -2094,7 +2132,7 @@ const browser = await chromium.launch({
             `Comments: addresses and the site's flags and calendar, posting under one's own, replies under what they answer (${JSON.stringify({ ...shown, cursor: shown.cursor.slice(0, 12), status, moved, replied, sent, sentReply, errs })})`);
         const tok = Buffer.from(JSON.stringify({ act: 'publish', thread: 'claude-emojis', id: 'x1', ip: '198.51.100.9', flag: 'gb-sct', text: 'Held one', reason: 'unsure' })).toString('base64url') + '.sig';
         await p.goto(`${BASE}/tools/comments.html#e=${encodeURIComponent('https://comments.test')}&t=${tok}`, { waitUntil: 'load' });
-        await p.waitForTimeout(500);
+        await settled(p);
         const before = await p.evaluate(() => ({ ip: document.getElementById('ip').textContent, text: document.getElementById('text').textContent, up: !document.getElementById('publish').hidden, down: !document.getElementById('remove').hidden }));
         await p.click('#publish');
         await p.waitForFunction(() => document.getElementById('status').textContent === 'Up.', null, { timeout: 5000 }).catch(() => {});
@@ -2185,13 +2223,16 @@ const browser = await chromium.launch({
             await p.click(`#tb button[data-name="${name}"]`); await p.waitForSelector('#dlg-ask:not([hidden])');
             await p.setInputFiles('#askf-file', { name: file[0], mimeType: 'image/png', buffer: file[1] });
             if (alt) await p.fill('#askf-alt', alt); if (cap) await p.fill('#askf-cap', cap);
-            await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300);
+            await p.click('#ask-form button[type=submit]'); await until(p, (a) => document.getElementById('dlg-ask').hidden && document.querySelector(`#doc img[alt="${a}"]`), alt);
         };
         await put('Image', ['tall.png', tall], 'tall');
         await put('Figure with caption', ['wide.png', wide], 'wide', 'A caption');
         await p.click('#tb button[data-name="Review"]'); await p.waitForSelector('#dlg-ask:not([hidden])');
         await p.fill('#askf-title', 'A Book'); await p.setInputFiles('#askf-file', { name: 'cover.png', mimeType: 'image/png', buffer: square });
-        await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+        await p.click('#ask-form button[type=submit]'); await until(p, () => document.getElementById('dlg-ask').hidden && document.querySelector('#doc figure.review img.review-art'));
+        // Its seal and stamp are fetched, then held to be pressed: Escape drops them where they fall, once they are in hand.
+        await until(p, () => document.querySelector('#doc.pressing')); await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('#doc.pressing'));
+        await until(p, () => { const i = document.querySelector('#doc img[alt="tall"]'); return i && i.complete && i.naturalWidth; }); await frame(p);
         const box = await p.$eval('#doc img[alt="tall"]', (im) => { const r = im.getBoundingClientRect(); return Math.round((r.width / r.height) * 100) / 100; });
         // Replace the tall one: its description is asked again, as it was.
         await p.click('#doc img[alt="tall"]');
@@ -2199,22 +2240,22 @@ const browser = await chromium.launch({
         const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#pic-bar [data-pic=replace]')]);
         await fc.setFiles({ name: 'other.png', mimeType: 'image/png', buffer: wide });
         await p.waitForSelector('#dlg-ask:not([hidden])'); const was = await p.inputValue('#askf-alt');
-        await p.fill('#askf-alt', 'now wide'); await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300);
+        await p.fill('#askf-alt', 'now wide'); await p.click('#ask-form button[type=submit]'); await until(p, () => document.querySelector('#doc img[alt="now wide"]'));
         // Take out the figure, caption and all, and the review's art.
         await p.click('#doc > figure img'); await p.click('#pic-bar [data-pic=delete]');
-        await p.click('#doc img.review-art'); await p.click('#pic-bar [data-pic=delete]'); await p.waitForTimeout(200);
+        await p.click('#doc img.review-art'); await p.click('#pic-bar [data-pic=delete]'); await until(p, () => document.querySelector('#doc span.review-art'));
         const mark = await p.$eval('#doc span.review-art', (s) => s.textContent).catch(() => null);
         const markBar = await p.click('#doc span.review-art').then(() => p.$eval('#pic-bar', (b) => !b.hidden && b.querySelector('[data-pic=delete]').hidden));
         await p.keyboard.press('Escape');
-        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="files"]'); await p.waitForTimeout(300);
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="files"]'); await until(p, () => document.getElementById('out-html')?.value);
         const out = await p.evaluate(() => ({ h: document.getElementById('out-html').value, j: JSON.parse(document.getElementById('out-json').value).en }));
         await p.keyboard.press('Escape');
         const art = out.h.split('<article class="content">')[1] || '';
         // The e-ink preview: each picture dithered (scripts/eink-dither.js), from the data kept here.
-        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="preview"]'); await p.waitForTimeout(500);
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="preview"]'); await until(p, () => document.querySelector('#pv-frames iframe'));
         await p.click('[data-pv-mode=eink]');
         const fr = p.frameLocator('#pv-frames iframe');
-        await p.waitForTimeout(2000);
+        await p.waitForFunction(() => document.querySelector('#pv-frames iframe')?.contentDocument?.querySelector('article img.dithered'), null, { timeout: 10000 }).catch(() => {});
         const dith = await fr.locator('article img').evaluateAll((a) => a.map((i) => i.classList.contains('dithered'))).catch(() => []);
         await c.close();
         ok(box > 0.6 && box < 0.73 && bar && was === 'tall' && /src="\/photos\/swap-test\/other\.png" alt="now wide"/.test(art) && !/wide\.png|cover\.png|<figure>|A caption/.test(art)
@@ -2337,7 +2378,7 @@ const browser = await chromium.launch({
         // Open it again as a post in progress: from its branch, and published back to it.
         await p.evaluate(() => { localStorage.setItem('pelmeniboiler-sofrut2-github', JSON.stringify({ token: 'github_pat_test', repo: 'pelmeniboiler/pelmeniboiler.github.io', base: 'main', mode: 'pr' })); });
         await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=new]');
-        await p.waitForTimeout(200); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
+        await frame(p); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
         await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=open]');
         await p.waitForSelector('#open-drafts button');
         const listed = await p.$$eval('#open-drafts button', (bs) => bs.map((b) => b.textContent));
@@ -2403,7 +2444,7 @@ const browser = await chromium.launch({
             `Sofrut II: a Cloute and Claudementary written fresh are written as the posts have them (${JSON.stringify({ lit, faces: faces.length, shown, art, en })})`);
         // Opened again: a conversation and a box, not kept markup; left alone, the same files; Claude's answer changed, only its English.
         await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=new]');
-        await p.waitForTimeout(200); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
+        await frame(p); if (await p.isVisible('#dlg-props')) await p.click('#dlg-props .chip[data-close]');
         await p.click('.menubar .top:has-text("File")'); await p.click('[data-act=open]');
         await p.waitForSelector('#open-drafts button'); await p.click('#open-drafts button');
         await p.waitForFunction(() => document.querySelector('#doc section[data-claude]'), null, { timeout: 5000 });
@@ -2449,7 +2490,7 @@ const browser = await chromium.launch({
         await p.evaluate(() => { window.__ran = 0; });
         await p.keyboard.press(`${mod}+Slash`);
         await p.fill('#src', '<p>safe</p><img src="x" onerror="window.__ran=1"><script>window.__ran=2<\/script><style>p{}</style><a href="javascript:window.__ran=3">x</a>');
-        await p.keyboard.press(`${mod}+Slash`); await p.waitForTimeout(300);
+        await p.keyboard.press(`${mod}+Slash`); await frame(p);
         const ran = await p.evaluate(() => window.__ran), cleaned = await p.$eval('#doc', (d) => d.innerHTML);
         await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
         const html = await p.inputValue('#out-html'), en = JSON.parse(await p.inputValue('#out-json')).en;
@@ -2855,10 +2896,10 @@ const browser = await chromium.launch({
         await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
         await p.keyboard.press('Escape');
         const sel = '#tb button[data-name="Bold"]', bb = await (await p.$(sel)).boundingBox();
-        await p.mouse.move(bb.x + 8, bb.y + 8); await p.waitForTimeout(600);
+        await p.mouse.move(bb.x + 8, bb.y + 8); await until(p, () => document.querySelector('.tip') && !document.querySelector('.tip').hidden);
         const on = await p.evaluate((s) => { const t = document.querySelector('.tip'), e = document.querySelector(s), r = t && t.getBoundingClientRect(), cs = t && getComputedStyle(t);
             return { shown: !!t && !t.hidden, text: t && t.textContent, left: r && Math.round(r.left), raw: Element.prototype.hasAttribute.call(e, 'title') && e.outerHTML.includes('title='), read: e.title, color: cs && cs.color, bg: cs && cs.backgroundColor }; }, sel);
-        await p.mouse.move(bb.x + 8, bb.y + 300); await p.waitForTimeout(50);
+        await p.mouse.move(bb.x + 8, bb.y + 300); await until(p, () => document.querySelector('.tip').hidden);
         const off = await p.evaluate((s) => ({ hidden: document.querySelector('.tip').hidden, back: document.querySelector(s).outerHTML.includes('title=') }), sel);
         ok(on.shown && /^Bold/.test(on.text) && on.left >= bb.x + 8 + 14 && !on.raw && /^Bold/.test(on.read) && on.color !== on.bg && off.hidden && off.back,
             `Tooltip: the site's own, beside the cursor, and the title is back when the pointer leaves (${JSON.stringify({ on, off })})`);
@@ -2871,7 +2912,7 @@ const browser = await chromium.launch({
         const esc = await p.evaluate(() => document.querySelector('.tip').hidden);
         await p.keyboard.press('Tab'); // the next button
         const next = await p.evaluate(() => { const t = document.querySelector('.tip'); return !t.hidden && t.textContent; });
-        await p.mouse.move(bb.x + 8, bb.y + 8, { steps: 3 }); await p.waitForTimeout(600);
+        await p.mouse.move(bb.x + 8, bb.y + 8, { steps: 3 }); await until(p, () => document.querySelector('.tip') && !document.querySelector('.tip').hidden);
         const mouse = await p.evaluate(() => { const t = document.querySelector('.tip'); return !t.hidden && t.textContent; });
         ok(key.focused && key.shown && /^Bold/.test(key.text) && key.under && key.left === 0 && esc && /^Italic/.test(next) && /^Bold/.test(mouse),
             `Tooltip: from the keyboard, under what has focus; Escape hides it; the mouse takes over (${JSON.stringify({ key, esc, next, mouse })})`);
@@ -2887,12 +2928,12 @@ const browser = await chromium.launch({
         await p.waitForFunction(() => [...document.querySelectorAll('#tray-icons .tray-icon')].some((b) => /ime/.test(b.title)));
         await p.evaluate(() => [...document.querySelectorAll('#tray-icons .tray-icon')].find((b) => /ime/.test(b.title)).click());
         const ed = '#romaji-output-editor', shown = () => p.$eval('#ime-floater', (f) => getComputedStyle(f).display !== 'none');
-        await p.click(ed); await p.keyboard.type('the'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
+        await p.click(ed); await p.keyboard.type('the'); await p.keyboard.press('Space'); await until(p, () => getComputedStyle(document.getElementById('ime-floater')).display !== 'none');
         const open = await shown();
-        await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+        await p.keyboard.press('Enter'); await frame(p);
         const first = await p.$eval(ed, (e) => e.value);
-        await p.keyboard.type('the'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
-        await p.click('#suggestions-dropdown .suggestion-item'); await p.waitForTimeout(150);
+        await p.keyboard.type('the'); await p.keyboard.press('Space');
+        await p.click('#suggestions-dropdown .suggestion-item'); await frame(p);
         const second = await p.$eval(ed, (e) => e.value);
         await c.close();
         const glyphs = (s) => [...s].filter((ch) => ch >= '' && ch <= '').length;
@@ -3028,7 +3069,7 @@ const browser = await chromium.launch({
             p.on('request', (r) => { if (/\/scripts\/flags\.js|\/styles\/flags\//.test(r.url())) fetched.push(r.url()); });
             await p.goto(`${BASE}${page}`, { waitUntil: 'load' });
             await p.waitForFunction((t) => document.documentElement.classList.contains(`${t}-mode`), theme, { timeout: 10000 }).catch(() => {});
-            await p.waitForTimeout(800);
+            await settled(p);
             const info = await p.evaluate(() => {
                 const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color.match(/[\d.]+/g).slice(0, 3).map(Number); s.remove(); return c; };
                 const lum = (c) => c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
@@ -3194,7 +3235,7 @@ const browser = await chromium.launch({
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 } });
         const p = await c.newPage();
         const kind = (v) => (/^url\(/.test(v) ? v.replace(/^url\([\s\S]*\)\s*[\d.]+\s+[\d.]+,\s*/, '') : `bare ${v}`);
-        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await settled(p);
         const set = await p.evaluate((names) => names.filter((n) => !/^url\(/.test(getComputedStyle(document.documentElement).getPropertyValue(`--cur-${n}`).trim())), NAMES);
         const bar = await p.$eval('#blog-window > .title-bar', (b) => getComputedStyle(b).cursor);
         const box = await p.$eval('#blog-window > .title-bar', (b) => { const r = b.getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
@@ -3231,17 +3272,17 @@ const browser = await chromium.launch({
         await walk(ROOT);
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(p);
         const fav = () => p.evaluate(() => document.getElementById('dynamic-favicon')?.href);
         let theme = '';
-        for (let i = 0; i < 8 && theme !== 'techelet'; i++) { await p.keyboard.press('t'); await p.waitForTimeout(300); theme = await p.evaluate(() => localStorage.getItem('pelmeniboiler-theme')); }
-        await p.waitForTimeout(1200); const byKey = await fav();
-        const q = await c.newPage(); await q.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await q.waitForFunction(() => window.translationsData); await q.waitForTimeout(1500);
+        for (let i = 0; i < 8 && theme !== 'techelet'; i++) { await p.keyboard.press('t'); await frame(p); theme = await p.evaluate(() => localStorage.getItem('pelmeniboiler-theme')); }
+        await settled(p); const byKey = await fav();
+        const q = await c.newPage(); await q.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(q);
         const fresh = await q.evaluate(() => document.getElementById('dynamic-favicon')?.href); await q.close();
-        await p.goto(`${BASE}/blog/this-blog-might-support-your-e-reader/en/`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(500);
+        await p.goto(`${BASE}/blog/this-blog-might-support-your-e-reader/en/`, { waitUntil: 'load' }); await settled(p);
         await p.keyboard.press('l'); await p.waitForURL(/\/gt\/$/, { timeout: 5000 }).catch(() => {});
         const lang = new URL(p.url()).pathname;
-        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+        await p.goto(`${BASE}/404.html`, { waitUntil: 'load' }); await settled(p);
         const box = async () => p.$eval('.window', (w) => { const r = w.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
         await p.evaluate(() => { document.documentElement.classList.add('eink-mode'); document.dispatchEvent(new CustomEvent('einkmodechange', { detail: { isEink: true } })); });
         const at = await box(), r = await p.$eval('.window', (w) => w.getBoundingClientRect().toJSON());
@@ -3305,7 +3346,7 @@ const browser = await chromium.launch({
             // A country (two letters), a nation of the UK and a US state (tag sequences: the state's file loads too).
             await p.evaluate(() => { const q = document.createElement('p'); q.id = 'flag-test'; q.textContent = 'Israel 🇮🇱, Japan 🇯🇵, Scotland \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F} California \u{1F3F4}\u{E0075}\u{E0073}\u{E0063}\u{E0061}\u{E007F} and the Gadsden flag \u{1F3F4}\u{E0075}\u{E0073}\u{E0067}\u{E0061}\u{E0064}\u{E007F}'; document.querySelector('.window .content').append(q); });
             await p.waitForFunction(() => document.querySelectorAll('#flag-test .emoji-flag > .fl').length === 5, null, { timeout: 15000 }).catch(() => {});
-            await p.waitForTimeout(300);
+            await settled(p);
             const page = await p.evaluate(() => {
                 const cs = getComputedStyle(document.documentElement), q = document.getElementById('flag-test');
                 const rgb = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
@@ -3342,11 +3383,11 @@ const browser = await chromium.launch({
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await p.waitForFunction(() => window.translationsData); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(p);
         const theme = () => p.evaluate(() => localStorage.getItem('pelmeniboiler-theme') || 'light');
-        const t0 = await theme(); await p.keyboard.press('t'); await p.waitForTimeout(200); const t1 = await theme();
-        await p.keyboard.press('Shift+T'); await p.waitForTimeout(200); const t2 = await theme();
-        await p.keyboard.press('Shift+T'); await p.waitForTimeout(200); const t3 = await theme();
+        const t0 = await theme(); await p.keyboard.press('t'); await until(p, (was) => (localStorage.getItem('pelmeniboiler-theme') || 'light') !== was, t0); const t1 = await theme();
+        await p.keyboard.press('Shift+T'); await until(p, (was) => (localStorage.getItem('pelmeniboiler-theme') || 'light') !== was, t1); const t2 = await theme();
+        await p.keyboard.press('Shift+T'); await until(p, (was) => (localStorage.getItem('pelmeniboiler-theme') || 'light') !== was, t2); const t3 = await theme();
         const langs = await p.$$eval('#language-select-custom .custom-dropdown-item', (i) => i.map((x) => x.dataset.value));
         const lang = () => p.evaluate(() => document.documentElement.lang);
         await p.keyboard.press('Shift+L'); await p.waitForFunction((l) => document.documentElement.lang === l, langs.at(-1), { timeout: 5000 }).catch(() => {});
@@ -3386,7 +3427,7 @@ const browser = await chromium.launch({
         const items = await p.$$eval('#eink + .pel-select .custom-dropdown-item', (i) => i.map((x) => x.textContent));
         const want = await p.$eval('#eink', (s) => [...s.options].findIndex((o, i) => i !== s.selectedIndex));
         let changed = false; await p.exposeFunction('__changed', () => { changed = true; }); await p.evaluate(() => document.getElementById('eink').addEventListener('change', () => window.__changed()));
-        await p.click(`#eink + .pel-select .custom-dropdown-item:nth-child(${want + 1})`); await p.waitForTimeout(100);
+        await p.click(`#eink + .pel-select .custom-dropdown-item:nth-child(${want + 1})`); await frame(p);
         const picked = await p.$eval('#eink', (s) => s.selectedIndex);
         const dateShown = await p.$eval('#date', (d) => !!d.offsetParent);
         await p.click('#date + .pel-btn'); await p.waitForSelector('.cal'); await p.click('.cal-foot button:last-child');
@@ -3404,7 +3445,7 @@ const browser = await chromium.launch({
         await p.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         const at = async (layout) => {
             await p.evaluate((l) => localStorage.setItem('pelmeniboiler-layout:/index.html', JSON.stringify(l)), layout);
-            await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(600);
+            await p.reload({ waitUntil: 'load' }); await settled(p);
             return p.$eval('#music-window', (w) => { const r = w.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
         };
         const wide = await at({ pos: { 'music-window': [1300, 500] }, closed: [], view: [1600, 900] });
@@ -3433,7 +3474,7 @@ const browser = await chromium.launch({
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1366, height: 850 } });
         const p = await c.newPage();
-        await p.goto(`${BASE}/blog/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+        await p.goto(`${BASE}/blog/`, { waitUntil: 'load' }); await settled(p);
         const looks = (sel) => p.$eval(sel, (e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.outlineStyle].join(); });
         const seen = [];
         for (const sel of ['#blog-filter-container .filter-btn.active', '#blog-filter-container .filter-btn:not(.active)']) {
@@ -3455,7 +3496,7 @@ const browser = await chromium.launch({
         await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
         const fonts = [];
         p.on('request', (r) => { if (/Symbola|NotoEmoji|AndroidEmoji|TwitterBW/.test(r.url())) fonts.push(r.url().split('/').pop()); });
-        await p.goto(`${BASE}/blog/claude-emojis/en/`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(500);
+        await p.goto(`${BASE}/blog/claude-emojis/en/`, { waitUntil: 'load', timeout: 60000 }); await settled(p);
         await c.close();
         ok(!fonts.length, `Slow phone: an article downloads no emoji font (${JSON.stringify(fonts)})`);
     });
@@ -3467,7 +3508,7 @@ const browser = await chromium.launch({
         for (const lang of ['en', 'he']) {
             const c = await browser.newContext({ ...devices['Moto G4'] });
             const p = await c.newPage();
-            await p.goto(`${BASE}/blog/dixie_and_vegas/${lang}/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
+            await p.goto(`${BASE}/blog/dixie_and_vegas/${lang}/`, { waitUntil: 'load' }); await settled(p);
             seen[lang] = await p.$eval('#nav-window', (n) => { const r = n.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), w: Math.round(r.width), h: Math.round(r.height), arrow: getComputedStyle(n, '::before').content }; });
             await c.close();
         }
@@ -3481,7 +3522,7 @@ const browser = await chromium.launch({
         const p = await c.newPage();
         const got = [];
         p.on('request', (r) => { const m = r.url().match(/\/localization\/([^/?]+)\.json/); if (m) got.push(m[1]); });
-        await p.goto(`${BASE}/blog/?l=he`, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+        await p.goto(`${BASE}/blog/?l=he`, { waitUntil: 'load' }); await settled(p);
         const titles = await p.$$eval('#blog-posts-list a[data-key]', (a) => a.map((x) => x.textContent.trim()));
         await c.close();
         const articles = got.filter((n) => !['global', 'blog-list'].includes(n));
@@ -3499,7 +3540,7 @@ const browser = await chromium.launch({
             const c = await browser.newContext(opts);
             await c.addInitScript((m) => localStorage.setItem('pelmeniboiler-mode', m), mode);
             const p = await c.newPage();
-            await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(1200);
+            await p.goto(URL, { waitUntil: 'load' }); await settled(p);
             await p.locator('.mx-chart').first().scrollIntoViewIfNeeded();
             return { c, p };
         };
@@ -3551,7 +3592,7 @@ const browser = await chromium.launch({
     test(async () => {
         const c = await browser.newContext({ ...devices['Moto G4'] });
         const p = await c.newPage();
-        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await settled(p);
         const home = await p.evaluate(() => {
             const m = document.querySelector('.start-menu').getBoundingClientRect(), sb = document.querySelector('.start-button');
             const logo = sb.querySelector('svg, img').getBoundingClientRect();
@@ -3559,16 +3600,16 @@ const browser = await chromium.launch({
                 grips: getComputedStyle(sb, '::before').backgroundImage.includes('radial') && getComputedStyle(sb, '::after').backgroundImage.includes('radial'),
                 tray: getComputedStyle(document.getElementById('tray')).display, zoom: document.querySelector('meta[name=viewport]').content, touch: getComputedStyle(document.documentElement).touchAction };
         });
-        await p.click('.start-button'); await p.waitForTimeout(200);
+        await p.click('.start-button'); await frame(p);
         const list = await p.$$eval('.window-list li', (ls) => ls.map((l) => l.textContent.trim()));
-        await p.evaluate(() => [...document.querySelectorAll('.window-list li')].find((l) => /settings/.test(l.textContent)).click()); await p.waitForTimeout(300);
+        await p.evaluate(() => [...document.querySelectorAll('.window-list li')].find((l) => /settings/.test(l.textContent)).click()); await frame(p);
         const tabs = await p.evaluate(() => [...document.querySelectorAll('.settings-nav li')].filter((l) => getComputedStyle(l).display !== 'none').map((l) => ({ icon: !!l.querySelector('.symbol .emoji, .symbol svg'), top: Math.round(l.getBoundingClientRect().top) })));
         const blog = await p.evaluate(() => ({ globe: document.querySelector('.filter-btn[data-keyword="Language"] .emoji-t')?.textContent, hat: !!document.querySelector('.post-thumb-emoji'), hatBorder: document.querySelector('.post-thumb-emoji') && getComputedStyle(document.querySelector('.post-thumb-emoji')).borderTopColor }));
-        await p.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' }); await p.waitForTimeout(600);
+        await p.goto(`${BASE}/blog/sunshine/en/`, { waitUntil: 'load' }); await settled(p);
         const shown = () => p.evaluate(() => getComputedStyle(document.querySelector('.start-menu')).display !== 'none');
         const away = [await shown()];
-        await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(100); away.push(await shown());
-        await p.evaluate(() => scrollBy(0, -100)); await p.waitForTimeout(100); away.push(await shown());
+        await p.evaluate(() => scrollBy(0, 300)); await frame(p); away.push(await shown());
+        await p.evaluate(() => scrollBy(0, -100)); await frame(p); away.push(await shown());
         await c.close();
         ok(home.full && home.centred && home.grips && home.tray === 'none' && /user-scalable=no/.test(home.zoom) && /pan-x pan-y/.test(home.touch)
             && list.some((t) => /settings/.test(t)) && list.some((t) => /zmanim/.test(t)) && !list.some((t) => /keys/.test(t))
@@ -3583,15 +3624,15 @@ const browser = await chromium.launch({
     test(async () => {
         const c = await browser.newContext({ ...devices['Pixel 7'] });
         const p = await c.newPage();
-        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await settled(p);
         const st = () => p.evaluate(() => { const t = document.getElementById('pb-scrollbar'); return { own: document.documentElement.classList.contains('pb-own-sb'), native: getComputedStyle(document.documentElement).scrollbarWidth, shown: !!t && !t.hidden, top: t && Math.round(t.firstChild.getBoundingClientRect().top), y: Math.round(scrollY) }; });
         const a = await st();
-        await p.evaluate(() => scrollTo(0, (document.scrollingElement.scrollHeight - innerHeight) / 2)); await p.waitForTimeout(150);
+        await p.evaluate(() => scrollTo(0, (document.scrollingElement.scrollHeight - innerHeight) / 2)); await frame(p);
         const b = await st();
         await c.close();
         const d = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const q = await d.newPage();
-        await q.goto(`${BASE}/`, { waitUntil: 'load' }); await q.waitForTimeout(600);
+        await q.goto(`${BASE}/`, { waitUntil: 'load' }); await settled(q);
         const desk = await q.evaluate(() => ({ own: document.documentElement.classList.contains('pb-own-sb'), el: !!document.getElementById('pb-scrollbar') }));
         await d.close();
         ok(a.own && a.native === 'none' && a.shown && b.top > a.top + 50 && !desk.own && !desk.el,
@@ -3602,7 +3643,7 @@ const browser = await chromium.launch({
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const p = await c.newPage();
-        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForTimeout(800);
+        await p.goto(`${BASE}/`, { waitUntil: 'load' }); await settled(p);
         const r = await p.evaluate(() => ({ art: document.getElementById('music-art').getBoundingClientRect().top, h3: document.querySelector('.music-text h3').getBoundingClientRect().top,
             dev: getComputedStyle(document.getElementById('settings-nav-dev')).display }));
         // A post with no picture: its emoji's ink centred where the square would be; Claude's is a Claudemoji.
@@ -3613,29 +3654,29 @@ const browser = await chromium.launch({
         const info = await p.evaluate(() => ({ build: document.querySelector('.info-build')?.textContent, rules: document.querySelectorAll('#settings-page-info .info-rule').length, version: document.querySelector('[data-key="info_version"]')?.textContent }));
         // Keyboard control follows the pointer: with system.keys focused, a click on another window's title bar
         // makes that window both the one in front and the one the keys act on.
-        await p.keyboard.press('?'); await p.waitForTimeout(150);
+        await p.keyboard.press('?'); await frame(p);
         const bar = await p.$eval('#about-window > .title-bar .title', (t) => { const r = t.getBoundingClientRect(); return [r.left + 10, r.top + 10]; });
-        await p.mouse.click(bar[0], bar[1]); await p.waitForTimeout(100);
+        await p.mouse.click(bar[0], bar[1]); await frame(p);
         const follow = await p.evaluate(() => ({ focus: document.activeElement?.closest('.window')?.id, active: [...document.querySelectorAll('.win-active')].map((w) => w.id).join() }));
-        await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+        await p.keyboard.press('Escape'); await frame(p);
         follow.afterEsc = await p.evaluate(() => getComputedStyle(document.getElementById('about-window')).display);
         // A click on a window's text leaves nothing focused: the arrows still move that window, as after W.
         const mx = () => p.evaluate(() => Math.round(document.getElementById('music-window').getBoundingClientRect().left));
         // (Low in the text: system.keys, still open, reaches down over its top.)
         const txt = await p.$eval('#music-window .music-text', (t) => { const r = t.getBoundingClientRect(); return [r.left + 8, r.bottom - 8]; });
-        await p.mouse.click(txt[0], txt[1]); await p.waitForTimeout(100);
-        const m0 = await mx(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
+        await p.mouse.click(txt[0], txt[1]); await frame(p);
+        const m0 = await mx(); await p.keyboard.press('ArrowRight'); await frame(p);
         follow.arrowAfterClick = (await mx()) - m0;
         // A blog-list square inverts under the pointer like a link: an emoji's square fills in, a picture's dither swaps.
         const inv = {};
         await p.evaluate(() => { const k = document.getElementById('keys-window'); if (k && getComputedStyle(k).display !== 'none') k.querySelector('.close-btn').click(); });
         for (const [k, sel] of [['emoji', '#blog-window .post-thumb-emoji'], ['pic', '#blog-window .post-thumb:not(.post-thumb-emoji)']]) {
-            await p.hover(sel); await p.waitForTimeout(80);
+            await p.hover(sel); await frame(p);
             inv[k] = await p.$eval(sel, (a) => { const x = getComputedStyle(a), ink = a.querySelector('path') || a.querySelector('span'); const c = getComputedStyle(ink); return { bg: x.backgroundColor, ink: ink.tagName === 'path' ? c.fill : c.backgroundColor }; });
         }
         await p.mouse.move(2, 2);
         // app.library's folders invert under the pointer, like its links.
-        await p.hover('#app-library .app-folder summary'); await p.waitForTimeout(80);
+        await p.hover('#app-library .app-folder summary'); await frame(p);
         const folder = await p.$eval('#app-library .app-folder summary', (e) => { const probe = document.createElement('span'); probe.style.color = 'var(--link-hover-bg)'; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return { bg: getComputedStyle(e).backgroundColor, want }; });
         await p.mouse.move(2, 2);
         const manifest = await (await fetch(`${BASE}/blog/blog-manifest.json`)).json();
