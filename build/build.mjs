@@ -22,6 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
+import { fillReviewMarks, shzhPathFrom } from '../scripts/review-marks.js';
 import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
@@ -802,6 +803,8 @@ function bakeReleases(doc, lang, lookup, slug) {
 // ← and → step through them (scripts/module-loader.js). Sofrut II shows the same choice (relatedTo there).
 // data-related="log": her reading log (the posts with a review card, Sofrut II's 📚), oldest first, the entries around
 // this one with it marked, so ← is what she read before and → what she read after.
+// The ShZh, for a review's seal of recommendation (scripts/review-marks.js).
+const SHZH = shzhPathFrom(await fs.readFile(new URL('../logo/shzh.svg', import.meta.url), 'utf-8'));
 const RELATED_MAX = 12;
 function readingLog(slug, items) {
     const log = items.filter((p) => p.review).sort((a, b) => new Date(a.date) - new Date(b.date) || (a.slug < b.slug ? -1 : 1));
@@ -1313,6 +1316,7 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
 
             // Her projects' release widgets, filled in for this release and this page's language.
             bakeReleases(doc, lang, lookup, slug);
+            fillReviewMarks(doc, SHZH);   // a review's seal and stamp, drawn (scripts/review-marks.js)
             // Related posts in a strip at the bottom, where the post asks for one.
             bakeRelated(doc, lang, slug, localizationData);
             // A font's every character, and how it grew (the Selyodka post), from the file the build took.

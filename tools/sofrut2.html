@@ -106,6 +106,8 @@
         /* Kept as written, but its words are the post's: they can be changed where they stand. */
         #doc [data-island] { cursor: var(--cur-text, text); }
         #doc [data-island]:focus { outline: 1px solid var(--text-color); outline-offset: 1px; }
+        #doc.pressing, #doc.pressing * { cursor: var(--cur-crosshair, crosshair) !important; }
+        #doc .to-press { outline: 2px dashed var(--text-color); outline-offset: 4px; }
         @media (hover: hover) {
             #doc > div[data-raw]:hover { outline: 1px dotted var(--text-color); outline-offset: 2px; }
             #doc [data-island]:hover { outline: 1px dashed var(--text-color); outline-offset: 1px; }
@@ -127,8 +129,8 @@
         #doc > iframe { display: block; margin: 20px auto; max-width: 100%; }
         /* A photo (a PNG or JPEG under /photos/) is drawn on the post from the build's copies, 800px across at most
            (build/images.mjs pictureize: sizes="(max-width: 768px) 100vw, 800px"), whatever its own size. */
-        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: min(800px, 100%); height: auto; }
-        @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: 100%; } }
+        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: min(800px, 100%); height: auto; }
+        @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: 100%; } }
         figure.sketch svg, #sk { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
         figure.sketch text, #sk text { font-family: var(--font-body); }
         #src { display: none; border: none; resize: none; padding: 10px; min-height: 320px; white-space: pre; font-family: monospace; font-size: 12px; background: var(--win-bg-color); color: var(--text-color); }
@@ -1112,29 +1114,70 @@
             { id: 'link', label: 'a link (an audiobook, where to watch it…)', type: 'url', value: was.link }, { id: 'linkText', label: 'the link’s words', value: was.linkText },
             { id: 'seal', label: 'seal of recommendation (should people read or watch it?)', type: 'select', options: [['1', 'yes: the seal'], ['', 'no seal']], value: was.seal },
             { id: 'stamp', label: 'stamp of quality (was it good?)', type: 'select', options: [['good', 'good'], ['bad', 'not good'], ['', 'no stamp']], value: was.stamp },
-        ]);
+        ].concat(fig && (was.seal || was.stamp) ? [{ id: 'press', label: 'the seal and stamp', type: 'select', options: [['', 'leave them where they were pressed'], ['1', 'press them again']], value: '' }] : []));
         if (!v) return;
         const src = v.file ? await upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '';
         const K = reviewKeys(fig), isl = (cls, key, text, tag = 'p') => `<${tag} class="${cls}" data-key="${K}_${key}" data-island="" contenteditable="true">${esc(text)}</${tag}>`;
         const facts = [v.isbn && `<span class="review-isbn">ISBN ${esc(v.isbn)}</span>`, v.length && isl('review-length', 'length', v.length, 'span'),
             v.link && safeUrl(v.link) && `<a href="${esc(v.link)}" class="review-link" data-key="${K}_link" data-island="" contenteditable="true">${esc(v.linkText || v.link.replace(/^https?:\/\//, ''))}</a>`].filter(Boolean);
-        const marks = [v.seal && '<span class="review-seal" data-key="review_seal">Recommended</span>', STAMP[v.stamp] && `<span class="review-stamp" data-key="${STAMP[v.stamp][0]}">${STAMP[v.stamp][1]}</span>`].filter(Boolean);
+        // Where each was pressed stays, unless it is new or she presses them again (pressMarks, after).
+        const at = (sel) => { const m = !v.press && fig && fig.querySelector(sel); return m && m.getAttribute('style') ? ` style="${esc(m.getAttribute('style'))}"` : ''; };
+        const marks = [v.seal && `<span class="review-seal" role="img" data-aria-key="review_seal"${at('.review-seal')}></span>`,
+            STAMP[v.stamp] && `<span class="review-stamp" role="img" data-aria-key="${STAMP[v.stamp][0]}"${at('.review-stamp')}><span class="review-stamp-word" data-key="review_quality">Quality</span></span>`].filter(Boolean);
         const html = `<figure class="review" data-review="${esc(v.kind)}"${v.seal ? ' data-recommended=""' : ''}${STAMP[v.stamp] ? ` data-quality="${v.stamp}"` : ''}>`
             + (src ? `<img class="review-art" src="${esc(src)}" alt="" data-alt-key="${K}_art">` : `<span class="review-art" aria-hidden="true">${KIND_MARK[v.kind] || '◆'}</span>`)
             + `<div class="review-body">${isl('review-title', 'title', v.title || 'untitled')}${v.by ? isl('review-by', 'by', v.by) : ''}${facts.length ? `<p class="review-facts">${facts.join(' · ')}</p>` : ''}</div>`
             + (marks.length ? `<div class="review-marks">${marks.join('')}</div>` : '') + '</figure>';
         const en = src ? JSON.stringify({ [`${K}_art`]: v.alt || v.title || '' }) : '';
         const block = `<div data-raw="" contenteditable="false"${en ? ` data-en="${esc(en)}"` : ''}>${html}</div>`;
-        if (fig) { const b = fig.closest('div[data-raw]'); b.insertAdjacentHTML('afterend', block); b.remove(); }
+        const t = document.createElement('template'); t.innerHTML = block; const made = t.content.firstElementChild;
+        if (fig) fig.closest('div[data-raw]').replaceWith(made);
         else {
             // A new entry in the reading log: at the start of the post, the keyword, and the log's strip at the bottom.
             restore(); const first = doc.firstElementChild;
-            if (first && !first.textContent.trim() && !isRaw(first) && first.tagName === 'P') first.insertAdjacentHTML('beforebegin', block); else (first ? first.insertAdjacentHTML('beforebegin', block) : doc.insertAdjacentHTML('beforeend', block));
+            if (first) first.before(made); else doc.append(made);
             addChip('Reading log', true);
             if (!relatedBlock()) setStrip('log');
         }
         showUploads(); save();
+        await showMarks();
+        await pressMarks(made.querySelector('figure.review'));
     }
+    // The seal and the stamp, drawn as the page draws them (scripts/review-marks.js), for the eye only.
+    let marksKit = null, marksReady = null;
+    async function showMarks(root = doc, shown = true) {
+        if (!root.querySelector('figure.review :is(.review-seal, .review-stamp)')) return;
+        marksKit = marksKit || Promise.all([import('/scripts/review-marks.js'), fetch('/logo/shzh.svg').then((r) => (r.ok ? r.text() : '')).catch(() => '')])
+            .then(([m, svg]) => (marksReady = { fill: m.fillReviewMarks, shzh: m.shzhPathFrom(svg) })).catch(() => null);
+        const kit = await marksKit; if (kit) kit.fill(root, kit.shzh, shown);
+    }
+    // Pressing them: each one not pressed yet goes where she clicks on the card, a little off its place (up to 14px,
+    // the way she missed it) and turned by where on the card she clicked, -45° at its left edge to 45° at its right
+    // (a little more or less, higher or lower). Escape: where it falls.
+    let pressing = null;
+    async function pressMarks(fig) {
+        if (!fig) return;
+        for (const m of fig.querySelectorAll('.review-seal:not([style]), .review-stamp:not([style])')) {
+            const what = m.classList.contains('review-seal') ? 'the seal of recommendation' : 'the stamp of quality';
+            const was = $('pub-status').textContent;
+            $('pub-status').textContent = `Click on the card where you press ${what} (Esc: where it falls).`;
+            doc.classList.add('pressing'); m.classList.add('to-press');
+            const at = await new Promise((resolve) => { pressing = resolve; });
+            pressing = null; doc.classList.remove('pressing'); m.classList.remove('to-press');
+            $('pub-status').textContent = was;
+            const home = m.getBoundingClientRect(), card = fig.getBoundingClientRect();
+            const clamp = (n, a) => Math.max(-a, Math.min(a, Math.round(n)));
+            let x, y, turn;
+            if (at) {
+                x = clamp((at.x - (home.left + home.width / 2)) * 0.2, 14); y = clamp((at.y - (home.top + home.height / 2)) * 0.2, 14);
+                turn = clamp(((at.x - card.left) / card.width * 2 - 1) * 45 + ((at.y - card.top) / card.height - 0.5) * 16, 45);
+            } else { const r = () => Math.random() * 2 - 1; x = clamp(r() * 6, 14); y = clamp(r() * 6, 14); turn = clamp(r() * 20, 45); }
+            m.setAttribute('style', `--x: ${x}px; --y: ${y}px; --turn: ${turn}deg;`);
+        }
+        save(); changed();
+    }
+    doc.addEventListener('pointerdown', (e) => { if (!pressing) return; e.preventDefault(); e.stopPropagation(); pressing({ x: e.clientX, y: e.clientY }); }, true);
+    document.addEventListener('keydown', (e) => { if (pressing && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pressing(null); } }, true);
     // A review in the post: double-click it (not its words) to change it; a single click only puts the caret by it.
     doc.addEventListener('dblclick', async (e) => {
         const fig = e.target.closest('figure.review'); if (!fig || e.target.closest('[data-island]') || !isRaw(fig.parentNode)) return;
@@ -1253,6 +1296,7 @@
         if (doc.querySelector('figure.release[data-release]:not(:has([data-shown]))')) showReleases();
         if (doc.querySelector('nav.related[data-related]:not(:has([data-shown]))')) showRelated();
         if (opened && doc.querySelector(`:is(${BUILT}):not(:has([data-shown]))`)) showBuilt();
+        if (doc.querySelector('figure.review :is(.review-seal:not(:has(.review-seal-art)), .review-stamp:not(:has(.review-stamp-art)))')) showMarks();
     }).observe(doc, { childList: true, subtree: true });
 
     // ---------- sketches ----------
@@ -1629,6 +1673,7 @@
         const page = new DOMParser().parseFromString(f.html, 'text/html');
         page.querySelectorAll('nav.related[data-related]').forEach((n) => { const h = relatedHtml(pv.lang, n.getAttribute('data-related')); if (h) n.innerHTML = h; else n.remove(); });
         page.querySelectorAll('figure.release[data-release]').forEach((fig) => releaseLines(fig, false));
+        if (marksReady) marksReady.fill(page, marksReady.shzh, false);   // (the editor drew them already, so the kit is in hand)
         page.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = uploads[decodeURI(u.slice(8))] || (u.startsWith(UP) && uploads[u.slice(UP.length)]) || f.pictures.find((x) => `/${x.path}` === u)?.data; if (d) im.setAttribute('srcset', d); });
         let h = '<!DOCTYPE html>\n' + page.documentElement.outerHTML;
         h = h.replace(/<head>/i, (m) => m + bootScript({ store: frameStore(), prefix: f.prefix, json: langJson }));

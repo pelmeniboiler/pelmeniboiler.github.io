@@ -69,9 +69,10 @@
     "release_download": "Download",
     "related_title": "Related",
     "related_log": "Reading log",
-    "review_seal": "Recommended",
-    "review_good": "Good",
-    "review_bad": "Not good"
+    "review_seal": "Seal of recommendation",
+    "review_good": "Stamp of quality: good",
+    "review_bad": "Stamp of quality: not good",
+    "review_quality": "Quality"
   },
   "he": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> מוזיקה.ogg",
@@ -140,9 +141,10 @@
     "release_download": "הורדה",
     "related_title": "קשורים",
     "related_log": "יומן קריאה",
-    "review_seal": "מומלץ",
-    "review_good": "טוב",
-    "review_bad": "לא טוב"
+    "review_seal": "חותם המלצה",
+    "review_good": "חותמת איכות: טוב",
+    "review_bad": "חותמת איכות: לא טוב",
+    "review_quality": "איכות"
   },
   "ru": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> музыка.ogg",
@@ -211,9 +213,10 @@
     "release_download": "Скачать",
     "related_title": "Похожие",
     "related_log": "Дневник чтения",
-    "review_seal": "Рекомендую",
-    "review_good": "Хорошо",
-    "review_bad": "Так себе"
+    "review_seal": "Печать рекомендации",
+    "review_good": "Штамп качества: хорошо",
+    "review_bad": "Штамп качества: так себе",
+    "review_quality": "Качество"
   },
   "ja": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> 音楽.ogg",
@@ -282,9 +285,10 @@
     "release_download": "ダウンロード",
     "related_title": "関連",
     "related_log": "読書記録",
-    "review_seal": "おすすめ",
-    "review_good": "良い",
-    "review_bad": "いまいち"
+    "review_seal": "推薦の印",
+    "review_good": "品質の判：良い",
+    "review_bad": "品質の判：いまいち",
+    "review_quality": "品質"
   },
   "de": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> musik.ogg",
@@ -353,9 +357,10 @@
     "release_download": "Herunterladen",
     "related_title": "Verwandt",
     "related_log": "Lesetagebuch",
-    "review_seal": "Empfohlen",
-    "review_good": "Gut",
-    "review_bad": "Nicht gut"
+    "review_seal": "Empfehlungssiegel",
+    "review_good": "Qualitätsstempel: gut",
+    "review_bad": "Qualitätsstempel: nicht gut",
+    "review_quality": "Qualität"
   },
   "gt": {
     "win_music_title": "<span class=\"symbol\">𝄆</span> .ogg",

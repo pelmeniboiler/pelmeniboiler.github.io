@@ -222,17 +222,26 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
 #gallery-window .content .review { position: relative; display: flex; align-items: flex-start; gap: 1em; border: 2px solid var(--border-color); margin: 1em 0 1.5em; padding: 10px; }
 #gallery-window .content .review p { text-indent: 0; margin: 0 0 0.3em; }
 #gallery-window .content .review-art, #gallery-window .content .review picture { flex: none; display: block; width: 120px; margin: 0; }
-#gallery-window .content .review img { display: block; width: 100%; height: auto; max-height: 190px; object-fit: contain; border: 2px solid var(--border-color); margin: 0; max-width: none; }
+#gallery-window .content .review picture img { width: 100%; }
+#gallery-window .content .review img { display: block; height: auto; max-height: 190px; object-fit: contain; border: 2px solid var(--border-color); margin: 0; max-width: none; }
 #gallery-window .content span.review-art { height: 120px; display: flex; align-items: center; justify-content: center; font-size: 64px; line-height: 1; border: 2px solid var(--border-color); box-sizing: border-box; }
 #gallery-window .content .review-body { flex: 1; min-width: 0; }
 #gallery-window .content .review-title { font-size: 1.6em; font-weight: bold; line-height: 1.2; overflow-wrap: anywhere; }
 #gallery-window .content .review-by { font-style: italic; }
 #gallery-window .content .review-facts { font-size: 14px; overflow-wrap: anywhere; }
-#gallery-window .content .review-marks { flex: none; display: flex; gap: 10px; align-items: center; }
-#gallery-window .content .review-seal, #gallery-window .content .review-stamp { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; font-weight: bold; font-size: 13px; line-height: 1.1; padding: 4px; }
-#gallery-window .content .review-seal { width: 100px; height: 100px; font-size: 12px; padding: 2px; hyphens: auto; border-radius: 50%; border: 5px double var(--text-color); transform: rotate(-10deg); }
-#gallery-window .content .review-stamp { width: 100px; height: 58px; border-radius: 50%; border: 3px solid var(--text-color); transform: rotate(7deg); text-transform: uppercase; letter-spacing: 0.05em; }
-#gallery-window .content .review[data-quality="bad"] .review-stamp { border-style: dashed; }
+#gallery-window .content .review-marks { flex: none; display: flex; gap: 14px; align-items: center; padding: 6px 4px; }
+/* Each pressed where she clicked in Sofrut II: a little off its place (--x, --y) and turned (--turn, -45° to 45°). */
+#gallery-window .content .review-seal, #gallery-window .content .review-stamp { flex: none; transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--turn, 0deg)); }
+#gallery-window .content .review-seal { display: block; width: 116px; height: 116px; }
+#gallery-window .content .review-seal-art { display: block; width: 100%; height: 100%; overflow: visible; }
+#gallery-window .content .review-seal-art text { font-family: inherit; }
+/* The stamp: rubber, its ink worn where it missed the paper. */
+#gallery-window .content .review-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; min-width: 96px; padding: 6px 10px 5px;
+    border: 3px solid var(--text-color); outline: 1px solid var(--text-color); outline-offset: -7px; border-radius: 8px; color: var(--text-color);
+    font-weight: bold; font-size: 15px; line-height: 1; text-transform: uppercase; letter-spacing: 0.12em;
+    -webkit-mask-image: url(/styles/stamp-grain.svg); mask-image: url(/styles/stamp-grain.svg); -webkit-mask-size: 160px 160px; mask-size: 160px 160px; }
+#gallery-window .content .review-stamp-art { display: block; width: 40px; height: 32px; }
+#gallery-window .content .review-stamp-word { display: block; padding-inline-start: 0.12em; }
 @media (max-width: 768px) {
     #gallery-window .content .review { flex-wrap: wrap; }
     #gallery-window .content .review-art, #gallery-window .content .review picture { width: 90px; }

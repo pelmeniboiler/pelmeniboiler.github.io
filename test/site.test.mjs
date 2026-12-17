@@ -2688,20 +2688,28 @@ try {
         await p.fill('#askf-title', 'A Book'); await p.fill('#askf-by', 'Someone, 1999'); await p.fill('#askf-isbn', '978-0-00-000000-2');
         await p.fill('#askf-length', '300 pages'); await p.fill('#askf-link', 'https://example.com/listen'); await p.fill('#askf-linkText', 'Audiobook');
         await p.click('#ask-form button[type=submit]'); await p.waitForSelector('#dlg-ask', { state: 'hidden' });
+        // Pressed where she clicks: the seal at the card's left edge (turned about -45°), the stamp at its right (about 45°).
+        await p.waitForFunction(() => /press the seal/.test(document.querySelector('#pub-status').textContent));
+        const card = await p.locator('#doc figure.review').boundingBox();
+        await p.mouse.click(card.x + card.width * 0.02, card.y + card.height / 2);
+        await p.waitForFunction(() => /press the stamp/.test(document.querySelector('#pub-status').textContent));
+        await p.mouse.click(card.x + card.width * 0.98, card.y + card.height / 2);
+        await p.waitForFunction(() => document.querySelector('#doc .review-stamp[style]'));
         await p.waitForSelector('#doc nav.related li', { timeout: 5000 }).catch(() => {});
-        const ed = await p.evaluate(() => ({ first: document.querySelector('#doc').firstElementChild.matches('div[data-raw]') && !!document.querySelector('#doc > div[data-raw]:first-child figure.review'),
+        const ed = await p.evaluate(() => ({ seal: !!document.querySelector('#doc .review-seal svg.review-seal-art[data-shown]'), stamp: !!document.querySelector('#doc .review-stamp svg.review-stamp-art[data-shown]'), first: document.querySelector('#doc').firstElementChild.matches('div[data-raw]') && !!document.querySelector('#doc > div[data-raw]:first-child figure.review'),
             kw: [...document.querySelectorAll('#kw-pool .chip.on')].map((x) => x.textContent.trim()), log: [...document.querySelectorAll('#doc nav.related li')].map((l) => (l.classList.contains('related-here') ? '*' : '') + l.textContent.trim()),
             label: (document.querySelector('#doc nav.related .title') || {}).textContent }));
         const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
         const made = await files(), en = JSON.parse(made.json).en;
-        ok(ed.first && ed.kw.some((k) => /Reading log/.test(k)) && ed.log.length === 2 && ed.log[0] === 'An Earlier Read' && ed.log[1] === '*Review Test' && /Reading log/.test(ed.label)
+        const turn = (cls) => +((made.html.match(new RegExp(`class="${cls}"[^>]*--turn: (-?\\d+)deg`)) || [])[1] ?? NaN);
+        ok(ed.seal && ed.stamp && turn('review-seal') <= -40 && turn('review-stamp') >= 40 && !/review-seal-art|review-stamp-art|to-press/.test(made.html) && ed.first && ed.kw.some((k) => /Reading log/.test(k)) && ed.log.length === 2 && ed.log[0] === 'An Earlier Read' && ed.log[1] === '*Review Test' && /Reading log/.test(ed.label)
             && made.html.includes('<figure class="review" data-review="book" data-recommended="" data-quality="good"><span class="review-art" aria-hidden="true">')
             && made.html.includes('<p class="review-title" data-key="rt_review_title"></p><p class="review-by" data-key="rt_review_by"></p>')
             && made.html.includes('<span class="review-isbn">ISBN 978-0-00-000000-2</span> · <span class="review-length" data-key="rt_review_length"></span> · <a href="https://example.com/listen" class="review-link" data-key="rt_review_link"></a>')
-            && made.html.includes('<span class="review-seal" data-key="review_seal">Recommended</span><span class="review-stamp" data-key="review_good">Good</span>')
+            && /<div class="review-marks"><span class="review-seal" role="img" data-aria-key="review_seal" style="--x: -?\d+px; --y: -?\d+px; --turn: -?\d+deg;"><\/span><span class="review-stamp" role="img" data-aria-key="review_good" style="[^"]+"><span class="review-stamp-word" data-key="review_quality">Quality<\/span><\/span><\/div>/.test(made.html)
             && made.html.includes('<nav class="related" data-related="log"></nav>') && !/style=""|contenteditable|data-island|new_review/.test(made.html)
             && en.rt_review_title === 'A Book' && en.rt_review_by === 'Someone, 1999' && en.rt_review_length === '300 pages' && en.rt_review_link === 'Audiobook' && /Reading log/.test(made.html),
-            `Sofrut II: a 📚 review is written as the post has it, with its keyword and the reading log's strip (${JSON.stringify({ ed, en })})`);
+            `Sofrut II: a 📚 review is written as the post has it, its seal and stamp pressed where she clicked, with its keyword and the reading log's strip (${JSON.stringify({ ed, en, turns: [turn('review-seal'), turn('review-stamp')] })})`);
         // Double-clicking the card (not its words) edits it: now not good, and no seal.
         await p.dblclick('#doc figure.review .review-marks', { position: { x: 2, y: 2 } }); await p.waitForSelector('#dlg-ask:not([hidden])');
         const was = await p.evaluate(() => ({ title: document.querySelector('#askf-title').value, isbn: document.querySelector('#askf-isbn').value }));
@@ -2714,7 +2722,7 @@ try {
         await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
         await p.setInputFiles('#open-file', sefer); await p.waitForFunction(() => /^opened/.test(document.querySelector('#pub-status').textContent));
         const back = await files();
-        ok(was.title === 'A Book' && was.isbn === '978-0-00-000000-2' && edited.html.includes('<figure class="review" data-review="book" data-quality="bad">') && edited.html.includes('<span class="review-stamp" data-key="review_bad">Not good</span>')
+        ok(was.title === 'A Book' && was.isbn === '978-0-00-000000-2' && edited.html.includes('<figure class="review" data-review="book" data-quality="bad">') && edited.html.includes(`<span class="review-stamp" role="img" data-aria-key="review_bad" style="${(made.html.match(/class="review-stamp"[^>]*style="([^"]+)"/) || [])[1]}">`)
             && !edited.html.includes('review-seal') && back.html === edited.html && back.json === edited.json && !errs.length,
             `Sofrut II: a review is edited by double-clicking its card, and opens again as it was (${JSON.stringify({ was, same: back.html === edited.html, errs })})`);
         await c.close();
