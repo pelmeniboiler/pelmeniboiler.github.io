@@ -808,10 +808,11 @@ function bakeReleases(doc, lang, lookup, slug) {
 
 // Related posts (Wendy, Tevet 5787): a strip at the bottom of a post that asks for one, written by Sofrut II as
 // <nav class="related" data-related="auto"></nav>. Each build fills it with the posts that share the most keywords
-// with it (then the nearest in date), each its square from the blog list and its title, up to 12, four at a time;
-// ← and → step through them (scripts/module-loader.js). Sofrut II shows the same choice (relatedTo there).
+// with it (then the nearest in date), each its square from the blog list and its title, up to 12, four at a time,
+// the row scrolled on its own (no arrows: Wendy, Tevet 5787). Sofrut II shows the same choice (relatedTo there).
 // data-related="log": her reading log (the posts with a review card, Sofrut II's 📚), oldest first, the entries around
-// this one with it marked, so ← is what she read before and → what she read after.
+// this one with it marked; only it has ← and → (scripts/module-loader.js), so ← is what she read before and → what
+// she read after.
 // The ShZh, for a review's seal of recommendation (scripts/review-marks.js).
 const SHZH = shzhPathFrom(await fs.readFile(new URL('../logo/shzh.svg', import.meta.url), 'utf-8'));
 const RELATED_MAX = 12;
@@ -853,7 +854,8 @@ function bakeRelated(doc, lang, slug, localizationData) {
         }).join('');
         nav.setAttribute('aria-labelledby', id);
         nav.innerHTML = `<div class="title-bar"><span class="title" id="${id}">${label}</span></div>`
-            + `<div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
+            + (mode === 'log' ? `<div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`
+                : `<div class="related-row"><ol class="related-list">${cards}</ol></div>`);
     }
 }
 

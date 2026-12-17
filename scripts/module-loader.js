@@ -166,10 +166,11 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log("Module Loader: 'modulesLoaded' event has been dispatched.");
     };
 
-    // A post's related strip (build.mjs bakeRelated): ← and → step four at a time (two on a phone); at either end, its arrow goes.
+    // A post's reading log (build.mjs bakeRelated): ← and → step four at a time (two on a phone); at either end, its arrow goes.
+    // (The related strip has no arrows: its row scrolls on its own.)
     const relatedLists = document.querySelectorAll('nav.related .related-list');
     if (relatedLists.length) {
-        const ends = (list) => { const row = list.parentElement, x = Math.abs(list.scrollLeft); row.querySelector('[data-step="-1"]').disabled = x <= 1; row.querySelector('[data-step="1"]').disabled = x + list.clientWidth >= list.scrollWidth - 1; };   // (scrollLeft runs negative right to left)
+        const ends = (list) => { const row = list.parentElement, x = Math.abs(list.scrollLeft), back = row.querySelector('[data-step="-1"]'), on = row.querySelector('[data-step="1"]'); if (back) back.disabled = x <= 1; if (on) on.disabled = x + list.clientWidth >= list.scrollWidth - 1; };   // (scrollLeft runs negative right to left)
         relatedLists.forEach((list) => {
             // The reading log opens on the entry being read, in the middle.
             const here = list.querySelector('.related-here');

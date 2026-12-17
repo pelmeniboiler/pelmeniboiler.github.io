@@ -1409,7 +1409,7 @@
                 : p.thumbSvg ? `<span class="post-thumb post-thumb-emoji related-thumb" aria-hidden="true">${p.thumbSvg}</span>` : '<span class="post-thumb related-thumb" aria-hidden="true"></span>';
             return `<li${here ? ' class="related-here"' : ''}><a href="/blog/${esc(p.slug)}/${l}/"${here ? ' aria-current="page"' : ''}>${sq}<span class="related-name">${words(p)}</span></a></li>`;
         }).join('');
-        return `<div class="title-bar"><span class="title">${esc(label.replace(/<[^>]+>/g, ''))}</span></div><div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
+        return `<div class="title-bar"><span class="title">${esc(label.replace(/<[^>]+>/g, ''))}</span></div>` + (mode === 'log' ? `<div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>` : `<div class="related-row"><ol class="related-list">${cards}</ol></div>`);   // (the arrows only in the reading log, as the post has them)
     }
     async function showRelated() {
         const navs = [...doc.querySelectorAll('nav.related[data-related]')].filter((n) => !n.querySelector('[data-shown]'));
