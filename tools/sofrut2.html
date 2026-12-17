@@ -109,6 +109,13 @@
         #doc.pressing, #doc.pressing * { cursor: var(--cur-grabbing, grabbing) !important; }
         /* A seal or stamp in hand: it follows the pointer over the card, turned as it would land; its place on the card stays empty until it is pressed. */
         #doc .review-marks .held { visibility: hidden; }
+        /* A picture clicked: its two buttons by its corner (replace, delete). */
+        #doc .pic-on { outline: 2px solid var(--text-color); outline-offset: 2px; }
+        #doc img, #doc span.review-art { cursor: var(--cur-pointer, pointer); }
+        #pic-bar { position: fixed; z-index: 70; display: flex; gap: 4px; }
+        #pic-bar[hidden] { display: none; }
+        #pic-bar button { width: 44px; height: 44px; padding: 0; border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color); font-size: 22px; line-height: 1; cursor: var(--cur-pointer, pointer); }
+        @media (hover: hover) { #pic-bar button:hover { background: var(--text-color); color: var(--win-bg-color); } }
         #doc figure.review .press-ghost { position: absolute; z-index: 5; pointer-events: none; margin: 0; --x: 0px; --y: 0px; }
         #doc figure.review .review-seal, #doc figure.review .review-stamp { cursor: var(--cur-grab, grab); }
         /* "At the bottom": pictures of the strip; the one the post has is pressed in. */
@@ -139,7 +146,7 @@
         #doc > iframe { display: block; margin: 20px auto; max-width: 100%; }
         /* A photo (a PNG or JPEG under /photos/) is drawn on the post from the build's copies, 800px across at most
            (build/images.mjs pictureize: sizes="(max-width: 768px) 100vw, 800px"), whatever its own size. */
-        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: min(800px, 100%); height: auto; }
+        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: min(var(--fit, 800px), 100%); height: auto; }
         @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: 100%; } }
         figure.sketch svg, #sk { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
         figure.sketch text, #sk text { font-family: var(--font-body); }
@@ -620,7 +627,7 @@
     // changed where it stands (an island, data-island holding what the file has there); the English it only
     // points to (a picture's description, a label) rides along in data-en. As written, it is the block with
     // each island back as it was in the file.
-    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); if (x.getAttribute('style') === '') x.removeAttribute('style'); }); c.querySelectorAll('.held').forEach((x) => { x.classList.remove('held'); if (!x.classList.length) x.removeAttribute('class'); }); return c; };
+    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); if (x.getAttribute('style') === '') x.removeAttribute('style'); }); c.querySelectorAll('.held, .pic-on').forEach((x) => { x.classList.remove('held', 'pic-on'); if (!x.classList.length) x.removeAttribute('class'); }); c.querySelectorAll('img[srcset^="data:"]').forEach((x) => x.removeAttribute('srcset')); return c; };
     const islandHtml = (el) => blockHtml(el).split(ZW).join('');
     function clean(root, final) {
         for (const r of [...root.querySelectorAll('div[data-raw]')]) {
@@ -1060,7 +1067,17 @@
     }
     // Shown from the data kept here: a picture's src stays its place in the post; srcset shows it.
     // (And a picture that came in a .sefer, not on the site yet: kept here by its place under /photos/.)
-    function showUploads() { doc.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = u.startsWith(UP) ? uploads[u.slice(UP.length)] : uploads[decodeURI(u.slice(8))]; if (d && im.getAttribute('srcset') !== d) im.setAttribute('srcset', d); }); }
+    function showUploads() { doc.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = u.startsWith(UP) ? uploads[u.slice(UP.length)] : uploads[decodeURI(u.slice(8))]; if (d && im.getAttribute('srcset') !== d) im.setAttribute('srcset', d); if (im.complete) fitPicture(im); }); }
+    // As wide as the post draws it: 800px, or narrower where its height is held (300px…) and it is tall: kept in a
+    // stylesheet of the editor's own (--fit, by its src), so nothing of it is written in the post.
+    const fitSheet = document.head.appendChild(document.createElement('style')), fits = new Map();
+    function fitPicture(im) {
+        if (!im.naturalWidth || !im.matches('img[src^="/photos/"]')) return;
+        const mh = parseFloat(getComputedStyle(im).maxHeight), w = Math.round(Math.min(800, Number.isFinite(mh) ? mh * im.naturalWidth / im.naturalHeight : 800)), u = im.getAttribute('src');
+        if (fits.get(u) === w) return;
+        fits.set(u, w); fitSheet.textContent = [...fits].map(([k, v]) => `#doc img[src="${CSS.escape(k)}"] { --fit: ${v}px; }`).join('\n');
+    }
+    doc.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') fitPicture(e.target); }, true);
     new MutationObserver(showUploads).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
     const pictureFields = [{ id: 'file', label: 'from this device', type: 'file' }, { id: 'src', label: 'or its address', value: '/photos/' }];
     const pictureSrc = async (v) => (v.file ? upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '');
@@ -1074,6 +1091,99 @@
         const src = v && await pictureSrc(v);
         if (src) insertBlock(`<figure><img src="${esc(src)}" alt="${esc(v.alt)}"><figcaption>${esc(v.cap) || '<br>'}</figcaption></figure><p><br></p>`);
     }
+    // A picture in the post: click it, and two buttons by its corner put another in its place (🔄, from this device)
+    // or take it out (🗑️). A review's art goes back to its kind's mark; a mark with no art takes a picture the same way.
+    const picBar = document.createElement('div');
+    picBar.id = 'pic-bar'; picBar.hidden = true; picBar.setAttribute('role', 'toolbar'); picBar.setAttribute('aria-label', 'Picture');
+    picBar.innerHTML = '<button type="button" data-pic="replace" title="Replace" aria-label="Replace">🔄</button><button type="button" data-pic="delete" title="Delete" aria-label="Delete">🗑️</button><input type="file" accept="image/*" hidden>';
+    document.body.append(picBar);
+    if (window.pbEmoji) window.pbEmoji.convert(picBar);
+    let picAt = null;
+    const pictureIn = (t) => {
+        const el = t && t.closest && t.closest('img, span.review-art');
+        return el && doc.contains(el) && !el.closest('[data-shown], .press-ghost') && !(el.tagName === 'IMG' && el.closest('figure[data-sketch]')) ? el : null;
+    };
+    function showPicBar(el) {
+        hidePicBar(); picAt = el; el.classList.add('pic-on');
+        picBar.querySelector('[data-pic="delete"]').hidden = el.tagName !== 'IMG';
+        picBar.hidden = false; placePicBar();
+    }
+    function placePicBar() {
+        if (picBar.hidden || !picAt) return;
+        if (!doc.contains(picAt)) { hidePicBar(); return; }
+        const r = picAt.getBoundingClientRect(), w = picBar.offsetWidth;
+        picBar.style.top = `${Math.max(4, r.top + 4)}px`; picBar.style.left = `${Math.max(4, Math.min(r.right - w - 4, innerWidth - w - 4))}px`;
+    }
+    function hidePicBar() { picBar.hidden = true; doc.querySelectorAll('.pic-on').forEach((x) => { x.classList.remove('pic-on'); if (!x.classList.length) x.removeAttribute('class'); }); picAt = null; }
+    doc.addEventListener('click', (e) => { if (pressing) return; const el = pictureIn(e.target); if (el) showPicBar(el); else hidePicBar(); });
+    document.addEventListener('pointerdown', (e) => { if (!picBar.hidden && !picBar.contains(e.target) && !pictureIn(e.target)) hidePicBar(); }, true);
+    document.addEventListener('keydown', (e) => { if (!picBar.hidden && e.key === 'Escape') { hidePicBar(); doc.focus(); } });
+    document.addEventListener('scroll', placePicBar, { passive: true, capture: true });
+    window.addEventListener('resize', placePicBar);
+    doc.addEventListener('input', hidePicBar);
+    // (The words a kept block carries for a picture it no longer has go with it.)
+    const dropCarried = (block, key) => {
+        if (!block || !key) return;
+        let j = {}; try { j = JSON.parse(block.getAttribute('data-en') || '{}'); } catch (_) { return; }
+        if (!(key in j)) return; delete j[key];
+        if (Object.keys(j).length) block.setAttribute('data-en', JSON.stringify(j)); else block.removeAttribute('data-en');
+    };
+    function deletePicture(img) {
+        const block = img.closest('div[data-raw]'), key = img.getAttribute('data-alt-key');
+        if (img.classList.contains('review-art')) {
+            const fig = img.closest('figure.review'), s = document.createElement('span');
+            s.className = 'review-art'; s.setAttribute('aria-hidden', 'true'); s.textContent = KIND_MARK[fig && fig.getAttribute('data-review')] || '◆';
+            img.replaceWith(s); dropCarried(block, key);
+            if (window.pbEmoji) window.pbEmoji.convert(s);
+            return;
+        }
+        // The picture, its figure (caption and all) if that holds nothing else, and a line or a kept block it leaves empty.
+        const fig = img.closest('figure');
+        let gone = fig && !fig.classList.contains('release') && doc.contains(fig) && fig.querySelectorAll('img').length === 1 && ![...fig.children].some((c) => c !== img && c.tagName !== 'FIGCAPTION' && c !== img.parentNode) ? fig : img;
+        if (gone.parentNode.tagName === 'PICTURE') gone = gone.parentNode;
+        let top = gone; while (top.parentNode && top.parentNode !== doc) top = top.parentNode;
+        const prev = top.previousElementSibling, next = top.nextElementSibling;
+        let up = gone.parentNode; gone.remove(); dropCarried(block, key);
+        if (fig === gone) fig.querySelectorAll('[data-key]').forEach((k) => dropCarried(block, k.getAttribute('data-key')));
+        while (up && up !== doc && !isRaw(up) && !up.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !up.querySelector('img, svg, iframe, video, canvas')) { const p = up.parentNode; if (p === doc) { up.remove(); up = null; break; } up.remove(); up = p; }
+        if (block && block.parentNode && !block.textContent.trim() && !block.querySelector('img, svg, iframe, video, canvas')) block.remove();
+        const empty = (n) => n && n.tagName === 'P' && !n.attributes.length && !n.textContent.replace(new RegExp(ZW, 'g'), '').trim() && !n.querySelector('img');
+        if (!doc.contains(top) && empty(prev) && empty(next) && prev.nextElementSibling === next) next.remove();   // (the line it came with)
+        if (!doc.children.length) doc.innerHTML = '<p><br></p>';
+    }
+    // Its description, for who can't see it, asked again (as it was, to keep or change).
+    const carried = (block) => { try { return JSON.parse((block && block.getAttribute('data-en')) || '{}'); } catch (_) { return {}; } };
+    async function replacePicture(el, file) {
+        const block = el.closest('div[data-raw]'), j = carried(block), fig = el.closest('figure.review');
+        const key = el.tagName === 'IMG' ? el.getAttribute('data-alt-key') : `${reviewKeys(fig)}_art`;
+        const was = (block && key && typeof j[key] === 'string' ? j[key] : el.getAttribute('alt')) || (fig && el.tagName !== 'IMG' ? (fig.querySelector('.review-title') || {}).textContent || '' : '');
+        const v = await ask('🔄', [{ id: 'alt', label: `a description of ${file.name}, for who can't see it`, value: was }]);
+        if (!v || !doc.contains(el)) return false;
+        snap();
+        const src = await upload(file);
+        let img = el;
+        if (el.tagName !== 'IMG') {   // a review with no art: it has some now
+            img = document.createElement('img'); img.className = 'review-art'; img.setAttribute('data-alt-key', key);
+            el.replaceWith(img);
+        }
+        if (img.parentNode.tagName === 'PICTURE') img.parentNode.querySelectorAll('source').forEach((x) => x.remove());
+        ['srcset', 'width', 'height', 'sizes'].forEach((a) => img.removeAttribute(a));
+        img.setAttribute('src', src);
+        if (block && key) { j[key] = v.alt; block.setAttribute('data-en', JSON.stringify(j)); if (!img.hasAttribute('alt')) img.setAttribute('alt', ''); }
+        else img.setAttribute('alt', v.alt);
+        if (img.classList.contains('review-art')) img.setAttribute('alt', '');
+        return true;
+    }
+    picBar.addEventListener('click', (e) => {
+        const b = e.target.closest('button'), el = picAt; if (!b || !el) return;
+        if (b.dataset.pic === 'replace') { picBar.querySelector('input').click(); return; }
+        hidePicBar(); snap(); deletePicture(el); showUploads(); changed(); refreshRelated();
+    });
+    picBar.querySelector('input').addEventListener('change', async (e) => {
+        const file = e.target.files[0], el = picAt; e.target.value = '';
+        if (!file || !el || !doc.contains(el)) return;
+        hidePicBar(); if (await replacePicture(el, file)) { showUploads(); changed(); refreshRelated(); }
+    });
     async function video() {
         const v = await ask('🎬 video', [{ id: 'url', label: 'YouTube or https address', type: 'url' }, { id: 'title', label: 'title' }]);
         const url = v && youtube(v.url);
@@ -1253,13 +1363,37 @@
     }
     // Her reading log (build.mjs readingLog, the same): the posts with a review, oldest first, the entries around this one.
     function readingLog(slug) {
-        const me = { slug, review: 'here', date: `${dateVal()}T00:00:00Z`, title: $('title').value.trim() || 'untitled', titleKey: '', keywords: [] };
+        const me = { slug, review: 'here', date: `${dateVal()}T00:00:00Z`, title: $('title').value.trim() || 'untitled', titleKey: '', keywords: [], thumb: ownThumb.url };
         const log = posts.filter((p) => p.review && p.slug !== slug).concat(doc.querySelector('figure.review') ? [me] : posts.filter((p) => p.slug === slug && p.review))
             .sort((a, b) => new Date(a.date) - new Date(b.date) || (a.slug < b.slug ? -1 : 1));
         const i = log.findIndex((p) => p.slug === slug);
         if (i < 0 || log.length < 2) return [];
         const from = Math.max(0, Math.min(i - 6, log.length - 12));
         return log.slice(from, from + 12);
+    }
+    // This post's square, as the build will make it (build/thumbs.mjs): its first picture cut square, 96 px, dithered
+    // as the photos are (Bayer 8×8), a mask of its dark dots. (The build cuts where the picture is busiest; here, the middle.)
+    const BAYER8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+    async function ownThumb() {
+        const im = [...doc.querySelectorAll('img')].find((x) => !x.closest('[data-shown]'));
+        const from = im ? im.getAttribute('srcset') || im.getAttribute('src') : '';
+        if (from === ownThumb.from) return ownThumb.url;
+        ownThumb.from = from; ownThumb.url = '';
+        if (!from) return '';
+        const pic = new Image(); pic.src = from;
+        try { await pic.decode(); } catch (_) { return ''; }
+        if (ownThumb.from !== from || !pic.naturalWidth) return ownThumb.url;
+        const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
+        const x = c.getContext('2d', { willReadFrequently: true }), s = Math.min(pic.naturalWidth, pic.naturalHeight);
+        x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
+        x.drawImage(pic, (pic.naturalWidth - s) / 2, (pic.naturalHeight - s) / 2, s, s, 0, 0, N, N);
+        const d = x.getImageData(0, 0, N, N), p = d.data;
+        for (let i = 0; i < N * N; i++) {
+            const lum = 0.2126 * p[4 * i] + 0.7152 * p[4 * i + 1] + 0.0722 * p[4 * i + 2], light = lum > (BAYER8[((i / N | 0) & 7) * 8 + (i % N & 7)] + 0.5) * 4;
+            p[4 * i] = p[4 * i + 1] = p[4 * i + 2] = 0; p[4 * i + 3] = light ? 0 : 255;
+        }
+        x.putImageData(d, 0, 0);
+        return (ownThumb.url = c.toDataURL('image/png'));
     }
     let blogWords = null, globalWords = null;
     function relatedHtml(lang, mode = 'auto') {
@@ -1280,6 +1414,7 @@
     async function showRelated() {
         const navs = [...doc.querySelectorAll('nav.related[data-related]')].filter((n) => !n.querySelector('[data-shown]'));
         if (!navs.length) return;
+        await ownThumb();
         [globalWords, blogWords] = await Promise.all([globalWords || fetch('/localization/global.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
             blogWords || fetch('/localization/blog-list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
         for (const n of navs) {
@@ -1545,6 +1680,8 @@
     doc.addEventListener('drop', (e) => {
         doc.classList.remove('dropping');
         const pics = imageFiles(e.dataTransfer); if (!pics.length) return;
+        const onto = pics.length === 1 && pictureIn(e.target);   // onto a picture: in its place
+        if (onto) { e.preventDefault(); hidePicBar(); replacePicture(onto, pics[0]).then((ok) => { if (ok) { showUploads(); changed(); refreshRelated(); } }); return; }
         e.preventDefault(); snap();
         const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : (() => { const p = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (!p) return null; const x = document.createRange(); x.setStart(p.offsetNode, p.offset); return x; })();
         if (r && doc.contains(r.startContainer) && !inRaw(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); }
@@ -1708,7 +1845,8 @@
         page.querySelectorAll('nav.related[data-related]').forEach((n) => { const h = relatedHtml(pv.lang, n.getAttribute('data-related')); if (h) n.innerHTML = h; else n.remove(); });
         page.querySelectorAll('figure.release[data-release]').forEach((fig) => releaseLines(fig, false));
         if (marksReady) marksReady.fill(page, marksReady.shzh, false);   // (the editor drew them already, so the kit is in hand)
-        page.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = uploads[decodeURI(u.slice(8))] || (u.startsWith(UP) && uploads[u.slice(UP.length)]) || f.pictures.find((x) => `/${x.path}` === u)?.data; if (d) im.setAttribute('srcset', d); });
+        // (In its src, not a srcset: e-ink dithers a picture from its src, as the site does; scripts/eink-dither.js.)
+        page.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = uploads[decodeURI(u.slice(8))] || (u.startsWith(UP) && uploads[u.slice(UP.length)]) || f.pictures.find((x) => `/${x.path}` === u)?.data; if (d) { im.setAttribute('src', d); im.removeAttribute('srcset'); } });
         let h = '<!DOCTYPE html>\n' + page.documentElement.outerHTML;
         h = h.replace(/<head>/i, (m) => m + bootScript({ store: frameStore(), prefix: f.prefix, json: langJson }));
         // (A colour theme of its own stylesheet, as the built page asks for it.)
@@ -1739,6 +1877,7 @@
         const frame = (label) => { const fig = document.createElement('figure'), fr = document.createElement('iframe'); fr.title = label; fig.append(fr); if (pub && pv.beside) fig.insertAdjacentHTML('beforeend', `<figcaption>${esc(label)}</figcaption>`); return [fig, fr]; };
         const [mine, mf] = frame('as it will be');
         frames.replaceChildren(mine);
+        await ownThumb();
         mf.srcdoc = previewPage(f, all);
         if (pub && pv.beside) {
             const [theirs, tf] = frame('as it is now'); mine.before(theirs);
