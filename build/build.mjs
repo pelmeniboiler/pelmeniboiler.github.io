@@ -22,6 +22,7 @@ import { bakeGraflectWords, bakeGtQueue } from './graflect-words.mjs';
 import { check as vaultCheck } from './vault-check.mjs';
 import { stageReviews } from './review.mjs';
 import { fetchReleases } from './releases.mjs';
+import { fillReviewMarks, shzhPathFrom } from '../scripts/review-marks.js';
 import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
@@ -616,6 +617,9 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             keywords,
             thumb: await postThumb(path.dirname(blogDir), slug, post.image),
         });
+        // An entry in her reading log: a post with a review card (Sofrut II's 📚), its kind (book, film…).
+        const review = post.doc.querySelector('article figure.review[data-review]')?.getAttribute('data-review');
+        if (review) manifestItems[manifestItems.length - 1].review = review;
         const item = manifestItems[manifestItems.length - 1];
         if (!item.thumb) {
             item.thumbEmoji = THUMB_EMOJI[slug] || KEYWORD_ICONS[keywords[0]] || '◆';
@@ -664,7 +668,7 @@ async function generateSearchIndex(zineArticles, manifestItems, localizationData
     console.log(`  → ${posts.length} posts, ${posts.reduce((n, p) => n + Object.keys(p.entries).length, 0)} pages, ${Math.round(json.length / 1024)} KB.`);
 }
 
-const KEYWORD_ICONS = { Language: '🌐', Photos: '🖻', Projects: '🗀', Keyboards: '⌨', Meta: '♻', Motorcycles: '🏍', Time: '⌛' }; // keep in step with scripts/blog-loader.js
+const KEYWORD_ICONS = { Language: '🌐', Photos: '🖻', Projects: '🗀', Keyboards: '⌨', Meta: '♻', Motorcycles: '🏍', Time: '⌛', 'Reading log': '📚' }; // keep in step with scripts/blog-loader.js
 
 // Static markup for the blog.posts window's guts: the filter buttons and the post
 // cards. Shared by the hub (bakeBlogList) and the /blog/ folder page so both render
@@ -797,8 +801,18 @@ function bakeReleases(doc, lang, lookup, slug) {
 // <nav class="related" data-related="auto"></nav>. Each build fills it with the posts that share the most keywords
 // with it (then the nearest in date), each its square from the blog list and its title, up to 12, four at a time;
 // ← and → step through them (scripts/module-loader.js). Sofrut II shows the same choice (relatedTo there).
-// data-related="log" will be her reading log's previous and next entries, once it is built.
+// data-related="log": her reading log (the posts with a review card, Sofrut II's 📚), oldest first, the entries around
+// this one with it marked, so ← is what she read before and → what she read after.
+// The ShZh, for a review's seal of recommendation (scripts/review-marks.js).
+const SHZH = shzhPathFrom(await fs.readFile(new URL('../logo/shzh.svg', import.meta.url), 'utf-8'));
 const RELATED_MAX = 12;
+function readingLog(slug, items) {
+    const log = items.filter((p) => p.review).sort((a, b) => new Date(a.date) - new Date(b.date) || (a.slug < b.slug ? -1 : 1));
+    const i = log.findIndex((p) => p.slug === slug);
+    if (i < 0 || log.length < 2) return [];
+    const from = Math.max(0, Math.min(i - Math.floor(RELATED_MAX / 2), log.length - RELATED_MAX));
+    return log.slice(from, from + RELATED_MAX);
+}
 function relatedTo(slug, keywords, date, items) {
     const kw = new Set(keywords || []), t = new Date(date).getTime();
     return items.filter((p) => p.slug !== slug)
@@ -814,20 +828,22 @@ function bakeRelated(doc, lang, slug, localizationData) {
     const keywords = (doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '').split(',').map((k) => k.trim()).filter(Boolean);
     const date = me ? me.date : doc.querySelector('meta[name="pubDate"]')?.getAttribute('content') || new Date().toISOString();
     const words = (src, key, fallback) => localizationData[src]?.[lang]?.[key] ?? localizationData[src]?.en?.[key] ?? fallback;
-    const label = stripHtml(localizationData.global?.[lang]?.related_title ?? localizationData.global?.en?.related_title ?? 'Related');
+    const g = (key, fallback) => stripHtml(localizationData.global?.[lang]?.[key] ?? localizationData.global?.en?.[key] ?? fallback);
     for (const nav of strips) {
-        if (nav.getAttribute('data-related') !== 'auto') continue;
-        const list = relatedTo(slug, keywords, date, MANIFEST);
+        const mode = nav.getAttribute('data-related');
+        if (mode !== 'auto' && mode !== 'log') continue;
+        const list = mode === 'log' ? readingLog(slug, MANIFEST) : relatedTo(slug, keywords, date, MANIFEST);
+        const label = mode === 'log' ? `📚 ${g('related_log', 'Reading log')}` : `↔ ${g('related_title', 'Related')}`;
         if (!list.length) { nav.remove(); continue; }
         const id = `related-${slug}`.replace(/[^\w-]/g, '-');
         const cards = list.map((p) => {
             const l = (p.languages || []).includes(lang) ? lang : 'en', href = `/blog/${p.slug}/${l}/`;
             const square = p.thumb ? `<span class="post-thumb related-thumb" aria-hidden="true"><span style="-webkit-mask-image:url(${p.thumb});mask-image:url(${p.thumb})"></span></span>`
                 : p.thumbSvg ? `<span class="post-thumb post-thumb-emoji related-thumb" aria-hidden="true">${p.thumbSvg}</span>` : '<span class="post-thumb related-thumb" aria-hidden="true"></span>';
-            return `<li><a href="${href}">${square}<span class="related-name">${words(p.translationSource, p.titleKey, p.title)}</span></a></li>`;
+            return `<li${p.slug === slug ? ' class="related-here"' : ''}><a href="${href}"${p.slug === slug ? ' aria-current="page"' : ''}>${square}<span class="related-name">${words(p.translationSource, p.titleKey, p.title)}</span></a></li>`;
         }).join('');
         nav.setAttribute('aria-labelledby', id);
-        nav.innerHTML = `<div class="title-bar"><span class="title" id="${id}">↔ ${label}</span></div>`
+        nav.innerHTML = `<div class="title-bar"><span class="title" id="${id}">${label}</span></div>`
             + `<div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
     }
 }
@@ -1051,8 +1067,9 @@ function resolveContentKeys(post) {
     let titleKey = post.doc.querySelector(`[data-key="${preferredTitleKey}"]`)
         ? preferredTitleKey
         : post.doc.querySelector('article.content h1[data-key]')?.getAttribute('data-key') || null;
+    // (The first paragraph of her own: a review's card has paragraphs too, its title and who made it.)
     const descriptionKey =
-        post.doc.querySelector('article.content p[data-key]')?.getAttribute('data-key') || null;
+        [...post.doc.querySelectorAll('article.content p[data-key]')].find((p) => !p.closest('figure.review'))?.getAttribute('data-key') || null;
     return { titleKey, descriptionKey };
 }
 
@@ -1300,6 +1317,7 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
 
             // Her projects' release widgets, filled in for this release and this page's language.
             bakeReleases(doc, lang, lookup, slug);
+            fillReviewMarks(doc, SHZH);   // a review's seal and stamp, drawn (scripts/review-marks.js)
             // Related posts in a strip at the bottom, where the post asks for one.
             bakeRelated(doc, lang, slug, localizationData);
             // A font's every character, and how it grew (the Selyodka post), from the file the build took.

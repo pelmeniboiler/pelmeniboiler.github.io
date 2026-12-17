@@ -106,6 +106,8 @@
         /* Kept as written, but its words are the post's: they can be changed where they stand. */
         #doc [data-island] { cursor: var(--cur-text, text); }
         #doc [data-island]:focus { outline: 1px solid var(--text-color); outline-offset: 1px; }
+        #doc.pressing, #doc.pressing * { cursor: var(--cur-crosshair, crosshair) !important; }
+        #doc .to-press { outline: 2px dashed var(--text-color); outline-offset: 4px; }
         @media (hover: hover) {
             #doc > div[data-raw]:hover { outline: 1px dotted var(--text-color); outline-offset: 2px; }
             #doc [data-island]:hover { outline: 1px dashed var(--text-color); outline-offset: 1px; }
@@ -127,8 +129,8 @@
         #doc > iframe { display: block; margin: 20px auto; max-width: 100%; }
         /* A photo (a PNG or JPEG under /photos/) is drawn on the post from the build's copies, 800px across at most
            (build/images.mjs pictureize: sizes="(max-width: 768px) 100vw, 800px"), whatever its own size. */
-        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: min(800px, 100%); height: auto; }
-        @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width]) { width: 100%; } }
+        #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: min(800px, 100%); height: auto; }
+        @media (max-width: 768px) { #doc img[src^="/photos/"]:is([src$=".png" i], [src$=".jpg" i], [src$=".jpeg" i]):not([width], .review-art) { width: 100%; } }
         figure.sketch svg, #sk { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--text-color); }
         figure.sketch text, #sk text { font-family: var(--font-body); }
         #src { display: none; border: none; resize: none; padding: 10px; min-height: 320px; white-space: pre; font-family: monospace; font-size: 12px; background: var(--win-bg-color); color: var(--text-color); }
@@ -303,8 +305,9 @@
             <div class="chips" id="kw-pool"></div>
             <div class="bar"><input type="text" id="kw-new" style="max-width: 12em;" aria-label="new keyword"><button class="chip" type="button" id="kw-add">+</button></div>
         </div>
-        <div class="field"><label class="check"><input type="checkbox" id="related"> related posts at the bottom</label>
-            <span class="hint">A strip of the posts that share its keywords, as squares from the blog list; the site fills it in.</span></div>
+        <div class="field"><label for="related">at the bottom</label>
+            <select id="related"><option value="">nothing</option><option value="auto">related posts: those sharing its keywords</option><option value="log">the reading log: what was read before and after it</option></select>
+            <span class="hint">A strip of squares from the blog list, ← and → to step through; the site fills it in. The reading log is the posts with a 📚 review.</span></div>
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
 </div>
@@ -414,7 +417,7 @@
     // ---------- dialogs and menus ----------
     let lastFocus = null, lastSel = null;
     // A dialog remembers the editor's selection: focusing the editor again would otherwise drop it at the start.
-    function openDlg(id) { if (id === 'dlg-props') { $('related').checked = !!relatedBlock(); dateHint(); } lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
+    function openDlg(id) { if (id === 'dlg-props') { const b = relatedBlock(); $('related').value = b ? b.querySelector('nav.related').getAttribute('data-related') : ''; dateHint(); } lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
     function closeDlg(d) {
         d.hidden = true;
         if (!lastFocus || !document.contains(lastFocus)) return;
@@ -602,7 +605,7 @@
     // changed where it stands (an island, data-island holding what the file has there); the English it only
     // points to (a picture's description, a label) rides along in data-en. As written, it is the block with
     // each island back as it was in the file.
-    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); }); return c; };
+    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); if (x.getAttribute('style') === '') x.removeAttribute('style'); }); return c; };
     const islandHtml = (el) => blockHtml(el).split(ZW).join('');
     function clean(root, final) {
         for (const r of [...root.querySelectorAll('div[data-raw]')]) {
@@ -959,7 +962,7 @@
         ['⬇️', 'Subscript', () => toggleInline('sub'), 'mod+,'], ['⬆️', 'Superscript', () => toggleInline('sup'), 'mod+.'],
         ['🏷️', 'Abbreviation', abbr], ['📅', 'Date', timeTag, 'mod+alt+D'], ['🧽', 'Remove formatting', removeFormats, 'mod+\\'],
         null,
-        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['📝', 'Footnote (a number here, its note at the end of the post)', footnote, 'mod+alt+F'], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release],
+        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['📝', 'Footnote (a number here, its note at the end of the post)', footnote, 'mod+alt+F'], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release], ['📚', 'Review (an entry in the reading log: the art, the title, who made it, the seal and the stamp; double-click one to change it)', review],
         null,
         ['🌐', 'Note for translators (kept out of the article)', tlNote, 'mod+alt+T'],
         ['🤖', 'Note for Claude (kept out of the article)', () => setBlock('p', true), 'mod+alt+N'],
@@ -1078,6 +1081,110 @@
         const info = releaseList[v.name] || {}, src = await pictureSrc(v);
         insertBlock(`<div data-raw="" contenteditable="false"><figure class="release" data-release="${esc(v.name)}"${v.dl ? ` data-download="${esc(v.dl)}"` : ''}>${src ? `<img class="release-logo" src="${esc(src)}" alt="">` : v.emoji ? `<span class="release-logo${[...new Intl.Segmenter().segment(v.emoji)].length > 1 ? ' release-tiles' : ''}" aria-hidden="true">${esc(v.emoji)}</span>` : ''}<div class="release-body"><a class="release-title" href="${esc(info.url || `https://github.com/pelmeniboiler/${v.name}`)}">${esc(v.title || v.name)}</a></div></figure></div><p><br></p>`);
     }
+    // A review: an entry in her reading log (her sketch, Tevet 5787). The work's art, its title, who made it, its facts
+    // (ISBN, length, a link), her seal (recommended: worth reading or watching) and her stamp (good or not). Kept as
+    // written; its words are the post's (title, who, length, the link's words, the art's description) and can be
+    // changed where they stand. The seal's and stamp's words are the site's (localization/global.json).
+    const KINDS = [['book', '📖 a book'], ['film', '🎬 a film'], ['show', '📺 a show'], ['album', '💿 an album'], ['game', '🎮 a game'], ['other', '◆ something else']];
+    const KIND_MARK = { book: '📖', film: '🎬', show: '📺', album: '💿', game: '🎮', other: '◆' };
+    const STAMP = { good: ['review_good', 'Good'], bad: ['review_bad', 'Not good'] };
+    function reviewKeys(fig) {   // its keys: those it has, or new ones (a second review in a post gets _review2_…)
+        const has = fig && fig.querySelector('.review-title[data-key]');
+        if (has) return (has.getAttribute('data-key').match(/^(.*_review\d*)_/) || [])[1];
+        const pre = (opened && opened.prefix) || slugify($('prefix').value).replace(/-/g, '') || 'new';
+        const used = new Set([...doc.querySelectorAll('[data-key], [data-alt-key]')].flatMap((e) => [e.getAttribute('data-key'), e.getAttribute('data-alt-key')]).concat(opened ? Object.keys(opened.json.en || {}) : []));
+        let n = '', i = 1; while (used.has(`${pre}_review${n}_title`)) n = String(++i);
+        return `${pre}_review${n}`;
+    }
+    function reviewValues(fig) {
+        const t = (sel) => { const e = fig && fig.querySelector(sel); return e ? e.textContent.trim() : ''; };
+        const a = fig && fig.querySelector('.review-facts a'), art = fig && fig.querySelector('img.review-art');
+        let carry = {}; try { carry = JSON.parse((fig && fig.closest('div[data-raw]') && fig.closest('div[data-raw]').getAttribute('data-en')) || '{}'); } catch (_) { /* none */ }
+        return { kind: (fig && fig.getAttribute('data-review')) || 'book', title: t('.review-title'), by: t('.review-by'), isbn: t('.review-isbn').replace(/^ISBN\s*/, ''), length: t('.review-length'),
+            link: a ? a.getAttribute('href') : '', linkText: a ? a.textContent.trim() : '', art: art ? art.getAttribute('src') : '', alt: art ? carry[art.getAttribute('data-alt-key')] || '' : '',
+            seal: fig ? (fig.hasAttribute('data-recommended') ? '1' : '') : '1', stamp: fig ? fig.getAttribute('data-quality') || '' : 'good' };
+    }
+    async function review(fig) {
+        const was = reviewValues(fig);
+        const v = await ask('📚 review', [
+            { id: 'kind', label: 'what it is', type: 'select', options: KINDS, value: was.kind },
+            { id: 'title', label: 'its title', value: was.title }, { id: 'by', label: 'by (and the year, if you like)', value: was.by },
+            { id: 'file', label: 'its art (a cover, a poster) from this device', type: 'file' }, { id: 'src', label: 'or its address', value: was.art || '/photos/' }, { id: 'alt', label: 'what the art shows', value: was.alt },
+            { id: 'isbn', label: 'ISBN', value: was.isbn }, { id: 'length', label: 'length (312 pages, 2 hours…)', value: was.length },
+            { id: 'link', label: 'a link (an audiobook, where to watch it…)', type: 'url', value: was.link }, { id: 'linkText', label: 'the link’s words', value: was.linkText },
+            { id: 'seal', label: 'seal of recommendation (should people read or watch it?)', type: 'select', options: [['1', 'yes: the seal'], ['', 'no seal']], value: was.seal },
+            { id: 'stamp', label: 'stamp of quality (was it good?)', type: 'select', options: [['good', 'good'], ['bad', 'not good'], ['', 'no stamp']], value: was.stamp },
+        ].concat(fig && (was.seal || was.stamp) ? [{ id: 'press', label: 'the seal and stamp', type: 'select', options: [['', 'leave them where they were pressed'], ['1', 'press them again']], value: '' }] : []));
+        if (!v) return;
+        const src = v.file ? await upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '';
+        const K = reviewKeys(fig), isl = (cls, key, text, tag = 'p') => `<${tag} class="${cls}" data-key="${K}_${key}" data-island="" contenteditable="true">${esc(text)}</${tag}>`;
+        const facts = [v.isbn && `<span class="review-isbn">ISBN ${esc(v.isbn)}</span>`, v.length && isl('review-length', 'length', v.length, 'span'),
+            v.link && safeUrl(v.link) && `<a href="${esc(v.link)}" class="review-link" data-key="${K}_link" data-island="" contenteditable="true">${esc(v.linkText || v.link.replace(/^https?:\/\//, ''))}</a>`].filter(Boolean);
+        // Where each was pressed stays, unless it is new or she presses them again (pressMarks, after).
+        const at = (sel) => { const m = !v.press && fig && fig.querySelector(sel); return m && m.getAttribute('style') ? ` style="${esc(m.getAttribute('style'))}"` : ''; };
+        const marks = [v.seal && `<span class="review-seal" role="img" data-aria-key="review_seal"${at('.review-seal')}></span>`,
+            STAMP[v.stamp] && `<span class="review-stamp" role="img" data-aria-key="${STAMP[v.stamp][0]}"${at('.review-stamp')}><span class="review-stamp-word" data-key="review_quality">Quality</span></span>`].filter(Boolean);
+        const html = `<figure class="review" data-review="${esc(v.kind)}"${v.seal ? ' data-recommended=""' : ''}${STAMP[v.stamp] ? ` data-quality="${v.stamp}"` : ''}>`
+            + (src ? `<img class="review-art" src="${esc(src)}" alt="" data-alt-key="${K}_art">` : `<span class="review-art" aria-hidden="true">${KIND_MARK[v.kind] || '◆'}</span>`)
+            + `<div class="review-body">${isl('review-title', 'title', v.title || 'untitled')}${v.by ? isl('review-by', 'by', v.by) : ''}${facts.length ? `<p class="review-facts">${facts.join(' · ')}</p>` : ''}</div>`
+            + (marks.length ? `<div class="review-marks">${marks.join('')}</div>` : '') + '</figure>';
+        const en = src ? JSON.stringify({ [`${K}_art`]: v.alt || v.title || '' }) : '';
+        const block = `<div data-raw="" contenteditable="false"${en ? ` data-en="${esc(en)}"` : ''}>${html}</div>`;
+        const t = document.createElement('template'); t.innerHTML = block; const made = t.content.firstElementChild;
+        if (fig) fig.closest('div[data-raw]').replaceWith(made);
+        else {
+            // A new entry in the reading log: at the start of the post, the keyword, and the log's strip at the bottom.
+            restore(); const first = doc.firstElementChild;
+            if (first) first.before(made); else doc.append(made);
+            addChip('Reading log', true);
+            if (!relatedBlock()) setStrip('log');
+        }
+        showUploads(); save();
+        await showMarks();
+        await pressMarks(made.querySelector('figure.review'));
+    }
+    // The seal and the stamp, drawn as the page draws them (scripts/review-marks.js), for the eye only.
+    let marksKit = null, marksReady = null;
+    async function showMarks(root = doc, shown = true) {
+        if (!root.querySelector('figure.review :is(.review-seal, .review-stamp)')) return;
+        marksKit = marksKit || Promise.all([import('/scripts/review-marks.js'), fetch('/logo/shzh.svg').then((r) => (r.ok ? r.text() : '')).catch(() => '')])
+            .then(([m, svg]) => (marksReady = { fill: m.fillReviewMarks, shzh: m.shzhPathFrom(svg) })).catch(() => null);
+        const kit = await marksKit; if (kit) kit.fill(root, kit.shzh, shown);
+    }
+    // Pressing them: each one not pressed yet goes where she clicks on the card, a little off its place (up to 14px,
+    // the way she missed it) and turned by where on the card she clicked, -45° at its left edge to 45° at its right
+    // (a little more or less, higher or lower). Escape: where it falls.
+    let pressing = null;
+    async function pressMarks(fig) {
+        if (!fig) return;
+        for (const m of fig.querySelectorAll('.review-seal:not([style]), .review-stamp:not([style])')) {
+            const what = m.classList.contains('review-seal') ? 'the seal of recommendation' : 'the stamp of quality';
+            const was = $('pub-status').textContent;
+            $('pub-status').textContent = `Click on the card where you press ${what} (Esc: where it falls).`;
+            doc.classList.add('pressing'); m.classList.add('to-press');
+            const at = await new Promise((resolve) => { pressing = resolve; });
+            pressing = null; doc.classList.remove('pressing'); m.classList.remove('to-press');
+            $('pub-status').textContent = was;
+            const home = m.getBoundingClientRect(), card = fig.getBoundingClientRect();
+            const clamp = (n, a) => Math.max(-a, Math.min(a, Math.round(n)));
+            let x, y, turn;
+            if (at) {
+                x = clamp((at.x - (home.left + home.width / 2)) * 0.2, 14); y = clamp((at.y - (home.top + home.height / 2)) * 0.2, 14);
+                turn = clamp(((at.x - card.left) / card.width * 2 - 1) * 45 + ((at.y - card.top) / card.height - 0.5) * 16, 45);
+            } else { const r = () => Math.random() * 2 - 1; x = clamp(r() * 6, 14); y = clamp(r() * 6, 14); turn = clamp(r() * 20, 45); }
+            // A rubber stamp never inks the same way twice: its grain and where it was pressed lightly, at random.
+            const ink = m.classList.contains('review-stamp') ? ` --ink: ${Math.floor(Math.random() * 160)}px ${Math.floor(Math.random() * 160)}px; --press: ${-Math.floor(Math.random() * 300)}px ${-Math.floor(Math.random() * 300)}px;` : '';
+            m.setAttribute('style', `--x: ${x}px; --y: ${y}px; --turn: ${turn}deg;${ink}`);
+        }
+        save(); changed();
+    }
+    doc.addEventListener('pointerdown', (e) => { if (!pressing) return; e.preventDefault(); e.stopPropagation(); pressing({ x: e.clientX, y: e.clientY }); }, true);
+    document.addEventListener('keydown', (e) => { if (pressing && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pressing(null); } }, true);
+    // A review in the post: double-click it (not its words) to change it; a single click only puts the caret by it.
+    doc.addEventListener('dblclick', async (e) => {
+        const fig = e.target.closest('figure.review'); if (!fig || e.target.closest('[data-island]') || !isRaw(fig.parentNode)) return;
+        snap(); await review(fig); changed();
+    });
     // As the post shows it: each build fills in a release's version, its last commit and the download button (build.mjs
     // bakeReleases, which drops what is there first); here the same, from the releases the site took, for the eye only:
     // marked data-shown, never written out.
@@ -1115,43 +1222,57 @@
             .sort((a, b) => b.shared - a.shared || a.gap - b.gap || (a.p.slug < b.p.slug ? -1 : 1))
             .slice(0, 12).map((x) => x.p);
     }
+    // Her reading log (build.mjs readingLog, the same): the posts with a review, oldest first, the entries around this one.
+    function readingLog(slug) {
+        const me = { slug, review: 'here', date: `${dateVal()}T00:00:00Z`, title: $('title').value.trim() || 'untitled', titleKey: '', keywords: [] };
+        const log = posts.filter((p) => p.review && p.slug !== slug).concat(doc.querySelector('figure.review') ? [me] : posts.filter((p) => p.slug === slug && p.review))
+            .sort((a, b) => new Date(a.date) - new Date(b.date) || (a.slug < b.slug ? -1 : 1));
+        const i = log.findIndex((p) => p.slug === slug);
+        if (i < 0 || log.length < 2) return [];
+        const from = Math.max(0, Math.min(i - 6, log.length - 12));
+        return log.slice(from, from + 12);
+    }
     let blogWords = null, globalWords = null;
-    function relatedHtml(lang) {
-        const slug = opened ? opened.slug : slugify($('slug').value), list = relatedTo(slug, [...selectedKw], `${dateVal()}T00:00:00Z`, posts);
+    function relatedHtml(lang, mode = 'auto') {
+        const slug = opened ? opened.slug : slugify($('slug').value);
+        const list = mode === 'log' ? readingLog(slug) : relatedTo(slug, [...selectedKw], `${dateVal()}T00:00:00Z`, posts);
         if (!list.length) return '';
-        const g = (globalWords && (globalWords[lang] || {}).related_title) || (globalWords && (globalWords.en || {}).related_title) || 'Related';
-        const words = (p) => (blogWords && (blogWords[lang] || {})[p.titleKey]) || (blogWords && (blogWords.en || {})[p.titleKey]) || esc(p.title);
+        const gw = (k, f) => (globalWords && (globalWords[lang] || {})[k]) || (globalWords && (globalWords.en || {})[k]) || f;
+        const label = mode === 'log' ? `📚 ${gw('related_log', 'Reading log')}` : `↔ ${gw('related_title', 'Related')}`;
+        const words = (p) => (p.titleKey && blogWords && (blogWords[lang] || {})[p.titleKey]) || (p.titleKey && blogWords && (blogWords.en || {})[p.titleKey]) || esc(p.title);
         const cards = list.map((p) => {
-            const l = (p.languages || []).includes(lang) ? lang : 'en';
+            const l = (p.languages || []).includes(lang) ? lang : 'en', here = p.slug === slug;
             const sq = p.thumb ? `<span class="post-thumb related-thumb" aria-hidden="true"><span style="-webkit-mask-image:url(${esc(p.thumb)});mask-image:url(${esc(p.thumb)})"></span></span>`
                 : p.thumbSvg ? `<span class="post-thumb post-thumb-emoji related-thumb" aria-hidden="true">${p.thumbSvg}</span>` : '<span class="post-thumb related-thumb" aria-hidden="true"></span>';
-            return `<li><a href="/blog/${esc(p.slug)}/${l}/">${sq}<span class="related-name">${words(p)}</span></a></li>`;
+            return `<li${here ? ' class="related-here"' : ''}><a href="/blog/${esc(p.slug)}/${l}/"${here ? ' aria-current="page"' : ''}>${sq}<span class="related-name">${words(p)}</span></a></li>`;
         }).join('');
-        return `<div class="title-bar"><span class="title">↔ ${esc(g.replace(/<[^>]+>/g, ''))}</span></div><div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
+        return `<div class="title-bar"><span class="title">${esc(label.replace(/<[^>]+>/g, ''))}</span></div><div class="related-row"><button type="button" class="related-step" data-step="-1" aria-label="←">←</button><ol class="related-list">${cards}</ol><button type="button" class="related-step" data-step="1" aria-label="→">→</button></div>`;
     }
     async function showRelated() {
-        const navs = [...doc.querySelectorAll('nav.related[data-related="auto"]')].filter((n) => !n.querySelector('[data-shown]'));
+        const navs = [...doc.querySelectorAll('nav.related[data-related]')].filter((n) => !n.querySelector('[data-shown]'));
         if (!navs.length) return;
         [globalWords, blogWords] = await Promise.all([globalWords || fetch('/localization/global.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
             blogWords || fetch('/localization/blog-list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
         for (const n of navs) {
             if (n.querySelector('[data-shown]')) continue;
             const box = document.createElement('div');
-            box.innerHTML = relatedHtml('en') || '<p class="hint">No post shares its keywords yet: the strip won’t show until one does.</p>';
+            const mode = n.getAttribute('data-related');
+            box.innerHTML = relatedHtml('en', mode) || `<p class="hint">${mode === 'log' ? 'The reading log has no other entry yet (a post with a 📚 review): the strip shows once it does.' : 'No post shares its keywords yet: the strip won’t show until one does.'}</p>`;
             [...box.children].forEach((c) => c.setAttribute('data-shown', ''));
             if (window.pbEmoji) window.pbEmoji.convert(box);
             n.append(...box.childNodes);
+            const list = n.querySelector('.related-list'), here = list && list.querySelector('.related-here');
+            if (here) { const r = here.getBoundingClientRect(), l = list.getBoundingClientRect(); list.scrollLeft += (r.left + r.width / 2) - (l.left + l.width / 2); }
         }
     }
     const refreshRelated = () => { doc.querySelectorAll('nav.related [data-shown]').forEach((e) => e.remove()); showRelated(); };
     const relatedBlock = () => [...doc.children].find((b) => isRaw(b) && b.querySelector('nav.related'));
-    $('related').addEventListener('change', () => {
-        snap();
-        if ($('related').checked && !relatedBlock()) { doc.insertAdjacentHTML('beforeend', '<div data-raw="" contenteditable="false"><nav class="related" data-related="auto"></nav></div>'); }
-        else if (!$('related').checked) doc.querySelectorAll(':scope > div[data-raw]:has(nav.related)').forEach((b) => b.remove());
+    function setStrip(mode) {
+        doc.querySelectorAll(':scope > div[data-raw]:has(nav.related)').forEach((b) => b.remove());
+        if (mode) doc.insertAdjacentHTML('beforeend', `<div data-raw="" contenteditable="false"><nav class="related" data-related="${mode === 'log' ? 'log' : 'auto'}"></nav></div>`);
         if (!doc.children.length) doc.innerHTML = '<p><br></p>';
-        changed();
-    });
+    }
+    $('related').addEventListener('change', () => { snap(); setStrip($('related').value); changed(); });
     // What the build draws into a published post from its own files (a font's every character and how it grew:
     // build/font-inventory.mjs), shown from the post as the site has it, the same way: for the eye only.
     const BUILT = 'figure.font-growth, figure.font-inventory';
@@ -1175,8 +1296,9 @@
     const unshown = (root) => { root.querySelectorAll('[data-shown]').forEach((e) => e.remove()); return root; };
     new MutationObserver(() => {
         if (doc.querySelector('figure.release[data-release]:not(:has([data-shown]))')) showReleases();
-        if (doc.querySelector('nav.related[data-related="auto"]:not(:has([data-shown]))')) showRelated();
+        if (doc.querySelector('nav.related[data-related]:not(:has([data-shown]))')) showRelated();
         if (opened && doc.querySelector(`:is(${BUILT}):not(:has([data-shown]))`)) showBuilt();
+        if (doc.querySelector('figure.review :is(.review-seal:not(:has(.review-seal-art)), .review-stamp:not(:has(.review-stamp-art)))')) showMarks();
     }).observe(doc, { childList: true, subtree: true });
 
     // ---------- sketches ----------
@@ -1551,8 +1673,9 @@
     // The page the post's files make, with what the build fills in drawn here too: the related strip, a release's lines, the pictures not sent yet.
     function previewPage(f, langJson) {
         const page = new DOMParser().parseFromString(f.html, 'text/html');
-        page.querySelectorAll('nav.related[data-related="auto"]').forEach((n) => { const h = relatedHtml(pv.lang); if (h) n.innerHTML = h; else n.remove(); });
+        page.querySelectorAll('nav.related[data-related]').forEach((n) => { const h = relatedHtml(pv.lang, n.getAttribute('data-related')); if (h) n.innerHTML = h; else n.remove(); });
         page.querySelectorAll('figure.release[data-release]').forEach((fig) => releaseLines(fig, false));
+        if (marksReady) marksReady.fill(page, marksReady.shzh, false);   // (the editor drew them already, so the kit is in hand)
         page.querySelectorAll('img[src^="/photos/"]').forEach((im) => { const u = im.getAttribute('src'), d = uploads[decodeURI(u.slice(8))] || (u.startsWith(UP) && uploads[u.slice(UP.length)]) || f.pictures.find((x) => `/${x.path}` === u)?.data; if (d) im.setAttribute('srcset', d); });
         let h = '<!DOCTYPE html>\n' + page.documentElement.outerHTML;
         h = h.replace(/<head>/i, (m) => m + bootScript({ store: frameStore(), prefix: f.prefix, json: langJson }));
@@ -1994,11 +2117,19 @@
         const orig = (opened && opened.orig) || {};
         const line = (sig, markup) => (sig in orig ? orig[sig].replace(/^\n/, '') : I + markup);
         const imgOut = (im) => { const m = img(im); return [`${m.match(/data-alt-key="([^"]*)"/)[1]}|${im.getAttribute('src')}`, m]; };
-        for (const el of root.children) {
+        for (let el of [...root.children]) {
             const text = el.textContent.trim();
             const keyed = (tag, make) => { const key = keyFor(el, 'data-key', make); en[key] = textOf(el, key); body.push(line(`${tag}|${key}`, `<${tag} data-key="${key}"></${tag}>`)); };
             if (el.hasAttribute('data-note')) { if (text) body.push(`${I}<!-- note for Claude: ${text.replace(/--/g, '—')} -->`); continue; }
             if (isRaw(el)) {
+                // (Keys made before the post had a prefix take it now.)
+                if (el.querySelector('[data-key^="new_"], [data-alt-key^="new_"]') || /"new_/.test(el.getAttribute('data-en') || '')) {
+                    const c = el.cloneNode(true), fix = (k) => k.replace(/^new_/, `${prefix}_`);
+                    c.querySelectorAll('[data-key^="new_"]').forEach((x) => x.setAttribute('data-key', fix(x.getAttribute('data-key'))));
+                    c.querySelectorAll('[data-alt-key^="new_"]').forEach((x) => x.setAttribute('data-alt-key', fix(x.getAttribute('data-alt-key'))));
+                    if (c.getAttribute('data-en')) { const j = JSON.parse(c.getAttribute('data-en')); c.setAttribute('data-en', JSON.stringify(Object.fromEntries(Object.entries(j).map(([k, x]) => [fix(k), x])))); }
+                    el.replaceWith(c); el = c;   // (in a copy or the page: the page's keys are the post's from now on)
+                }
                 // Its words (the islands), and the English it points to, then the block as written.
                 el.querySelectorAll('[data-island]').forEach((x) => { const k = x.getAttribute('data-key'); if (k && !seen.has(k)) { seen.add(k); en[k] = textOf(x, k).split(ZW).join(''); } });
                 let carry = {}; try { carry = JSON.parse(el.getAttribute('data-en') || '{}'); } catch (_) { /* none */ }

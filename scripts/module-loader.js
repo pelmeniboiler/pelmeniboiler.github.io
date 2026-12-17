@@ -170,7 +170,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const relatedLists = document.querySelectorAll('nav.related .related-list');
     if (relatedLists.length) {
         const ends = (list) => { const row = list.parentElement, x = Math.abs(list.scrollLeft); row.querySelector('[data-step="-1"]').disabled = x <= 1; row.querySelector('[data-step="1"]').disabled = x + list.clientWidth >= list.scrollWidth - 1; };   // (scrollLeft runs negative right to left)
-        relatedLists.forEach((list) => { ends(list); list.addEventListener('scroll', () => ends(list), { passive: true }); });
+        relatedLists.forEach((list) => {
+            // The reading log opens on the entry being read, in the middle.
+            const here = list.querySelector('.related-here');
+            if (here) { const r = here.getBoundingClientRect(), l = list.getBoundingClientRect(); list.scrollLeft += (r.left + r.width / 2) - (l.left + l.width / 2); }
+            ends(list); list.addEventListener('scroll', () => ends(list), { passive: true });
+        });
         window.addEventListener('resize', () => relatedLists.forEach(ends));
         document.addEventListener('click', (e) => {
             const b = e.target.closest('nav.related .related-step'); if (!b) return;

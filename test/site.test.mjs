@@ -2611,7 +2611,7 @@ try {
         await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0);
         await p.fill('#title', 'Footnote Test');
         await p.click('#kw-pool .chip[data-kw="Projects"]'); await p.click('#kw-pool .chip[data-kw="Language"]');
-        await p.check('#related'); await p.click('#dlg-props [data-close]');
+        await p.evaluate(() => { const s = document.getElementById('related'); s.value = 'auto'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.click('#dlg-props [data-close]');
         const note = async (text) => { await p.keyboard.press('Control+Alt+KeyF'); await p.waitForSelector('#dlg-ask:not([hidden])'); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg-ask', { state: 'hidden' }); };
         await p.click('#doc p'); await p.keyboard.type('A claim that needs a source'); await note('The source, page 4.');
         await p.keyboard.type(' and more words.'); await p.keyboard.press('Enter'); await p.keyboard.type('Second paragraph'); await note('Another note');
@@ -2665,6 +2665,67 @@ try {
         for (const l of ['en', 'he', 'ja']) { await t.goto(`${BASE}/blog/this-blog-now-supports-rss/${l}/`, { waitUntil: 'domcontentloaded' }); lists.push(await t.evaluate(() => ({ ol: document.querySelectorAll('article ol[data-key="tbns_p3"] > li').length, ul: document.querySelectorAll('article ul[data-key] > li').length, inP: document.querySelectorAll('article p ul, article p ol').length, aside: !!document.querySelector('article aside[data-key="tbns_aside1"]') }))); }
         ok(lists.every((x) => x.ol === 2 && x.ul === 13 && !x.inP && x.aside), `Old posts: the RSS post's lists are lists in every language (${JSON.stringify(lists)})`);
         await t.close();
+    }
+
+    // Sofrut II's 📚 review: an entry in her reading log. A card (its art, title, by, ISBN, length, link, the seal of
+    // recommendation and the stamp of quality) at the start of the post, the keyword, and the log's strip at the bottom,
+    // which shows the entries around this one with it marked; written as the post has them and opened again the same.
+    {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await c.route('**/blog/blog-manifest.json', async (route) => {
+            const list = await (await route.fetch()).json();
+            list.push({ slug: 'an-earlier-read', title: 'An Earlier Read', date: '2026-01-01T00:00:00Z', review: 'book', keywords: ['Reading log'], languages: ['en'] });
+            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list) });
+        });
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.evaluate(() => ['pelmeniboiler-sofrut2-draft', 'pelmeniboiler-sofrut2-uploads'].forEach((k) => localStorage.removeItem(k)));
+        await p.reload({ waitUntil: 'load' }); await p.waitForSelector('#dlg-props:not([hidden])');
+        await p.waitForFunction(() => document.querySelectorAll('#kw-pool .chip').length > 0);
+        await p.fill('#title', 'Review Test'); await p.click('#dlg-props [data-close]');
+        await p.click('#doc p'); await p.keyboard.type('What I thought of it.');
+        await p.click('#tb button[data-name="Review"]'); await p.waitForSelector('#dlg-ask:not([hidden])');
+        await p.fill('#askf-title', 'A Book'); await p.fill('#askf-by', 'Someone, 1999'); await p.fill('#askf-isbn', '978-0-00-000000-2');
+        await p.fill('#askf-length', '300 pages'); await p.fill('#askf-link', 'https://example.com/listen'); await p.fill('#askf-linkText', 'Audiobook');
+        await p.click('#ask-form button[type=submit]'); await p.waitForSelector('#dlg-ask', { state: 'hidden' });
+        // Pressed where she clicks: the seal at the card's left edge (turned about -45°), the stamp at its right (about 45°).
+        await p.waitForFunction(() => /press the seal/.test(document.querySelector('#pub-status').textContent));
+        const card = await p.locator('#doc figure.review').boundingBox();
+        await p.mouse.click(card.x + card.width * 0.02, card.y + card.height / 2);
+        await p.waitForFunction(() => /press the stamp/.test(document.querySelector('#pub-status').textContent));
+        await p.mouse.click(card.x + card.width * 0.98, card.y + card.height / 2);
+        await p.waitForFunction(() => document.querySelector('#doc .review-stamp[style]'));
+        await p.waitForSelector('#doc nav.related li', { timeout: 5000 }).catch(() => {});
+        const ed = await p.evaluate(() => ({ seal: !!document.querySelector('#doc .review-seal svg.review-seal-art[data-shown]'), stamp: !!document.querySelector('#doc .review-stamp svg.review-stamp-art[data-shown]'), first: document.querySelector('#doc').firstElementChild.matches('div[data-raw]') && !!document.querySelector('#doc > div[data-raw]:first-child figure.review'),
+            kw: [...document.querySelectorAll('#kw-pool .chip.on')].map((x) => x.textContent.trim()), log: [...document.querySelectorAll('#doc nav.related li')].map((l) => (l.classList.contains('related-here') ? '*' : '') + l.textContent.trim()),
+            label: (document.querySelector('#doc nav.related .title') || {}).textContent }));
+        const files = async () => { await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]'); const o = { html: await p.inputValue('#out-html'), json: await p.inputValue('#out-json') }; await p.keyboard.press('Escape'); return o; };
+        const made = await files(), en = JSON.parse(made.json).en;
+        const turn = (cls) => +((made.html.match(new RegExp(`class="${cls}"[^>]*--turn: (-?\\d+)deg`)) || [])[1] ?? NaN);
+        ok(ed.seal && ed.stamp && turn('review-seal') <= -40 && turn('review-stamp') >= 40 && !/review-seal-art|review-stamp-art|to-press/.test(made.html) && ed.first && ed.kw.some((k) => /Reading log/.test(k)) && ed.log.length === 2 && ed.log[0] === 'An Earlier Read' && ed.log[1] === '*Review Test' && /Reading log/.test(ed.label)
+            && made.html.includes('<figure class="review" data-review="book" data-recommended="" data-quality="good"><span class="review-art" aria-hidden="true">')
+            && made.html.includes('<p class="review-title" data-key="rt_review_title"></p><p class="review-by" data-key="rt_review_by"></p>')
+            && made.html.includes('<span class="review-isbn">ISBN 978-0-00-000000-2</span> · <span class="review-length" data-key="rt_review_length"></span> · <a href="https://example.com/listen" class="review-link" data-key="rt_review_link"></a>')
+            && /<div class="review-marks"><span class="review-seal" role="img" data-aria-key="review_seal" style="--x: -?\d+px; --y: -?\d+px; --turn: -?\d+deg;"><\/span><span class="review-stamp" role="img" data-aria-key="review_good" style="[^"]+"><span class="review-stamp-word" data-key="review_quality">Quality<\/span><\/span><\/div>/.test(made.html)
+            && made.html.includes('<nav class="related" data-related="log"></nav>') && !/style=""|contenteditable|data-island|new_review/.test(made.html)
+            && en.rt_review_title === 'A Book' && en.rt_review_by === 'Someone, 1999' && en.rt_review_length === '300 pages' && en.rt_review_link === 'Audiobook' && /Reading log/.test(made.html),
+            `Sofrut II: a 📚 review is written as the post has it, its seal and stamp pressed where she clicked, with its keyword and the reading log's strip (${JSON.stringify({ ed, en, turns: [turn('review-seal'), turn('review-stamp')] })})`);
+        // Double-clicking the card (not its words) edits it: now not good, and no seal.
+        await p.dblclick('#doc figure.review .review-marks', { position: { x: 2, y: 2 } }); await p.waitForSelector('#dlg-ask:not([hidden])');
+        const was = await p.evaluate(() => ({ title: document.querySelector('#askf-title').value, isbn: document.querySelector('#askf-isbn').value }));
+        await p.evaluate(() => [['askf-seal', ''], ['askf-stamp', 'bad']].forEach(([id, v]) => { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }));
+        await p.click('#ask-form button[type=submit]'); await p.waitForSelector('#dlg-ask', { state: 'hidden' });
+        const edited = await files();
+        // Saved as a .sefer and opened again: the same files.
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.keyboard.press('Control+Shift+S')]);
+        const sefer = path.join(await fs.mkdtemp('/tmp/sefer-'), dl.suggestedFilename()); await dl.saveAs(sefer);
+        await p.evaluate(() => { document.querySelector('#pub-status').textContent = '·'; });
+        await p.setInputFiles('#open-file', sefer); await p.waitForFunction(() => /^opened/.test(document.querySelector('#pub-status').textContent));
+        const back = await files();
+        ok(was.title === 'A Book' && was.isbn === '978-0-00-000000-2' && edited.html.includes('<figure class="review" data-review="book" data-quality="bad">') && edited.html.includes(`<span class="review-stamp" role="img" data-aria-key="review_bad" style="${(made.html.match(/class="review-stamp"[^>]*style="([^"]+)"/) || [])[1]}">`)
+            && !edited.html.includes('review-seal') && back.html === edited.html && back.json === edited.json && !errs.length,
+            `Sofrut II: a review is edited by double-clicking its card, and opens again as it was (${JSON.stringify({ was, same: back.html === edited.html, errs })})`);
+        await c.close();
     }
 
     // The site's tooltip: a title shows beside the cursor in the theme's colours instead of the system's; the
