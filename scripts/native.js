@@ -10,9 +10,18 @@
 //     still opens, since only it can reach the files.
 //   • every <input type="date"> shown as a button that opens the site's calendar; the input keeps the
 //     ISO date and gets its events.
+//   • no browser drag and drop out of a page: a picture, a link or selected text dragged would show the
+//     system's drag cursors (a red no-entry sign, Wendy saw it), which no stylesheet reaches. The site's own
+//     drags (a window's bar, the scrollbar, a demo's knob, a chart) are pointer events, not these, and keep
+//     the theme's cursors; text and pictures moved inside an editor (Sofrut II's draft, a field) still drag.
 // Nothing moves: no transitions, no fades. The theme's two colours only.
 (() => {
     if (window.pelmeniDialog) return;
+    document.addEventListener('dragstart', (e) => {
+        const el = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+        if (el && (el.isContentEditable || el.closest('textarea, input'))) return;
+        e.preventDefault();
+    }, true);
     const css = `
 .pel-overlay { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
 .pel-overlay > .pel-dialog { max-width: min(460px, 100%); width: 100%; background: var(--win-bg-color); color: var(--text-color); border: 2px solid var(--border-color); box-sizing: border-box; }
