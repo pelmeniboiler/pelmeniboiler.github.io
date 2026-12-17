@@ -232,14 +232,21 @@ body.eink-mode #gallery-window .content .font-sandwich svg.sim { filter: graysca
 #gallery-window .content .review-marks { flex: none; display: flex; gap: 14px; align-items: center; padding: 6px 4px; }
 /* Each pressed where she clicked in Sofrut II: a little off its place (--x, --y) and turned (--turn, -45° to 45°). */
 #gallery-window .content .review-seal, #gallery-window .content .review-stamp { flex: none; transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--turn, 0deg)); }
-#gallery-window .content .review-seal { display: block; width: 116px; height: 116px; }
-#gallery-window .content .review-seal-art { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The seal stands off the page: its shadow (as the windows have, solid) falls the same way however it is turned,
+   so the seal itself turns inside it. */
+#gallery-window .content .review-seal { display: block; width: 116px; height: 116px; transform: translate(var(--x, 0px), var(--y, 0px)); filter: drop-shadow(3px 3px 0 var(--text-color)); }
+#gallery-window .content .review-seal-art { display: block; width: 100%; height: 100%; overflow: visible; transform: rotate(var(--turn, 0deg)); }
 #gallery-window .content .review-seal-art text { font-family: inherit; }
 /* The stamp: rubber, its ink worn where it missed the paper. */
 #gallery-window .content .review-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; min-width: 96px; padding: 6px 10px 5px;
-    border: 3px solid var(--text-color); outline: 1px solid var(--text-color); outline-offset: -7px; border-radius: 8px; color: var(--text-color);
+    border: 3px solid var(--text-color); border-radius: 8px; color: var(--text-color);
     font-weight: bold; font-size: 15px; line-height: 1; text-transform: uppercase; letter-spacing: 0.12em;
-    -webkit-mask-image: url(/styles/stamp-grain.svg); mask-image: url(/styles/stamp-grain.svg); -webkit-mask-size: 160px 160px; mask-size: 160px 160px; }
+    /* Its ink: the rubber's grain, and how hard it was pressed (lighter here and there), each from a place of its own
+       chosen when it was pressed (--ink, --press: Sofrut II). */
+    -webkit-mask-image: url(/styles/stamp-grain.svg), url(/styles/stamp-press.svg); mask-image: url(/styles/stamp-grain.svg), url(/styles/stamp-press.svg);
+    -webkit-mask-size: 160px 160px, 400px 400px; mask-size: 160px 160px, 400px 400px;
+    -webkit-mask-position: var(--ink, 0px 0px), var(--press, 0px 0px); mask-position: var(--ink, 0px 0px), var(--press, 0px 0px);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
 #gallery-window .content .review-stamp-art { display: block; width: 40px; height: 32px; }
 #gallery-window .content .review-stamp-word { display: block; padding-inline-start: 0.12em; }
 @media (max-width: 768px) {

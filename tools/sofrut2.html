@@ -1172,7 +1172,9 @@
                 x = clamp((at.x - (home.left + home.width / 2)) * 0.2, 14); y = clamp((at.y - (home.top + home.height / 2)) * 0.2, 14);
                 turn = clamp(((at.x - card.left) / card.width * 2 - 1) * 45 + ((at.y - card.top) / card.height - 0.5) * 16, 45);
             } else { const r = () => Math.random() * 2 - 1; x = clamp(r() * 6, 14); y = clamp(r() * 6, 14); turn = clamp(r() * 20, 45); }
-            m.setAttribute('style', `--x: ${x}px; --y: ${y}px; --turn: ${turn}deg;`);
+            // A rubber stamp never inks the same way twice: its grain and where it was pressed lightly, at random.
+            const ink = m.classList.contains('review-stamp') ? ` --ink: ${Math.floor(Math.random() * 160)}px ${Math.floor(Math.random() * 160)}px; --press: ${-Math.floor(Math.random() * 300)}px ${-Math.floor(Math.random() * 300)}px;` : '';
+            m.setAttribute('style', `--x: ${x}px; --y: ${y}px; --turn: ${turn}deg;${ink}`);
         }
         save(); changed();
     }

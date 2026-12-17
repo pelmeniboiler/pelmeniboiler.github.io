@@ -3,13 +3,13 @@
 // the drawing is filled in here, by the build (build.mjs) for the page, and by Sofrut II for the editor and
 // its preview (there marked data-shown, never written). One drawing, in the theme's two colours.
 //
-// The seal: a serrated disc raised off the page (a solid shadow, as the windows have), SEAL OF RECOMMENDATION
+// The seal: a serrated disc (raised off the page by its shadow, styles/article.css), SEAL OF RECOMMENDATION
 // round the top, her motto round the bottom, the ShZh (logo/shzh.svg) in the middle.
 // The stamp: rubber, its ink worn (styles/stamp-grain.svg as a mask), a check (or, not good, a cross) and the
 // word QUALITY in the page's language (global.json review_quality).
 
 export const SEAL_RING = 'SEAL OF RECOMMENDATION';
-export const SEAL_MOTTO = 'צֵא וּלְמַד';   // "Go out and learn": Wendy's call to change.
+export const SEAL_MOTTO = 'יגעת ומצאת';   // "You toiled and found" (Megillah 6b): Wendy's choice, without nikud.
 
 // The ShZh's outline, from logo/shzh.svg's text.
 export const shzhPathFrom = (svgText) => ((svgText || '').match(/<path[^>]*\sd="([^"]+)"/) || [])[1] || '';
@@ -21,7 +21,6 @@ export function sealSvg(shzh) {
     const dot = (x) => `<path d="M${x},57.2 L${x + 2.8},60 L${x},62.8 L${x - 2.8},60 Z"/>`;
     return '<svg class="review-seal-art" viewBox="-2 -2 127 127" aria-hidden="true" focusable="false">'
         + '<defs><path id="seal-top" d="M60,95.5 a35.5,35.5 0 1,1 0,-71 a35.5,35.5 0 1,1 0,71"/><path id="seal-foot" d="M18.5,60 a41.5,41.5 0 0,0 83,0"/></defs>'
-        + `<polygon points="${edge}" transform="translate(3.5 3.5)" fill="currentColor"/>`
         + `<polygon points="${edge}" style="fill: var(--win-bg-color, #fff)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`
         + '<g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="47.5" stroke-width="1.8"/><circle cx="60" cy="60" r="45" stroke-width="0.7"/><circle cx="60" cy="60" r="31" stroke-width="1.4"/><circle cx="60" cy="60" r="29" stroke-width="0.6"/></g>'
         + `<g fill="currentColor">${dot(19.5)}${dot(100.5)}</g>`
