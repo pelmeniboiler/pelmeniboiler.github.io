@@ -1067,8 +1067,9 @@ function resolveContentKeys(post) {
     let titleKey = post.doc.querySelector(`[data-key="${preferredTitleKey}"]`)
         ? preferredTitleKey
         : post.doc.querySelector('article.content h1[data-key]')?.getAttribute('data-key') || null;
+    // (The first paragraph of her own: a review's card has paragraphs too, its title and who made it.)
     const descriptionKey =
-        post.doc.querySelector('article.content p[data-key]')?.getAttribute('data-key') || null;
+        [...post.doc.querySelectorAll('article.content p[data-key]')].find((p) => !p.closest('figure.review'))?.getAttribute('data-key') || null;
     return { titleKey, descriptionKey };
 }
 
