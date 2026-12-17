@@ -2272,7 +2272,9 @@
         // A picture from this device: its place beside the post, and its file sent with it.
         const sent = [];
         const placed = (u) => { if (!u.startsWith(UP)) return u; const name = u.slice(UP.length); if (uploads[name] && !sent.some((x) => x.path === `photos/${slug}/${name}`)) sent.push({ path: `photos/${slug}/${name}`, data: uploads[name] }); return `/photos/${slug}/${name}`; };
-        const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image" style="max-height: 300px;">`; };
+        const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; // A gallery's (a Photos post's) pictures, and one already shown whole, without the 300px limit.
+            const whole = selectedKw.has('Photos') || el.hasAttribute('data-full');
+            return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image"${whole ? '' : ' style="max-height: 300px;"'}>`; };
         // An opened post keeps its own wording where nothing has changed.
         const keep = (k, v, unchanged) => { en[k] = unchanged && k in baseEn ? baseEn[k] : v; };
         const has = (k) => !opened || k in baseEn;

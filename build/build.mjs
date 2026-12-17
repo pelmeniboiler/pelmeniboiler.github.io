@@ -397,7 +397,16 @@ async function main() {
     const assetVersion = await computeAssetVersion(ROOT_DIR);
 
     console.log('Encoding photos (AVIF/WebP + pre-dithered e-ink)...');
-    const imageManifest = await processImages(ROOT_DIR);
+    // The photos in a gallery (a "Photos" post) are sized as one: build/images.mjs, GALLERY_H.
+    const gallery = new Set();
+    for (const post of processedPosts) {
+        const kw = (post.doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '').split(',').map((k) => k.trim());
+        if (!kw.includes('Photos')) continue;
+        for (const img of post.doc.querySelectorAll('article img[src^="/photos/"]')) {
+            try { gallery.add(decodeURI(img.getAttribute('src').split(/[?#]/)[0])); } catch { /* not a path */ }
+        }
+    }
+    const imageManifest = await processImages(ROOT_DIR, { gallery });
 
     console.log('Generating blog manifest...');
     const manifestItems = await generateBlogManifest(processedPosts, localizationData, BLOG_DIR);
