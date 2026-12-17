@@ -466,7 +466,11 @@ const browser = await chromium.launch({
         ok(rows >= 3, `Bell: dropdown offers All + categories (${rows} rows)`);
 
         await page.check('#notify-enabled');
-        await page.waitForTimeout(800);
+        // The worker writes the prefs and the baseline of seen posts: wait for both (a busy machine takes longer than 800 ms).
+        await page.evaluate(async () => {
+            const cache = await caches.open('pelmeniboiler-meta');
+            for (let i = 0; i < 50 && !((await cache.match('/notify-prefs')) && (await cache.match('/notify-seen'))); i++) await new Promise((r) => setTimeout(r, 200));
+        });
         const prefs = await page.evaluate(async () => {
             const cache = await caches.open('pelmeniboiler-meta');
             const hit = await cache.match('/notify-prefs');
@@ -2545,7 +2549,10 @@ const browser = await chromium.launch({
                 // All of it changed at once: the page stays as it was, and only those keys' English changes.
                 const edited = await p.evaluate(() => [...document.querySelectorAll('#doc [data-key]')].filter((e) => e.isContentEditable && e.textContent.trim()).map((e) => { e.append(' ⁂'); return e.getAttribute('data-key'); }));
                 const o2 = await files(), j2 = JSON.parse(o2.json);
-                if (o2.html !== html0 || edited.some((k) => !(j2.en[k] || '').endsWith('⁂')) || Object.keys(j0.en).some((k) => !edited.includes(k) && j2.en[k] !== j0.en[k])
+                // A contents entry (pre_nav_x) follows its heading (pre_h2_x, pre_h3_x…), as the editor keeps them in step.
+                const follows = (k) => { const m = k.match(/_nav_(.+)$/); return !!m && edited.some((e) => e.endsWith(`_${m[1]}`) && /_h\d_/.test(e))
+                    && j2.en[k] === j0.en[k].replace(/((?:<\/[^>]+>)*)$/, ' ⁂$1'); };
+                if (o2.html !== html0 || edited.some((k) => !(j2.en[k] || '').endsWith('⁂')) || Object.keys(j0.en).some((k) => !edited.includes(k) && j2.en[k] !== j0.en[k] && !follows(k))
                     || Object.keys(j0).some((l) => l !== 'en' && JSON.stringify(j0[l]) !== JSON.stringify(j2[l]))) badEdit.push(posts[i].slug);
                 // Written anew (as a new post, not over the old one), it reads the same.
                 await open(i);

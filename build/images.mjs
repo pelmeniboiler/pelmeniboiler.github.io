@@ -23,6 +23,9 @@ import sharp from 'sharp';
 
 export const WIDTHS = [800, 1600];
 export const EINK_MAX_W = 1400;
+// A gallery's photos (those in a "Photos" post) are 800px tall, like the first galleries' (Wendy, Dec 2026): a
+// taller one is brought down to that before anything is made from it, so it shows, and is dithered, at that size.
+export const GALLERY_H = 800;
 const SOURCE_DIR = 'photos';
 const OUT_DIR = 'img';
 const CACHE_FILE = 'manifest.json';
@@ -84,7 +87,7 @@ async function writeEink(src, dest, width) {
 
 const urlOf = (rootDir, file) => '/' + path.relative(rootDir, file).split(path.sep).join('/');
 
-export async function processImages(rootDir, { log = console.log } = {}) {
+export async function processImages(rootDir, { log = console.log, gallery = new Set() } = {}) {
     const outRoot = path.join(rootDir, OUT_DIR);
     await fs.mkdir(outRoot, { recursive: true });
     const cachePath = path.join(outRoot, CACHE_FILE);
@@ -97,7 +100,9 @@ export async function processImages(rootDir, { log = console.log } = {}) {
     async function one(src) {
         const url = urlOf(rootDir, src);
         // Content hash, not mtime: a fresh CI checkout resets every mtime.
-        const stamp = crypto.createHash('sha1').update(DITHER_VERSION).update(await fs.readFile(src)).digest('hex').slice(0, 16);
+        const bytes = await fs.readFile(src);
+        const tall = gallery.has(url) && (await sharp(bytes).metadata()).height > GALLERY_H * 1.01;   // 801 is 800
+        const stamp = crypto.createHash('sha1').update(DITHER_VERSION).update(tall ? `gallery${GALLERY_H}` : '').update(bytes).digest('hex').slice(0, 16);
         const rel = path.relative(rootDir, src);
         const base = path.join(outRoot, rel.replace(/\.[^.]+$/, ''));
         const prev = cache[url];
@@ -110,18 +115,20 @@ export async function processImages(rootDir, { log = console.log } = {}) {
         };
         if (prev && prev.stamp === stamp && await outputsExist(prev)) { manifest[url] = prev; return; }
 
-        const meta = await sharp(src).metadata();
+        // A gallery's tall photo: brought to GALLERY_H first (losslessly kept), and everything made from that.
+        const input = tall ? await sharp(bytes).resize({ height: GALLERY_H }).png().toBuffer() : src;
+        const meta = await sharp(input).metadata();
         const widths = [...new Set(WIDTHS.map((w) => Math.min(w, meta.width)))];
         await fs.mkdir(path.dirname(base), { recursive: true });
         const entry = { stamp, width: meta.width, height: meta.height, avif: [], webp: [], eink: '' };
         for (const w of widths) {
-            const resized = sharp(src).resize({ width: w });
+            const resized = sharp(input).resize({ width: w });
             await resized.clone().avif({ quality: 55, effort: 4 }).toFile(`${base}-${w}.avif`);
             await resized.clone().webp({ quality: 80 }).toFile(`${base}-${w}.webp`);
             entry.avif.push([urlOf(rootDir, `${base}-${w}.avif`), w]);
             entry.webp.push([urlOf(rootDir, `${base}-${w}.webp`), w]);
         }
-        await writeEink(src, `${base}-eink.png`, meta.width);
+        await writeEink(input, `${base}-eink.png`, meta.width);
         entry.eink = urlOf(rootDir, `${base}-eink.png`);
         manifest[url] = entry;
         encoded++;
