@@ -106,8 +106,18 @@
         /* Kept as written, but its words are the post's: they can be changed where they stand. */
         #doc [data-island] { cursor: var(--cur-text, text); }
         #doc [data-island]:focus { outline: 1px solid var(--text-color); outline-offset: 1px; }
-        #doc.pressing, #doc.pressing * { cursor: var(--cur-crosshair, crosshair) !important; }
-        #doc .to-press { outline: 2px dashed var(--text-color); outline-offset: 4px; }
+        #doc.pressing, #doc.pressing * { cursor: var(--cur-grabbing, grabbing) !important; }
+        /* A seal or stamp in hand: it follows the pointer over the card, turned as it would land; its place on the card stays empty until it is pressed. */
+        #doc .review-marks .held { visibility: hidden; }
+        #doc figure.review .press-ghost { position: absolute; z-index: 5; pointer-events: none; margin: 0; --x: 0px; --y: 0px; }
+        #doc figure.review .review-seal, #doc figure.review .review-stamp { cursor: var(--cur-grab, grab); }
+        /* "At the bottom": pictures of the strip; the one the post has is pressed in. */
+        .strip-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+        .strip-pick button { padding: 4px; border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color); cursor: var(--cur-pointer, pointer); line-height: 0; }
+        .strip-pick button[aria-checked="true"] { background: var(--text-color); color: var(--win-bg-color); }
+        .strip-pick button[aria-checked="true"] svg path[stroke^="var"] { stroke: var(--text-color); }
+        .strip-pick svg { width: 96px; height: 40px; }
+        #doc .related-none .related-thumb { border-style: dashed; }
         @media (hover: hover) {
             #doc > div[data-raw]:hover { outline: 1px dotted var(--text-color); outline-offset: 2px; }
             #doc [data-island]:hover { outline: 1px dashed var(--text-color); outline-offset: 1px; }
@@ -153,6 +163,7 @@
         .chg { border-bottom: 1px solid var(--text-color); padding: 6px 0; }
         .chg h5 { margin: 0 0 3px; font-family: monospace; font-size: 12px; font-weight: normal; }
         .chg del { text-decoration: line-through; } .chg ins { text-decoration: underline; text-decoration-thickness: 2px; }
+        .chg-none { font-size: 48px; text-align: center; margin: 0.5em 0; }
         .vrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--text-color); padding: 5px 2px; }
         label.check { display: flex; gap: 8px; align-items: center; font-weight: normal; }
         /* A footnote: its number in the text (click: to its note), the notes at the end, as the post shows them. */
@@ -305,9 +316,13 @@
             <div class="chips" id="kw-pool"></div>
             <div class="bar"><input type="text" id="kw-new" style="max-width: 12em;" aria-label="new keyword"><button class="chip" type="button" id="kw-add">+</button></div>
         </div>
-        <div class="field"><label for="related">at the bottom</label>
-            <select id="related"><option value="">nothing</option><option value="auto">related posts: those sharing its keywords</option><option value="log">the reading log: what was read before and after it</option></select>
-            <span class="hint">A strip of squares from the blog list, ← and → to step through; the site fills it in. The reading log is the posts with a 📚 review.</span></div>
+        <div class="field"><label id="related-label">at the bottom</label><input type="hidden" id="related" value="">
+            <!-- Pictures of the strip, no words (Wendy's rule): none; squares that share its keywords; her reading log, this one marked among the others. -->
+            <div class="strip-pick" role="radiogroup" aria-labelledby="related-label">
+                <button type="button" role="radio" data-strip="" aria-label="nothing"><svg viewBox="0 0 96 40" aria-hidden="true"><rect x="2" y="6" width="92" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M8 30 L88 10" stroke="currentColor" stroke-width="2"/></svg></button>
+                <button type="button" role="radio" data-strip="auto" aria-label="related posts"><svg viewBox="0 0 96 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="92" height="28"/><path d="M12 20h-6m3-3-3 3 3 3M84 20h6m-3-3 3 3-3 3"/><rect x="17" y="12" width="14" height="14"/><rect x="34" y="12" width="14" height="14"/><rect x="51" y="12" width="14" height="14"/><rect x="68" y="12" width="14" height="14"/></g><g fill="currentColor"><circle cx="24" cy="19" r="3"/><circle cx="41" cy="19" r="3"/><circle cx="58" cy="19" r="3"/><circle cx="75" cy="19" r="3"/></g></svg></button>
+                <button type="button" role="radio" data-strip="log" aria-label="reading log"><svg viewBox="0 0 96 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="92" height="28"/><path d="M12 20h-6m3-3-3 3 3 3M84 20h6m-3-3 3 3-3 3"/><rect x="18" y="11" width="11" height="16"/><rect x="34" y="11" width="11" height="16"/><rect x="66" y="11" width="11" height="16"/><path d="M21 11v16M37 11v16M69 11v16"/></g><rect x="49" y="9" width="13" height="20" fill="currentColor"/><path d="M52.5 9v20" stroke="var(--win-bg-color, #fff)" stroke-width="2"/></svg></button>
+            </div></div>
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
 </div>
@@ -417,7 +432,7 @@
     // ---------- dialogs and menus ----------
     let lastFocus = null, lastSel = null;
     // A dialog remembers the editor's selection: focusing the editor again would otherwise drop it at the start.
-    function openDlg(id) { if (id === 'dlg-props') { const b = relatedBlock(); $('related').value = b ? b.querySelector('nav.related').getAttribute('data-related') : ''; dateHint(); } lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
+    function openDlg(id) { if (id === 'dlg-props') { const b = relatedBlock(); $('related').value = b ? b.querySelector('nav.related').getAttribute('data-related') : ''; stripPick(); dateHint(); } lastFocus = document.activeElement; lastSel = lastRange && lastRange.cloneRange(); closeMenus(); const d = $(id); d.hidden = false; (d.querySelector('input:not([hidden]), select, textarea, button:not([data-close])') || d).focus(); }
     function closeDlg(d) {
         d.hidden = true;
         if (!lastFocus || !document.contains(lastFocus)) return;
@@ -531,7 +546,7 @@
     function dateHint() {
         const h = $('date-hint'); if (!h) return;
         const iso = $('date').dataset.value;
-        h.textContent = iso && iso > isoDay(new Date()) ? `scheduled: it waits, and goes up with the site’s daily build, about ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(goesUp(iso))} your time` : '';
+        h.textContent = iso && iso > isoDay(new Date()) ? `⏳ ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(goesUp(iso))}` : '';
     }
     setDate();
     let cal = null;
@@ -605,7 +620,7 @@
     // changed where it stands (an island, data-island holding what the file has there); the English it only
     // points to (a picture's description, a label) rides along in data-en. As written, it is the block with
     // each island back as it was in the file.
-    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); if (x.getAttribute('style') === '') x.removeAttribute('style'); }); return c; };
+    const shellOf = (b) => { const c = unshown(b.cloneNode(true)); c.querySelectorAll('[data-island]').forEach((x) => { x.innerHTML = x.getAttribute('data-island'); x.removeAttribute('data-island'); x.removeAttribute('contenteditable'); if (x.getAttribute('style') === '') x.removeAttribute('style'); }); c.querySelectorAll('.held').forEach((x) => { x.classList.remove('held'); if (!x.classList.length) x.removeAttribute('class'); }); return c; };
     const islandHtml = (el) => blockHtml(el).split(ZW).join('');
     function clean(root, final) {
         for (const r of [...root.querySelectorAll('div[data-raw]')]) {
@@ -962,7 +977,7 @@
         ['⬇️', 'Subscript', () => toggleInline('sub'), 'mod+,'], ['⬆️', 'Superscript', () => toggleInline('sup'), 'mod+.'],
         ['🏷️', 'Abbreviation', abbr], ['📅', 'Date', timeTag, 'mod+alt+D'], ['🧽', 'Remove formatting', removeFormats, 'mod+\\'],
         null,
-        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['📝', 'Footnote (a number here, its note at the end of the post)', footnote, 'mod+alt+F'], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release], ['📚', 'Review (an entry in the reading log: the art, the title, who made it, the seal and the stamp; double-click one to change it)', review],
+        ['🔗', 'Link', link, 'mod+K'], ['🏞️', 'Image', image], ['🖼️', 'Figure with caption', figure], ['🎬', 'Video', video], ['📝', 'Footnote', footnote, 'mod+alt+F'], ['✏️', 'Sketch', sketch, 'mod+alt+S'], ['📦', 'Release (one of her projects: its version, last commit and download)', release], ['📚', 'Review', review],
         null,
         ['🌐', 'Note for translators (kept out of the article)', tlNote, 'mod+alt+T'],
         ['🤖', 'Note for Claude (kept out of the article)', () => setBlock('p', true), 'mod+alt+N'],
@@ -1114,14 +1129,14 @@
             { id: 'link', label: 'a link (an audiobook, where to watch it…)', type: 'url', value: was.link }, { id: 'linkText', label: 'the link’s words', value: was.linkText },
             { id: 'seal', label: 'seal of recommendation (should people read or watch it?)', type: 'select', options: [['1', 'yes: the seal'], ['', 'no seal']], value: was.seal },
             { id: 'stamp', label: 'stamp of quality (was it good?)', type: 'select', options: [['good', 'good'], ['bad', 'not good'], ['', 'no stamp']], value: was.stamp },
-        ].concat(fig && (was.seal || was.stamp) ? [{ id: 'press', label: 'the seal and stamp', type: 'select', options: [['', 'leave them where they were pressed'], ['1', 'press them again']], value: '' }] : []));
+        ]);
         if (!v) return;
         const src = v.file ? await upload(v.file) : v.src && v.src !== '/photos/' ? v.src : '';
         const K = reviewKeys(fig), isl = (cls, key, text, tag = 'p') => `<${tag} class="${cls}" data-key="${K}_${key}" data-island="" contenteditable="true">${esc(text)}</${tag}>`;
         const facts = [v.isbn && `<span class="review-isbn">ISBN ${esc(v.isbn)}</span>`, v.length && isl('review-length', 'length', v.length, 'span'),
             v.link && safeUrl(v.link) && `<a href="${esc(v.link)}" class="review-link" data-key="${K}_link" data-island="" contenteditable="true">${esc(v.linkText || v.link.replace(/^https?:\/\//, ''))}</a>`].filter(Boolean);
-        // Where each was pressed stays, unless it is new or she presses them again (pressMarks, after).
-        const at = (sel) => { const m = !v.press && fig && fig.querySelector(sel); return m && m.getAttribute('style') ? ` style="${esc(m.getAttribute('style'))}"` : ''; };
+        // Where each was pressed stays, unless it is new (pressMarks, after; or picked up off the card and pressed anew).
+        const at = (sel) => { const m = fig && fig.querySelector(sel); return m && m.getAttribute('style') ? ` style="${esc(m.getAttribute('style'))}"` : ''; };
         const marks = [v.seal && `<span class="review-seal" role="img" data-aria-key="review_seal"${at('.review-seal')}></span>`,
             STAMP[v.stamp] && `<span class="review-stamp" role="img" data-aria-key="${STAMP[v.stamp][0]}"${at('.review-stamp')}><span class="review-stamp-word" data-key="review_quality">Quality</span></span>`].filter(Boolean);
         const html = `<figure class="review" data-review="${esc(v.kind)}"${v.seal ? ' data-recommended=""' : ''}${STAMP[v.stamp] ? ` data-quality="${v.stamp}"` : ''}>`
@@ -1151,38 +1166,52 @@
             .then(([m, svg]) => (marksReady = { fill: m.fillReviewMarks, shzh: m.shzhPathFrom(svg) })).catch(() => null);
         const kit = await marksKit; if (kit) kit.fill(root, kit.shzh, shown);
     }
-    // Pressing them: each one not pressed yet goes where she clicks on the card, a little off its place (up to 14px,
-    // the way she missed it) and turned by where on the card she clicked, -45° at its left edge to 45° at its right
-    // (a little more or less, higher or lower). Escape: where it falls.
+    // Pressing them: each one not pressed yet is in hand, following the pointer over the card and turned as it would
+    // land (-45° at the card's left edge to 45° at its right, a little more or less higher or lower), and goes down
+    // where she clicks: there, or as near as it reaches (28px from its place). Escape: where it falls. A mark on the
+    // card is picked up again with a click, and pressed anew.
     let pressing = null;
-    async function pressMarks(fig) {
+    const clampN = (n, a) => Math.max(-a, Math.min(a, Math.round(n)));
+    const turnAt = (card, x, y) => clampN(((x - card.left) / card.width * 2 - 1) * 45 + ((y - card.top) / card.height - 0.5) * 16, 45);
+    async function pressMarks(fig, from) {
         if (!fig) return;
         for (const m of fig.querySelectorAll('.review-seal:not([style]), .review-stamp:not([style])')) {
-            const what = m.classList.contains('review-seal') ? 'the seal of recommendation' : 'the stamp of quality';
-            const was = $('pub-status').textContent;
-            $('pub-status').textContent = `Click on the card where you press ${what} (Esc: where it falls).`;
-            doc.classList.add('pressing'); m.classList.add('to-press');
+            const ghost = m.cloneNode(true); ghost.classList.add('press-ghost'); ghost.setAttribute('data-shown', ''); ghost.setAttribute('aria-hidden', 'true');
+            ghost.style.width = `${m.offsetWidth}px`; m.classList.add('held'); fig.append(ghost);
+            const follow = (px, py) => {
+                const f = fig.getBoundingClientRect(), g = ghost.getBoundingClientRect();
+                ghost.style.left = `${px - f.left - g.width / 2}px`; ghost.style.top = `${py - f.top - g.height / 2}px`;
+                ghost.style.setProperty('--turn', `${turnAt(f, px, py)}deg`);
+            };
+            const r0 = m.getBoundingClientRect(); follow(from ? from.x : r0.left + r0.width / 2, from ? from.y : r0.top + r0.height / 2);
+            const move = (e) => follow(e.clientX, e.clientY);
+            document.addEventListener('pointermove', move);
+            doc.classList.add('pressing');
             const at = await new Promise((resolve) => { pressing = resolve; });
-            pressing = null; doc.classList.remove('pressing'); m.classList.remove('to-press');
-            $('pub-status').textContent = was;
+            pressing = null; doc.classList.remove('pressing'); document.removeEventListener('pointermove', move);
+            ghost.remove(); m.classList.remove('held'); if (!m.classList.length) m.removeAttribute('class');
             const home = m.getBoundingClientRect(), card = fig.getBoundingClientRect();
-            const clamp = (n, a) => Math.max(-a, Math.min(a, Math.round(n)));
             let x, y, turn;
-            if (at) {
-                x = clamp((at.x - (home.left + home.width / 2)) * 0.2, 14); y = clamp((at.y - (home.top + home.height / 2)) * 0.2, 14);
-                turn = clamp(((at.x - card.left) / card.width * 2 - 1) * 45 + ((at.y - card.top) / card.height - 0.5) * 16, 45);
-            } else { const r = () => Math.random() * 2 - 1; x = clamp(r() * 6, 14); y = clamp(r() * 6, 14); turn = clamp(r() * 20, 45); }
+            if (at) { x = clampN(at.x - (home.left + home.width / 2), 28); y = clampN(at.y - (home.top + home.height / 2), 28); turn = turnAt(card, at.x, at.y); }
+            else { const r = () => Math.random() * 2 - 1; x = clampN(r() * 6, 28); y = clampN(r() * 6, 28); turn = clampN(r() * 20, 45); }
             // A rubber stamp never inks the same way twice: its grain and where it was pressed lightly, at random.
             const ink = m.classList.contains('review-stamp') ? ` --ink: ${Math.floor(Math.random() * 160)}px ${Math.floor(Math.random() * 160)}px; --press: ${-Math.floor(Math.random() * 300)}px ${-Math.floor(Math.random() * 300)}px;` : '';
             m.setAttribute('style', `--x: ${x}px; --y: ${y}px; --turn: ${turn}deg;${ink}`);
+            from = null;
         }
         save(); changed();
     }
     doc.addEventListener('pointerdown', (e) => { if (!pressing) return; e.preventDefault(); e.stopPropagation(); pressing({ x: e.clientX, y: e.clientY }); }, true);
     document.addEventListener('keydown', (e) => { if (pressing && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pressing(null); } }, true);
+    // Picked up off the card: a click on a seal or a stamp takes it in hand again.
+    doc.addEventListener('pointerdown', (e) => {
+        const m = e.target.closest('figure.review .review-seal, figure.review .review-stamp'), fig = m && m.closest('figure.review');
+        if (!m || pressing || !isRaw(fig.parentNode) || e.button !== 0) return;
+        e.preventDefault(); snap(); m.removeAttribute('style'); pressMarks(fig, { x: e.clientX, y: e.clientY });
+    });
     // A review in the post: double-click it (not its words) to change it; a single click only puts the caret by it.
     doc.addEventListener('dblclick', async (e) => {
-        const fig = e.target.closest('figure.review'); if (!fig || e.target.closest('[data-island]') || !isRaw(fig.parentNode)) return;
+        const fig = e.target.closest('figure.review'); if (!fig || e.target.closest('[data-island], .review-seal, .review-stamp') || !isRaw(fig.parentNode)) return;
         snap(); await review(fig); changed();
     });
     // As the post shows it: each build fills in a release's version, its last commit and the download button (build.mjs
@@ -1257,7 +1286,7 @@
             if (n.querySelector('[data-shown]')) continue;
             const box = document.createElement('div');
             const mode = n.getAttribute('data-related');
-            box.innerHTML = relatedHtml('en', mode) || `<p class="hint">${mode === 'log' ? 'The reading log has no other entry yet (a post with a 📚 review): the strip shows once it does.' : 'No post shares its keywords yet: the strip won’t show until one does.'}</p>`;
+            box.innerHTML = relatedHtml('en', mode) || `<div class="related-row related-none" aria-hidden="true"><ol class="related-list">${'<li><span class="post-thumb related-thumb"></span></li>'.repeat(4)}</ol></div>`;   // (none yet: empty squares, the strip to come)
             [...box.children].forEach((c) => c.setAttribute('data-shown', ''));
             if (window.pbEmoji) window.pbEmoji.convert(box);
             n.append(...box.childNodes);
@@ -1272,7 +1301,10 @@
         if (mode) doc.insertAdjacentHTML('beforeend', `<div data-raw="" contenteditable="false"><nav class="related" data-related="${mode === 'log' ? 'log' : 'auto'}"></nav></div>`);
         if (!doc.children.length) doc.innerHTML = '<p><br></p>';
     }
-    $('related').addEventListener('change', () => { snap(); setStrip($('related').value); changed(); });
+    $('related').addEventListener('change', () => { snap(); setStrip($('related').value); stripPick(); changed(); });
+    // The pictures stand for the choice: the one pressed in is what the post has.
+    function stripPick() { document.querySelectorAll('.strip-pick [data-strip]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.strip === $('related').value))); }
+    document.querySelector('.strip-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-strip]'); if (!b) return; $('related').value = b.dataset.strip; $('related').dispatchEvent(new Event('change')); });
     // What the build draws into a published post from its own files (a font's every character and how it grew:
     // build/font-inventory.mjs), shown from the post as the site has it, the same way: for the eye only.
     const BUILT = 'figure.font-growth, figure.font-inventory';
@@ -2406,7 +2438,7 @@ ${articleBody}
     document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
     async function showVersions() {
         const list = (await versions('readonly', (st) => st.getAll()).catch(() => null)) || [];
-        $('versions-hint').textContent = list.length ? `Kept in this browser every two minutes while you write, the last ${KEEP}${autoFile ? `; also saved to ${autoFile.name}` : ''}. Opening one replaces what is open now (which is kept here too).` : 'None yet: one is kept every two minutes while you write.';
+        $('versions-hint').textContent = autoFile ? `💾 ${autoFile.name}` : '';
         $('versions-list').innerHTML = list.reverse().map((v) => `<div class="vrow"><span>${esc(v.title)} <small>${esc(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(v.at)))} · ${v.words} words</small></span>`
             + `<span><button type="button" class="chip" data-ver-open="${v.id}">open</button> <button type="button" class="chip" data-ver-dl="${v.id}" title="Download ${esc(v.name)}">⬇</button></span></div>`).join('');
         openDlg('dlg-versions');
@@ -2450,17 +2482,17 @@ ${articleBody}
         const rows = [];
         const label = (k) => k.replace(new RegExp(`^${f.prefix}_`), '');
         for (const k of Object.keys(now)) {
-            if (!(k in was)) { if (plain(now[k])) rows.push(`<div class="chg"><h5>+ ${esc(label(k))} (new)</h5><ins>${esc(plain(now[k]))}</ins></div>`); continue; }
+            if (!(k in was)) { if (plain(now[k])) rows.push(`<div class="chg"><h5>+ ${esc(label(k))}</h5><ins>${esc(plain(now[k]))}</ins></div>`); continue; }
             if (was[k] === now[k]) continue;
             const a = plain(was[k]), b = plain(now[k]);
-            rows.push(`<div class="chg"><h5>~ ${esc(label(k))}${a === b ? ' (its markup only)' : ''}</h5>${a === b ? esc(b) : wordDiff(a, b)}</div>`);
+            rows.push(`<div class="chg"><h5>~ ${esc(label(k))}${a === b ? ' &lt;&gt;' : ''}</h5>${a === b ? esc(b) : wordDiff(a, b)}</div>`);
         }
-        for (const k of Object.keys(was)) if (!(k in now) && opened.owned.includes(k)) rows.push(`<div class="chg"><h5>− ${esc(label(k))} (gone, in every language)</h5><del>${esc(plain(was[k]))}</del></div>`);
-        const files = opened ? [[f.path, f.html === opened.html], [`localization/${f.prefix}.json`, f.json === JSON.stringify(opened.json, null, 2) + (opened.newline === false ? '' : '\n')]].map(([n, same]) => `${esc(n)}: ${same ? 'as it is' : 'changes'}`).join(' · ') : '';
+        for (const k of Object.keys(was)) if (!(k in now) && opened.owned.includes(k)) rows.push(`<div class="chg"><h5>− ${esc(label(k))}</h5><del>${esc(plain(was[k]))}</del></div>`);
+        const files = opened ? [[f.path, f.html === opened.html], [`localization/${f.prefix}.json`, f.json === JSON.stringify(opened.json, null, 2) + (opened.newline === false ? '' : '\n')]].map(([n, same]) => `${esc(n)} ${same ? '=' : '✎'}`).join(' · ') : '';
         const stale = opened ? Object.keys(opened.json).filter((l) => l !== 'en' && Object.keys(now).some((k) => k in was && was[k] !== now[k] && k in (opened.json[l] || {}))) : [];
-        $('changes-body').innerHTML = (!opened ? '<p class="hint">A new post: all of it is new.</p>'
-            : `<p class="hint">Against ${esc(opened.path)} as it was opened${opened.branch ? ` (from ${esc(opened.branch)})` : ''}. ${files}.${stale.length ? ` Changed passages will need translating again into ${stale.map((l) => LANG_NAME[l] || l).join(', ')}.` : ''}</p>`)
-            + (rows.join('') || (opened ? '<p>Nothing in its words has changed.</p>' : ''));
+        $('changes-body').innerHTML = (!opened ? ''
+            : `<p class="hint">${opened.branch ? `${esc(opened.branch)} · ` : ''}${files}${stale.length ? ` · ⟳ ${stale.map((l) => esc(LANG_NAME[l] || l)).join(', ')}` : ''}</p>`)
+            + (rows.join('') || (opened ? '<p class="chg-none" aria-label="no change">=</p>' : ''));
         openDlg('dlg-changes');
     }
 
