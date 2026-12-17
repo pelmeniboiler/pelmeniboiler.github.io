@@ -2133,6 +2133,61 @@ try {
             `Sofrut II: a picture from this device shows as written, and goes up beside the post (${JSON.stringify({ shown, paths, errs })})`);
     }
 
+    // Sofrut II: a picture in the post, clicked, can be put in another's place (🔄, its description asked again) or taken
+    // out (🗑️; a review's art back to its kind's mark, which takes a picture the same way). A tall one is drawn as the post
+    // draws it (not stretched), and the e-ink preview dithers the pictures not sent yet.
+    {
+        const sharp = (await import('sharp')).default;
+        const pic = (w, h) => sharp({ create: { width: w, height: h, channels: 3, background: { r: 200, g: 60, b: 40 } } }).png().toBuffer();
+        const [tall, wide, square] = await Promise.all([pic(400, 600), pic(1200, 400), pic(500, 500)]);
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.evaluate(() => { try { localStorage.removeItem('pelmeniboiler-sofrut2-uploads'); } catch (_) { /* none */ } });
+        await p.fill('#title', 'Swap Test'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Words.');
+        const put = async (name, file, alt, cap) => {
+            await p.click(`#tb button[data-name="${name}"]`); await p.waitForSelector('#dlg-ask:not([hidden])');
+            await p.setInputFiles('#askf-file', { name: file[0], mimeType: 'image/png', buffer: file[1] });
+            if (alt) await p.fill('#askf-alt', alt); if (cap) await p.fill('#askf-cap', cap);
+            await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300);
+        };
+        await put('Image', ['tall.png', tall], 'tall');
+        await put('Figure with caption', ['wide.png', wide], 'wide', 'A caption');
+        await p.click('#tb button[data-name="Review"]'); await p.waitForSelector('#dlg-ask:not([hidden])');
+        await p.fill('#askf-title', 'A Book'); await p.setInputFiles('#askf-file', { name: 'cover.png', mimeType: 'image/png', buffer: square });
+        await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+        const box = await p.$eval('#doc img[alt="tall"]', (im) => { const r = im.getBoundingClientRect(); return Math.round((r.width / r.height) * 100) / 100; });
+        // Replace the tall one: its description is asked again, as it was.
+        await p.click('#doc img[alt="tall"]');
+        const bar = await p.$eval('#pic-bar', (b) => !b.hidden && !b.querySelector('[data-pic=delete]').hidden);
+        const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#pic-bar [data-pic=replace]')]);
+        await fc.setFiles({ name: 'other.png', mimeType: 'image/png', buffer: wide });
+        await p.waitForSelector('#dlg-ask:not([hidden])'); const was = await p.inputValue('#askf-alt');
+        await p.fill('#askf-alt', 'now wide'); await p.click('#ask-form button[type=submit]'); await p.waitForTimeout(300);
+        // Take out the figure, caption and all, and the review's art.
+        await p.click('#doc > figure img'); await p.click('#pic-bar [data-pic=delete]');
+        await p.click('#doc img.review-art'); await p.click('#pic-bar [data-pic=delete]'); await p.waitForTimeout(200);
+        const mark = await p.$eval('#doc span.review-art', (s) => s.textContent).catch(() => null);
+        const markBar = await p.click('#doc span.review-art').then(() => p.$eval('#pic-bar', (b) => !b.hidden && b.querySelector('[data-pic=delete]').hidden));
+        await p.keyboard.press('Escape');
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="files"]'); await p.waitForTimeout(300);
+        const out = await p.evaluate(() => ({ h: document.getElementById('out-html').value, j: JSON.parse(document.getElementById('out-json').value).en }));
+        await p.keyboard.press('Escape');
+        const art = out.h.split('<article class="content">')[1] || '';
+        // The e-ink preview: each picture dithered (scripts/eink-dither.js), from the data kept here.
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="preview"]'); await p.waitForTimeout(500);
+        await p.click('[data-pv-mode=eink]');
+        const fr = p.frameLocator('#pv-frames iframe');
+        await p.waitForTimeout(2000);
+        const dith = await fr.locator('article img').evaluateAll((a) => a.map((i) => i.classList.contains('dithered'))).catch(() => []);
+        await c.close();
+        ok(box > 0.6 && box < 0.73 && bar && was === 'tall' && /src="\/photos\/swap-test\/other\.png" alt="now wide"/.test(art) && !/wide\.png|cover\.png|<figure>|A caption/.test(art)
+            && !Object.values(out.j).includes('A caption') && mark && mark.includes('📖') && markBar && !/review-art" src/.test(art) && !/pic-on|srcset/.test(art)
+            && dith.length === 1 && dith[0] && !errs.length,
+            `Sofrut II: a picture is replaced or deleted with a click, tall ones keep their shape, and e-ink preview dithers them (${JSON.stringify({ box, bar, was, mark, markBar, dith, errs, art: art.slice(0, 600) })})`);
+    }
+
     // Sofrut II: inline tags start and stop at the caret, notes for Claude stay out of the article,
     // one click publishes both files to GitHub (mocked), and pasted translation replies survive prose and fences.
     {
