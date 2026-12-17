@@ -3065,8 +3065,17 @@ try {
         const p = await c.newPage();
         await p.goto(`${BASE}/ct125/`, { waitUntil: 'load' }); await p.waitForFunction(() => document.querySelector('button'));
         const btn = await p.$eval('button', (b) => getComputedStyle(b).cursor.slice(0, 4));
+        // The browser's drag shows the system's cursors (Wendy's red no-entry sign): a picture or link held and
+        // moved starts none; inside an editor, text still drags.
+        await p.waitForFunction(() => window.pelmeniDialog);
+        const drag = await p.evaluate(() => {
+            const starts = (el) => { const ev = new DragEvent('dragstart', { bubbles: true, cancelable: true }); el.dispatchEvent(ev); return !ev.defaultPrevented; };
+            const ed = document.body.appendChild(Object.assign(document.createElement('div'), { contentEditable: 'true', textContent: 'draft' }));
+            const r = { link: starts(document.querySelector('img, a[href]') || document.body), editor: starts(ed.firstChild.parentElement) };
+            ed.remove(); return r;
+        });
         await c.close();
-        ok(!plain.length && btn === 'url(', `Cursors: every page uses the theme's, and CT125's buttons get its hand (${JSON.stringify({ plain: plain.slice(0, 8), btn })})`);
+        ok(!plain.length && btn === 'url(' && !drag.link && drag.editor, `Cursors: every page uses the theme's, CT125's buttons get its hand, and the system's drag starts only in an editor (${JSON.stringify({ plain: plain.slice(0, 8), btn, drag })})`);
     }
 
     // The whole family, in the theme: every cursor CSS names has its picture, and each says what a click
