@@ -48,8 +48,23 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # Playwright's Chromium is kept between runs, one copy per Playwright version (from the lockfile): only the
+      # system libraries it needs are installed each time.
+      - name: Which Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright's Chromium from cache
+        id: pwcache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Playwright Chromium
+        if: steps.pwcache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.pwcache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Restore encoded photos (AVIF/WebP/e-ink) from cache
         uses: actions/cache@v4
         with:
@@ -122,9 +137,25 @@ jobs:
           path: _site/img-flags
           key: img-flags-${{ hashFiles('styles/pelmeni2025.css', 'build/flag-images.mjs') }}-${{ steps.standard.outputs.tag }}
           restore-keys: img-flags-
-      - name: Install Playwright Chromium (to draw flag pictures)
+      # Playwright's Chromium is kept between runs, one copy per Playwright version (from the lockfile): only the
+      # system libraries it needs are installed each time.
+      - name: Which Playwright
+        id: playwright
         if: steps.flagpics.outputs.cache-hit != 'true'
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright's Chromium from cache
+        id: pwcache
+        if: steps.flagpics.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright Chromium (to draw flag pictures)
+        if: steps.flagpics.outputs.cache-hit != 'true' && steps.pwcache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - name: Install Chromium's system libraries (to draw flag pictures)
+        if: steps.flagpics.outputs.cache-hit != 'true' && steps.pwcache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Build site (manifest, feeds, per-language pages, sitemap)
         run: npm run build
