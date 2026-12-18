@@ -87,7 +87,8 @@ yosys -p "read_verilog pb_dither_bayer8.v; synth_intel_alm -family cyclonev -top
 
 ## Next
 
-- **On the board:** HDMI in → this → HDMI out (or an e-paper panel), at 1080p60 that is 148.5 MHz,
-  one pixel a clock.
+- **On the board:** `de10-nano/` puts it on a DE10-Nano, fed by the ARM's Linux; tested here
+  against a simulation of the same Verilog, not yet on the board. After that: HDMI in → this →
+  HDMI out (or an e-paper panel), at 1080p60 that is 148.5 MHz, one pixel a clock.
 - **As a chip:** the same Verilog through OpenLane on an open process (SkyWater 130 nm, GF180 or
   IHP 130 nm) gives a finished layout, its area, timing and power, and a picture of the die.

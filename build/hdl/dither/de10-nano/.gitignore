@@ -1,0 +1,4 @@
+# make dither, make dither-sim
+/dither
+/dither-sim
+/sim-obj/
