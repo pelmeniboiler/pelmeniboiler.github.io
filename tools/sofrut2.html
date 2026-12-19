@@ -112,6 +112,14 @@
         /* A picture clicked: its two buttons by its corner (replace, delete). */
         #doc .pic-on { outline: 2px solid var(--text-color); outline-offset: 2px; }
         #doc img, #doc span.review-art { cursor: var(--cur-pointer, pointer); }
+        /* The post's first picture clicked: the square the blog list cuts from it, dragged along the photo; what it
+           leaves out is screened in dots. */
+        #pic-square { position: fixed; z-index: 69; display: flex; cursor: var(--cur-grab, grab); touch-action: none; }
+        #pic-square[hidden] { display: none; }
+        #pic-square.tall { flex-direction: column; }
+        #pic-square > i { flex: none; background: repeating-conic-gradient(var(--win-bg-color) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+        #pic-square > b { flex: none; box-sizing: border-box; border: 3px solid var(--text-color); box-shadow: inset 0 0 0 2px var(--win-bg-color); }
+        #pic-square.held, #pic-square.held * { cursor: var(--cur-grabbing, grabbing); }
         #pic-bar { position: fixed; z-index: 70; display: flex; gap: 4px; }
         #pic-bar[hidden] { display: none; }
         #pic-bar button { width: 44px; height: 44px; padding: 0; border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color); font-size: 22px; line-height: 1; cursor: var(--cur-pointer, pointer); }
@@ -599,7 +607,7 @@
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full', 'data-square'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
@@ -1109,15 +1117,71 @@
         picBar.hidden = false; placePicBar();
     }
     function placePicBar() {
+        placeSquare();
         if (picBar.hidden || !picAt) return;
         if (!doc.contains(picAt)) { hidePicBar(); return; }
         const r = picAt.getBoundingClientRect(), w = picBar.offsetWidth;
         picBar.style.top = `${Math.max(4, r.top + 4)}px`; picBar.style.left = `${Math.max(4, Math.min(r.right - w - 4, innerWidth - w - 4))}px`;
     }
-    function hidePicBar() { picBar.hidden = true; doc.querySelectorAll('.pic-on').forEach((x) => { x.classList.remove('pic-on'); if (!x.classList.length) x.removeAttribute('class'); }); picAt = null; }
+    function hidePicBar() { picSquare.hidden = true; picBar.hidden = true; doc.querySelectorAll('.pic-on').forEach((x) => { x.classList.remove('pic-on'); if (!x.classList.length) x.removeAttribute('class'); }); picAt = null; }
     doc.addEventListener('click', (e) => { if (pressing) return; const el = pictureIn(e.target); if (el) showPicBar(el); else hidePicBar(); });
-    document.addEventListener('pointerdown', (e) => { if (!picBar.hidden && !picBar.contains(e.target) && !pictureIn(e.target)) hidePicBar(); }, true);
+    document.addEventListener('pointerdown', (e) => { if (!picBar.hidden && !picBar.contains(e.target) && !picSquare.contains(e.target) && !pictureIn(e.target)) hidePicBar(); }, true);
     document.addEventListener('keydown', (e) => { if (!picBar.hidden && e.key === 'Escape') { hidePicBar(); doc.focus(); } });
+    // The square the blog list shows for the post (build/thumbs.mjs), over its first picture while that is clicked:
+    // drag it along the photo (or its arrow keys) to say what the square holds. Kept on the picture as data-square,
+    // 0 (left or top) … 1 (right or bottom); the middle needs none.
+    const picSquare = document.createElement('div');
+    picSquare.id = 'pic-square'; picSquare.hidden = true;
+    picSquare.innerHTML = '<i></i><b tabindex="0" role="slider" aria-label="▣" aria-valuemin="0" aria-valuemax="100"></b><i></i>';
+    document.body.append(picSquare);
+    function placeSquare() {
+        const im = picAt;
+        if (picBar.hidden || !im || im.tagName !== 'IMG' || !doc.contains(im) || im !== thumbPic() || !im.naturalWidth || im.naturalWidth === im.naturalHeight || !im.clientWidth) { picSquare.hidden = true; return; }
+        const r = im.getBoundingClientRect(), cw = im.clientWidth, ch = im.clientHeight, tall = im.naturalHeight > im.naturalWidth;
+        const sz = Math.min(cw, ch), slack = Math.max(cw, ch) - sz, at = squareAt(im.getAttribute('data-square'));
+        Object.assign(picSquare.style, { left: `${r.left + im.clientLeft}px`, top: `${r.top + im.clientTop}px`, width: `${cw}px`, height: `${ch}px` });
+        picSquare.classList.toggle('tall', tall);
+        const [a, b, c] = picSquare.children, side = tall ? 'height' : 'width', across = tall ? 'width' : 'height';
+        a.style[side] = `${slack * at}px`; b.style[side] = `${sz}px`; c.style[side] = `${slack * (1 - at)}px`;
+        [a, b, c].forEach((e) => { e.style[across] = '100%'; });
+        b.setAttribute('aria-valuenow', Math.round(at * 100));
+        picSquare.hidden = false;
+    }
+    function setSquare(im, at) {
+        at = Math.min(1, Math.max(0, at));
+        if (Math.abs(at - 0.5) < 0.005) im.removeAttribute('data-square'); else im.setAttribute('data-square', String(+at.toFixed(3)));
+        placeSquare();
+    }
+    let squareHeld = null;
+    picSquare.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !picAt) return;
+        e.preventDefault(); snap();
+        squareHeld = { im: picAt, was: picAt.getAttribute('data-square') };
+        picSquare.setPointerCapture(e.pointerId); picSquare.classList.add('held');
+        moveSquare(e);
+    });
+    function moveSquare(e) {
+        if (!squareHeld) return;
+        const im = squareHeld.im, r = picSquare.getBoundingClientRect(), tall = im.naturalHeight > im.naturalWidth;
+        const len = tall ? r.height : r.width, sz = Math.min(r.width, r.height), p = tall ? e.clientY - r.top : e.clientX - r.left;
+        setSquare(im, len > sz ? (p - sz / 2) / (len - sz) : 0.5);
+    }
+    picSquare.addEventListener('pointermove', moveSquare);
+    const dropSquare = () => {
+        if (!squareHeld) return;
+        const moved = squareHeld.im.getAttribute('data-square') !== squareHeld.was; squareHeld = null;
+        picSquare.classList.remove('held');
+        if (moved) { changed(); refreshRelated(); }
+    };
+    picSquare.addEventListener('pointerup', dropSquare);
+    picSquare.addEventListener('pointercancel', dropSquare);
+    picSquare.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[e.key], im = picAt;
+        if (!im || (step === undefined && e.key !== 'Home' && e.key !== 'End')) return;
+        e.preventDefault(); snap();
+        setSquare(im, e.key === 'Home' ? 0 : e.key === 'End' ? 1 : squareAt(im.getAttribute('data-square')) + step);
+        changed(); refreshRelated();
+    });
     document.addEventListener('scroll', placePicBar, { passive: true, capture: true });
     window.addEventListener('resize', placePicBar);
     doc.addEventListener('input', hidePicBar);
@@ -1371,22 +1435,27 @@
         const from = Math.max(0, Math.min(i - 6, log.length - 12));
         return log.slice(from, from + 12);
     }
-    // This post's square, as the build will make it (build/thumbs.mjs): its first picture cut square, 96 px, dithered
-    // as the photos are (Bayer 8×8), a mask of its dark dots. (The build cuts where the picture is busiest; here, the middle.)
+    // This post's square, as the build will make it (build/thumbs.mjs): its first picture cut square where its
+    // data-square says (0 left/top … 1 right/bottom; the middle without it), 96 px, dithered as the photos are
+    // (Bayer 8×8), a mask of its dark dots.
     const BAYER8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+    const squareAt = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5; };
+    const squareAttr = (el) => (el.hasAttribute('data-square') ? ` data-square="${squareAt(el.getAttribute('data-square'))}"` : '');   // (as the post keeps it)
+    const thumbPic = () => [...doc.querySelectorAll('img')].find((x) => !x.closest('[data-shown]'));
     async function ownThumb() {
-        const im = [...doc.querySelectorAll('img')].find((x) => !x.closest('[data-shown]'));
-        const from = im ? im.getAttribute('srcset') || im.getAttribute('src') : '';
-        if (from === ownThumb.from) return ownThumb.url;
-        ownThumb.from = from; ownThumb.url = '';
+        const im = thumbPic();
+        const from = im ? im.getAttribute('srcset') || im.getAttribute('src') : '', at = squareAt(im && im.getAttribute('data-square'));
+        if (from === ownThumb.from && at === ownThumb.at) return ownThumb.url;
+        ownThumb.from = from; ownThumb.at = at; ownThumb.url = '';
         if (!from) return '';
-        const pic = new Image(); pic.src = from;
+        if (!ownThumb.pic || ownThumb.pic.dataset.from !== from) { ownThumb.pic = new Image(); ownThumb.pic.dataset.from = from; ownThumb.pic.src = from; }
+        const pic = ownThumb.pic;
         try { await pic.decode(); } catch (_) { return ''; }
-        if (ownThumb.from !== from || !pic.naturalWidth) return ownThumb.url;
+        if (ownThumb.from !== from || ownThumb.at !== at || !pic.naturalWidth) return ownThumb.url;
         const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
-        const x = c.getContext('2d', { willReadFrequently: true }), s = Math.min(pic.naturalWidth, pic.naturalHeight);
+        const w = pic.naturalWidth, h = pic.naturalHeight, x = c.getContext('2d', { willReadFrequently: true }), s = Math.min(w, h);
         x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
-        x.drawImage(pic, (pic.naturalWidth - s) / 2, (pic.naturalHeight - s) / 2, s, s, 0, 0, N, N);
+        x.drawImage(pic, Math.round((w - s) * at), Math.round((h - s) * at), s, s, 0, 0, N, N);
         const d = x.getImageData(0, 0, N, N), p = d.data;
         for (let i = 0; i < N * N; i++) {
             const lum = 0.2126 * p[4 * i] + 0.7152 * p[4 * i + 1] + 0.0722 * p[4 * i + 2], light = lum > (BAYER8[((i / N | 0) & 7) * 8 + (i % N & 7)] + 0.5) * 4;
@@ -2050,14 +2119,14 @@
             }
             return t.innerHTML;
         };
-        const plainImg = (el) => el.tagName === 'IMG' && only(el, ['src', 'alt', 'data-alt-key', 'class', 'style']) && (el.getAttribute('data-alt-key') || '') in en
+        const plainImg = (el) => el.tagName === 'IMG' && only(el, ['src', 'alt', 'data-alt-key', 'class', 'style', 'data-square']) && (el.getAttribute('data-alt-key') || '') in en
             && ['', 'article-image'].includes(el.getAttribute('class') || '') && ['', 'max-height: 300px;'].includes((el.getAttribute('style') || '').trim()) && safeUrl(el.getAttribute('src'));
         const imgSig = (el) => `${el.getAttribute('data-alt-key')}|${el.getAttribute('src')}`;
         // English the editor can write back as it is (no attributes or tags it would drop); other English stays where it is, kept.
         const fits = (tg, k) => { const t = document.createElement('template'); t.innerHTML = tg === 'figcaption' ? `<figure><figcaption>${en[k]}</figcaption></figure>` : `<${tg}>${en[k]}</${tg}>`; const was = t.content.querySelector(tg).innerHTML; clean(t.content, true); const e = t.content.querySelector(tg); return !!e && e.innerHTML === was; };
         const keyOk = (el, k) => !!k && k in en && typeof en[k] === 'string' && !owned.has(k) && empty(el);
         // (One without the 300px limit the editor gives a picture is shown without it: data-full.)
-        const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}"${(el.getAttribute('style') || '').includes('max-height') ? '' : ' data-full=""'}>`; };
+        const imgHtml = (el) => { owned.add(el.getAttribute('data-alt-key')); return `<img src="${esc(el.getAttribute('src'))}" alt="${esc(en[el.getAttribute('data-alt-key')])}" data-alt-key="${esc(el.getAttribute('data-alt-key'))}"${(el.getAttribute('style') || '').includes('max-height') ? '' : ' data-full=""'}${squareAttr(el)}>`; };
         for (const pc of art.out) {
             const was = pc.pre + pc.str;
             if (pc.comment) { const m = pc.str.match(/^<!--\s*note for Claude:\s*([\s\S]*?)\s*-->$/); if (m) out.push(`<p data-note="">${esc(m[1])}</p>`); else raw(pc); continue; }
@@ -2274,7 +2343,7 @@
         const placed = (u) => { if (!u.startsWith(UP)) return u; const name = u.slice(UP.length); if (uploads[name] && !sent.some((x) => x.path === `photos/${slug}/${name}`)) sent.push({ path: `photos/${slug}/${name}`, data: uploads[name] }); return `/photos/${slug}/${name}`; };
         const img = (el) => { const k = keyFor(el, 'data-alt-key', () => `${prefix}_alt${++n.alt}`); en[k] = el.getAttribute('alt') || ''; // A gallery's (a Photos post's) pictures, and one already shown whole, without the 300px limit.
             const whole = selectedKw.has('Photos') || el.hasAttribute('data-full');
-            return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image"${whole ? '' : ' style="max-height: 300px;"'}>`; };
+            return `<img src="${esc(placed(el.getAttribute('src') || ''))}" alt="${esc(en[k])}" data-alt-key="${k}" class="article-image"${whole ? '' : ' style="max-height: 300px;"'}${squareAttr(el)}>`; };
         // An opened post keeps its own wording where nothing has changed.
         const keep = (k, v, unchanged) => { en[k] = unchanged && k in baseEn ? baseEn[k] : v; };
         const has = (k) => !opened || k in baseEn;

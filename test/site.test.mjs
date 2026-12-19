@@ -2264,6 +2264,43 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             `Sofrut II: a picture is replaced or deleted with a click, tall ones keep their shape, and e-ink preview dithers them (${JSON.stringify({ box, bar, was, mark, markBar, dith, errs, art: art.slice(0, 600) })})`);
     });
 
+    // The blog list's square for a post (build/thumbs.mjs) is cut from its first picture where its data-square says
+    // (0 left/top … 1 right/bottom), the middle without it; Sofrut II sets it by dragging the square over the photo.
+    test(async () => {
+        const sharp = (await import('sharp')).default;
+        const { postThumb } = await import(path.join(process.cwd(), 'build', 'thumbs.mjs'));
+        // Dark on its left half, light on its right: 600 × 200 (so in the editor, the square and the screens beside it are as wide).
+        const half = Buffer.alloc(600 * 200 * 3, 255); for (let y = 0; y < 200; y++) half.fill(0, y * 1800, y * 1800 + 900);
+        const png = await sharp(half, { raw: { width: 600, height: 200, channels: 3 } }).png().toBuffer();
+        const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'thumbs-')); await fs.mkdir(path.join(dir, 'photos')); await fs.writeFile(path.join(dir, 'photos', 'half.png'), png);
+        const ink = async (at) => { const u = await postThumb(dir, `t${at}`, '/photos/half.png', at); const { data } = await sharp(path.join(dir, u)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] > 127; return Math.round((100 * n) / (data.length / 4)); };
+        const built = { left: await ink('0'), middle: await ink(null), right: await ink('1') };
+        await fs.rm(dir, { recursive: true, force: true });
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.evaluate(() => { try { localStorage.removeItem('pelmeniboiler-sofrut2-uploads'); } catch (_) { /* none */ } });
+        await p.fill('#title', 'Square Test'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Words.');
+        await p.click('#tb button[data-name="Image"]'); await p.waitForSelector('#dlg-ask:not([hidden])');
+        await p.setInputFiles('#askf-file', { name: 'half.png', mimeType: 'image/png', buffer: png }); await p.fill('#askf-alt', 'half');
+        await p.click('#ask-form button[type=submit]'); await until(p, () => { const i = document.querySelector('#doc img[alt="half"]'); return i && i.complete && i.naturalWidth; }); await frame(p);
+        await p.click('#doc img[alt="half"]'); await frame(p);
+        const sq = await p.$eval('#pic-square', (s) => { const [a, b, c] = [...s.children].map((e) => Math.round(e.getBoundingClientRect().width)); return { shown: !s.hidden, a, b, c }; });
+        const r = await p.locator('#pic-square').boundingBox();
+        await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + 2, r.y + r.height / 2, { steps: 4 }); await p.mouse.up();
+        const dragged = await p.$eval('#doc img[alt="half"]', (i) => i.getAttribute('data-square'));
+        await p.focus('#pic-square > b'); await p.keyboard.press('End');
+        const keyed = await p.$eval('#doc img[alt="half"]', (i) => i.getAttribute('data-square'));
+        await p.keyboard.press('Escape'); const gone = await p.$eval('#pic-square', (s) => s.hidden);
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act="files"]'); await until(p, () => document.getElementById('out-html')?.value);
+        const art = (await p.inputValue('#out-html')).split('<article class="content">')[1] || '';
+        await c.close();
+        ok(built.left > 95 && built.right < 5 && built.middle > 40 && built.middle < 60 && sq.shown && Math.abs(sq.a - sq.c) <= 1 && Math.abs(sq.a - sq.b) <= 2
+            && dragged === '0' && keyed === '1' && gone && /<img [^>]*half\.png"[^>]*data-square="1">/.test(art) && !errs.length,
+            `The blog list's square: cut in the middle, or where the post says; Sofrut II drags it over the photo (${JSON.stringify({ built, sq, dragged, keyed, gone, errs, art: art.slice(0, 300) })})`);
+    });
+
     // Sofrut II: inline tags start and stop at the caret, notes for Claude stay out of the article,
     // one click publishes both files to GitHub (mocked), and pasted translation replies survive prose and fences.
     test(async () => {

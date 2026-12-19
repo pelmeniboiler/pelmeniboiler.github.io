@@ -39,13 +39,26 @@ export function thumbGlyph(seq, ink) {
     return `<svg viewBox="${vb}" aria-hidden="true" focusable="false"><path transform="scale(1,-1)" d="${g.d}"/></svg>`;
 }
 
-/** Make /img/thumbs/<slug>.png from `src` (a site path like /photos/…); returns its URL, or null. */
-export async function postThumb(rootDir, slug, src) {
+// Where the square sits on the picture: the post's first picture may say, in data-square, from 0 (its left or top
+// edge) to 1 (its right or bottom edge), along its long side; Sofrut II sets it by dragging the square over the photo.
+// Without it, the middle. (No guessing at the subject: "where it is busiest" missed it more than the middle did.)
+export function squareAt(v) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5;
+}
+
+/** Make /img/thumbs/<slug>.png from `src` (a site path like /photos/…), cut where `square` (data-square) says;
+ *  returns its URL, or null. Sofrut II draws the same square (ownThumb in tools/sofrut2.html). */
+export async function postThumb(rootDir, slug, src, square) {
     if (!src || /^[a-z]+:/i.test(src)) return null;                    // none, or off the site
     const file = path.join(rootDir, path.posix.resolve('/blog/', src));
     try { await fs.access(file); } catch { return null; }
-    const { data, info } = await sharp(file).flatten({ background: '#ffffff' })
-        .resize(THUMB_PX, THUMB_PX, { fit: 'cover', position: 'attention' })
+    // Turned as a browser shows it, on white.
+    const pic = await sharp(file).rotate().flatten({ background: '#ffffff' }).raw().toBuffer({ resolveWithObject: true });
+    const { width: w, height: h, channels } = pic.info, s = Math.min(w, h), at = squareAt(square);
+    const { data, info } = await sharp(pic.data, { raw: { width: w, height: h, channels } })
+        .extract({ left: Math.round((w - s) * at), top: Math.round((h - s) * at), width: s, height: s })
+        .resize(THUMB_PX, THUMB_PX)
         .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const bw = ditherLuminance(data, info.width, info.height);
     // Grey + alpha: the dark dots opaque, the light ones clear.
