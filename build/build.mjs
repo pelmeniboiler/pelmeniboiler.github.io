@@ -580,6 +580,7 @@ async function processAllPosts(postPaths) {
             translationSource: translationSourceEl?.getAttribute('content') || null,
             author: doc.querySelector('meta[name="author"]')?.getAttribute('content') || 'Wendy Zhulkovsky',
             image: doc.querySelector('article.content img')?.getAttribute('src') || null,
+            imageSquare: doc.querySelector('article.content img')?.getAttribute('data-square') ?? null,   // where its square sits (build/thumbs.mjs)
             doc,
             html: htmlContent,
         };
@@ -624,7 +625,7 @@ async function generateBlogManifest(processedPosts, localizationData, blogDir) {
             descriptionKey,
             description: englishDescription,
             keywords,
-            thumb: await postThumb(path.dirname(blogDir), slug, post.image),
+            thumb: await postThumb(path.dirname(blogDir), slug, post.image, post.imageSquare),
         });
         // An entry in her reading log: a post with a review card (Sofrut II's 📚), its kind (book, film…).
         const review = post.doc.querySelector('article figure.review[data-review]')?.getAttribute('data-review');
