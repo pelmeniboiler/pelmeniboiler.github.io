@@ -9,10 +9,10 @@ import '../scripts/nav-fit.js';
 const { fit } = globalThis.pbNavFit;
 let fonts = null;
 
-// The body font's stack (--font-body): FrankRuhl, Garamond, then FairfaxHD (Graflect); h1 is bold.
+// The body font's stack (--font-body): FrankRuhl, Garamond, then Garaflect (Graflect) and FairfaxHD; h1 is bold.
 function load(rootDir) {
     if (!fonts) {
-        fonts = ['FrankRuhl.ttf', 'EBGaramond.ttf', 'FairfaxHD.ttf'].map((f) => {
+        fonts = ['FrankRuhl.ttf', 'EBGaramond.ttf', 'Garaflect.ttf', 'FairfaxHD.ttf'].map((f) => {
             const font = fontkit.openSync(path.join(rootDir, 'styles', 'fonts', f));
             return font.variationAxes?.wght ? font.getVariation({ wght: 700 }) : font;
         });
