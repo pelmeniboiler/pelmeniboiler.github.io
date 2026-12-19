@@ -1378,8 +1378,8 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             return { got, drawn };
         };
         const gt = await load('/blog/dixie_and_vegas/gt/');
-        ok(gt.got.includes('FairfaxHD-graflect.woff2') && !gt.got.some((f) => /FairfaxHD-rest|EBGaramond/.test(f)),
-            `Fonts: a Graflect page fetches the Graflect slice, not the whole font (${gt.got.filter((f) => /woff2/.test(f)).join(', ')})`);
+        ok(gt.got.includes('Garaflect.woff2') && !gt.got.some((f) => /FairfaxHD-rest|EBGaramond/.test(f)),
+            `Fonts: a Graflect page fetches Garaflect, not the whole of FairfaxHD (${gt.got.filter((f) => /woff2/.test(f)).join(', ')})`);
         const ru = await load('/blog/elizabeth_park/ru/');
         ok(ru.got.includes('EBGaramond-cyrillic.woff2') && !ru.got.some((f) => /EBGaramond-(latin|rest|greek)|FairfaxHD/.test(f)),
             `Fonts: a Russian page fetches only the Cyrillic slice (${ru.got.filter((f) => /woff2/.test(f)).join(', ')})`);
