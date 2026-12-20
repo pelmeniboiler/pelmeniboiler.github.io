@@ -12,23 +12,30 @@
 import path from 'node:path';
 import * as fontkit from 'fontkit';
 
-// The scripts, in the order they're shown; a few of each as the diagram's sample.
+// The scripts, in the order they're shown; a few of each as the diagram's sample. IPA and Greek since Selyodka 2.200.
 const GROUPS = [
     { id: 'ascii', test: (c) => c > 0x20 && c < 0x7F, sample: 'Aa' },
-    { id: 'latin', test: (c) => (c >= 0xA0 && c < 0x250) || (c >= 0x1E00 && c < 0x1F00), sample: 'éß' },
+    { id: 'latin', test: (c) => (c >= 0xA0 && c < 0x250) || (c >= 0x1E00 && c < 0x1F00) || (c >= 0x2C60 && c < 0x2C80) || (c >= 0xA720 && c < 0xA800), sample: 'éß' },
+    { id: 'ipa', test: (c) => c >= 0x250 && c < 0x2B0, sample: 'əʃ' },
+    { id: 'greek', test: (c) => c >= 0x370 && c < 0x400, sample: 'Ωω' },
     { id: 'punct', test: (c) => (c >= 0x2B0 && c < 0x370) || (c >= 0x2000 && c < 0x2C00), sample: '“…”' },
     { id: 'cyrillic', test: (c) => c >= 0x400 && c < 0x530, sample: 'Жж' },
     { id: 'hebrew', test: (c) => (c >= 0x590 && c < 0x600) || (c >= 0xFB1D && c < 0xFB50), sample: 'אש' },
     { id: 'graflect', test: (c) => c >= 0xE000 && c < 0xF900, sample: '' },
 ];
-const visible = (c) => c > 0x20 && c !== 0xA0 && c !== 0xAD && !(c >= 0xFFFE) && !(c >= 0x200B && c <= 0x200F);
+// The last group, "other", takes whatever the rest don't, so every character the font has is shown.
+GROUPS.push({ id: 'other', test: (c) => !GROUPS.some((g) => g.id !== 'other' && g.test(c)), sample: '' });
+// Not shown: the spaces, and the marks with no ink (joiners, direction marks, invisible operators).
+const visible = (c) => c > 0x20 && c !== 0xA0 && c !== 0xAD && !(c >= 0xFFFE) && !(c >= 0x2000 && c <= 0x200F)
+    && !(c >= 0x2028 && c <= 0x202F) && !(c >= 0x205F && c <= 0x206F) && c !== 0x061C && c !== 0x3000;
 
 const cache = new Map();
 function groups(rootDir, src) {
     if (!cache.has(src)) {
         const font = fontkit.openSync(path.join(rootDir, src));
         const cps = [...new Set(font.characterSet)].filter(visible).sort((a, b) => a - b);
-        cache.set(src, GROUPS.map((g) => ({ ...g, cps: cps.filter(g.test) })).filter((g) => g.cps.length));
+        cache.set(src, GROUPS.map((g) => ({ ...g, cps: cps.filter(g.test) })).filter((g) => g.cps.length)
+            .map((g) => (g.sample ? g : { ...g, sample: String.fromCodePoint(...g.cps.slice(0, 2)) })));
     }
     return cache.get(src);
 }
