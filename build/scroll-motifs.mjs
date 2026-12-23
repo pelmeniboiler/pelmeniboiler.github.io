@@ -3,6 +3,8 @@
 //   curl     a tendril that coils round a ball: a growth spiral, its stem as wide as its turn allows
 //   bud      a pointed bud between two sepals that roll outward
 //   blossom  a round flower, its petals cut apart and veined, on a stem
+//   comma    a tendril of an American scroll, and
+//   flame    a leaf of one (both in scroll-american.mjs)
 //   berries  three berries on a stem, each with its shade
 //
 // A motif is drawn in its own terms: its foot at 0, 0, running along x, itself to the left of that, its radius about 1.
@@ -10,6 +12,7 @@
 // narrowest mark in the same terms: a small one has fewer veins and wider cuts than a large one, but the same outline.
 
 import { curve, even } from './scroll-anatomy.mjs';
+import { GROWTHS } from './scroll-american.mjs';
 
 const { PI, sin, cos, min, max, hypot, sqrt, exp, abs, atan2 } = Math;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -99,7 +102,8 @@ function bud(rnd, fine) {
   return { outline: [...right, ...side(-1).map(put), ...side(1).reverse().map(put), ...left.reverse()], cuts: [cut(1), cut(-1), vein(0, 0.36, 1.3, max(0.024, fine * 0.38)), ...(fine > 0.09 ? [] : [vein(0.17, 0.42, 1.12, 0.022), vein(-0.17, 0.42, 1.12, 0.022), curlIn(1), curlIn(-1)])], lights: [], line: [...line, put([0, 1.5])] };
 }
 
-const MOTIFS = { curl, bud, blossom, berries };
+const grown = make => (rnd, fine) => { const { outline, marks, line } = make(rnd); return { outline, cuts: marks(max(0.018, fine)), lights: [], line }; };
+const MOTIFS = { curl, bud, blossom, berries, comma: grown(GROWTHS.comma), flame: grown(GROWTHS.flame) };
 export const MOTIF_NAMES = Object.keys(MOTIFS);
 const seeded = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
 // One motif, grown from its seed: about 2.2 across, its foot at 0, 0. order is its edge in an order that finds a clash

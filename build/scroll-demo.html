@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scroll window</title>
+<meta name="claude:search" content="An interactive black and white engraving demo. A panel is filled with firearm scrollwork, and a small old-fashioned window sits in it as a hole: drag the window by its bar and the scrolls it touches make way while new ones grow round it, live. Switch between English and American scroll, or cut a new pattern.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
+:root { color-scheme: only light; --ink: #000; --paper: #fff; CURSORS }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--ink); font: 17px/1.4 Frank, Garamond, serif; cursor: var(--cur-default, default); }
+#panel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#win { position: fixed; left: 0; top: 0; width: 288px; background: var(--paper); border: 2px solid var(--ink); outline: 3px solid var(--paper); }
+#bar { height: 44px; padding: 0 12px; display: flex; align-items: center; background: var(--ink); color: var(--paper); font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; cursor: var(--cur-grab, grab); }
+#bar.held { cursor: var(--cur-grabbing, grabbing); }
+#bar:focus-visible { outline: 2px solid var(--paper); outline-offset: -6px; }
+#bar i { margin-inline-start: auto; width: 28px; height: 14px; background: radial-gradient(circle, var(--paper) 1.5px, transparent 2px) 0 0 / 7px 7px; }
+#in { padding: 10px 12px 12px; }
+p { margin: 0 0 10px; }
+#row { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; height: 44px; padding: 0 11px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); cursor: var(--cur-pointer, pointer); }
+button[aria-pressed=true], button:active { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#told { margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+[aria-busy=true], [aria-busy=true] * { cursor: var(--cur-progress, progress); }
+</style>
+</head>
+<body aria-busy="true">
+<svg id="panel" aria-hidden="true"></svg>
+<section id="win" aria-label="A window to drag through the scroll">
+  <div id="bar" tabindex="0" role="group" aria-label="Drag the window, or move it with the arrow keys">scroll.window<i></i></div>
+  <div id="in">
+    <p>Drag me by the bar. The scroll makes way, and grows back behind me.</p>
+    <div id="row"><button id="english" aria-pressed="true">English</button><button id="american" aria-pressed="false">American</button><button id="again">New</button></div>
+    <p id="told" role="status">Cutting the first pattern…</p>
+  </div>
+</section>
+<script type="text/plain" id="engine">ENGINE</script>
+<script>
+{
+  const $ = id => document.getElementById(id), panel = $('panel'), win = $('win'), bar = $('bar'), told = $('told');
+  const url = URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }));
+  const crew = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) }, () => ({ w: new Worker(url), busy: false, ready: false }));
+  let W, H, style = 'english', seed = 7, set = 0, asked = 0, shown = 0, wanted = false, x = 0, y = 0, home = [], news = [], kin = [], here = null, late = true;
+  const EDGE = 12, hold = () => { x = Math.max(EDGE, Math.min(W - win.offsetWidth - EDGE, x)); y = Math.max(EDGE, Math.min(H - win.offsetHeight - EDGE, y)); win.style.transform = `translate(${x}px, ${y}px)`; };
+  // What touches what: shapes are { el, pts, box }.
+  const shape = (el, pts) => { const b = [1e9, 1e9, -1e9, -1e9]; for (const [x, y] of pts) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return { el, pts, box: b, on: true }; };
+  const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const has = (pts, x, y) => { let hit = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ax, ay] = pts[i], [bx, by] = pts[j]; if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit; } return hit; };
+  const laps = (a, b) => meet(a.box, b.box) && (a.pts.some(p => has(b.pts, ...p)) || b.pts.some(p => has(a.pts, ...p)));
+  const show = (s, on) => { if (s.on !== on) { s.on = on; s.el.style.display = on ? '' : 'none'; } };
+  // Until new forms come, the old ones stand again wherever the window has gone clear of them, and any new ones in their place give way.
+  const meanwhile = () => {
+    if (here !== set) return;
+    const w = shape(null, frame(3 + EDGE * 0.5)), back = [];
+    home.forEach((s, i) => { if (!s.on && !(kin[i] >= 0 && !home[kin[i]].on) && !laps(s, w)) { back.push(s); show(s, true); } });
+    if (back.length) for (const s of news) if (s.on && back.some(b => laps(s, b))) show(s, false);
+  };
+  const frame = o => { const r = x + win.offsetWidth + o, b = y + win.offsetHeight + o, l = x - o, t = y - o, m = (l + r) / 2, n = (t + b) / 2; return [[l, t], [m, t], [r, t], [r, n], [r, b], [m, b], [l, b], [l, n]]; };
+  // The newest place goes to whoever is free; what comes back late is dropped.
+  const send = () => {
+    if (!wanted) return;
+    const c = crew.find(c => c.ready && !c.busy);
+    if (!c) return;
+    wanted = false; c.busy = true;
+    c.w.postMessage({ set, n: ++asked, ring: frame(3).filter((_, i) => i % 2 === 0) });
+  };
+  const moved = () => { hold(); wanted = true; send(); if (late) { late = false; requestAnimationFrame(() => { late = true; meanwhile(); }); } };
+  const start = () => {
+    set++; W = innerWidth; H = innerHeight; shown = asked; document.body.setAttribute('aria-busy', 'true'); told.textContent = 'Cutting a new pattern…';
+    for (const c of crew) { c.ready = false; c.w.postMessage({ set, start: { W, H, style, seed } }); }
+    for (const s of ['english', 'american']) $(s).setAttribute('aria-pressed', s === style);
+    moved();
+  };
+  crew.forEach(c => { c.w.onmessage = ({ data: d }) => {
+    if (d.home) {
+      if (d.set !== set) return;
+      c.ready = true; c.busy = false;
+      if (here !== set) {
+        here = set; news = []; kin = d.kin;
+        panel.setAttribute('viewBox', d.view); panel.innerHTML = `<g fill="var(--ink)">${d.home.map(p => `<g>${p}</g>`).join('')}<g></g></g>`;
+        home = d.outlines.map((pts, i) => shape(panel.firstChild.children[i], pts)); document.body.removeAttribute('aria-busy');
+      }
+      return send();
+    }
+    c.busy = false;
+    if (d.set === set && here === set && d.n > shown) {
+      shown = d.n;
+      const gone = new Set(d.gone), g = panel.firstChild.lastChild;
+      home.forEach((s, i) => show(s, !gone.has(i)));
+      g.innerHTML = d.pieces.map(p => `<g>${p}</g>`).join(''); news = d.outlines.map((pts, i) => shape(g.children[i], pts));
+      if (wanted || d.n < asked) meanwhile();
+      told.textContent = `${d.pieces.length} new forms in ${Math.round(d.ms)} ms`;
+    }
+    send();
+  }; c.w.onerror = e => { told.textContent = `Something went wrong: ${e.message}`; }; });
+  let grip = null;
+  bar.addEventListener('pointerdown', e => { grip = [e.clientX - x, e.clientY - y]; bar.setPointerCapture(e.pointerId); bar.classList.add('held'); });
+  bar.addEventListener('pointermove', e => { if (grip) { x = e.clientX - grip[0]; y = e.clientY - grip[1]; moved(); } });
+  for (const k of ['pointerup', 'pointercancel']) bar.addEventListener(k, () => { grip = null; bar.classList.remove('held'); });
+  bar.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); x += d[0] * 20; y += d[1] * 20; moved(); } });
+  for (const s of ['english', 'american']) $(s).onclick = () => { if (style !== s) { style = s; start(); } };
+  $('again').onclick = () => { seed++; start(); };
+  let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(start, 250); });
+  W = innerWidth; H = innerHeight; x = (W - win.offsetWidth) * 0.5; y = (H - win.offsetHeight) * 0.42;
+  start();
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { wings } from '../build/scroll-wings.mjs';
-import { englishScroll, inside, MOTIF_NAMES } from '../build/english-scroll.mjs';
+import { englishScroll, inside, STYLES } from '../build/english-scroll.mjs';
 import { textPath } from '../build/text-path.mjs';
 import { readPath, readSvg, signedArea } from '../build/svg-shape.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
@@ -99,9 +99,8 @@ if (isMainThread) {
   assert.deepEqual(readPath('M1 1h2v2H1zm5 5l1 0 0 1z').map(r => r.length), [4, 3]);
   assert.ok(Math.abs(Math.abs(signedArea(readPath('M0 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 1e-3)[0])) - 25 * Math.PI) < 0.05, 'an arc is not round');
   // Every motif is used, each kind held apart from its own.
-  const some = englishScroll(square, { size: 9, motifs: MOTIF_NAMES }).forms.filter(f => MOTIF_NAMES.includes(f.name));
-  assert.ok(!englishScroll(square, { size: 9 }).forms.some(f => f.name === 'wings'), 'wings are drawn unasked');
-  assert.deepEqual([...new Set(some.map(f => f.name))].sort(), [...MOTIF_NAMES].sort());
+  const some = englishScroll(square, { size: 9 }).forms.filter(f => f.kind === 'motif' && f.name !== 'rosette');
+  assert.deepEqual([...new Set(some.map(f => f.name))].sort(), [...STYLES.english.motifs].sort());
   for (const f of some) assert.ok(some.every(o => o === f || o.name !== f.name || Math.hypot(o.at[0] - f.at[0], o.at[1] - f.at[1]) > 9 * 1.6), 'two of a kind side by side');
   // No scroll is squashed by the hole in its eye: that is a third of it across, or little more.
   for (let seed = 1; seed < 7; seed++) for (const f of englishScroll([square, round(50, 50, 4 + seed, 40)], { size: 20, seed }).forms) if (f.eye && f.kind === 'scroll') assert.ok(f.eye.most <= f.r * 0.36001, 'an eye too wide for its scroll');
