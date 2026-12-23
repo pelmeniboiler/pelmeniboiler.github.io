@@ -20,7 +20,7 @@ function check(name, shape, options) {
   for (const f of forms) if (f.parent) assert.ok(f.parent.id < f.id, `${name}: a child before its parent`);
   // Every form whole and on its own ground, springing from a back, every scroll coiled the other way from its parent.
   const { faults, notes } = review(out);
-  for (const kind of ['border', 'over', 'loose', 'same', 'kink', 'small']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
+  for (const kind of ['border', 'over', 'loose', 'same', 'kink', 'bent', 'small']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
   return stats;
 }
 
@@ -77,6 +77,7 @@ if (isMainThread) {
   spoil('loose', all => { child(all).foot[0] += 12; });
   spoil('same', all => { const f = child(all); f.dir = f.parent.dir; });
   spoil('kink', all => { const f = child(all).foot; [f[2], f[3]] = [-f[3], f[2]]; });
+  spoil('bent', all => { const l = all[0].line; for (let i = 40; i < 70; i++) l[i] = [l[40][0] + ((l[70][0] - l[40][0]) * (i - 40)) / 30, l[40][1] + ((l[70][1] - l[40][1]) * (i - 40)) / 30]; });
   spoil('small', all => { all[0].r /= 9; });
   // Nothing is drawn finer than the detail asked for: a coarse tool gets fewer forms, not smaller ones.
   const coarse = englishScroll(square, { size: 20, detail: 1.2 }), fineTool = englishScroll(square, { size: 20 });

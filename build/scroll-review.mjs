@@ -9,6 +9,7 @@
 //   loose    a form that springs from nothing
 //   same     a scroll that coils the way its parent does, not the other
 //   kink     a stem that turns sharply where it parts from the back
+//   bent     a scroll's line that slackens or flattens on its way in: a growth spiral only ever tightens
 //   small    a form too small for the tool's detail
 //   bare     the widest empty place, to a full scroll's radius
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
@@ -26,7 +27,7 @@ export const SHAPES = {
 };
 
 export function review({ forms, plan }) {
-  const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, loose: 0, same: 0, kink: 0, small: 0, bare: 0 }, notes = [];
+  const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0 }, notes = [];
   let now = null;
   const add = (kind, [x, y]) => { faults[kind]++; notes.push(`${kind} ${now?.kind ?? ''} at ${x.toPrecision(4)}, ${y.toPrecision(4)}`); };
   const cell = size * 0.3, grid = new Map(), key = (x, y) => floor((x - box.x0) / cell) * 1e6 + floor((y - box.y0) / cell);
@@ -50,6 +51,10 @@ export function review({ forms, plan }) {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
       if (turn > 0.15) add('kink', [x, y]);
+      // The bend at each point, by the circle through it and its neighbours.
+      const some = f.line.filter((_, i) => i % 7 === 0), bend = [];
+      for (let i = 1; i < some.length - 1; i++) { const [a, b, c] = [some[i - 1], some[i], some[i + 1]]; bend.push(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) * hypot(c[0] - b[0], c[1] - b[1]) * hypot(c[0] - a[0], c[1] - a[1]))); }
+      if (bend.some((k, i) => i && k < bend[i - 1] * 0.97)) add('bent', [x, y]);
       if (f.r < detail * 12.9) add('small', [x, y]);
     } else if (max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
   }
@@ -65,7 +70,7 @@ export function review({ forms, plan }) {
 }
 
 export function reviewAll() {
-  const total = { border: 0, over: 0, loose: 0, same: 0, kink: 0, small: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
+  const total = { border: 0, over: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
   for (const [name, [shape, options]] of Object.entries(SHAPES)) {
     const out = englishScroll(shape, options), r = review(out);
     for (const k of Object.keys(r.faults)) total[k] = k === 'bare' ? max(total.bare, +r.faults.bare.toFixed(3)) : total[k] + r.faults[k];

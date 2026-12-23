@@ -21,8 +21,9 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (x, a, b) => min(b, max(a, x));
 export const DEG = PI / 180;
 
-const LINE = [[-190, 4.057], [-180, 3.730], [-170, 3.430], [-160, 3.153], [-150, 2.899], [-140, 2.666], [-130, 2.451], [-120, 2.254], [-110, 2.072], [-100, 1.905], [-90, 1.752], [-80, 1.610], [-70, 1.481], [-60, 1.361], [-59, 1.35], [-41, 1.2], [-20, 1.08], [0, 1], [28, 0.985], [54, 0.97], [80, 0.945], [106, 0.918], [133, 0.882], [162, 0.832], [192, 0.757], [226, 0.64], [246, 0.572], [268, 0.5], [293, 0.432], [322, 0.373], [357, 0.331], [396, 0.3], [438, 0.28], [482, 0.268], [529, 0.24], [565, 0.2], [600, 0.148], [626, 0.117]];
-export const LINE_END = 626;
+// The line is a growth spiral: its bend only ever tightens, going in, as a shell's does. The logarithm of the bend, by the
+// turns made since the foot of the tail, fitted to the sheet's line (it lies within a twentieth of it).
+const BEND = [-0.70585, 1.9806, -1.10703, 0.43226], START = [-0.62895, -1.78937, -0.02035], TURNS = 12.96712 / (2 * PI);
 
 const CUTS = [
   { far: [[-108, 0.11], [-103, 0.17], [-101, 0.25], [-99.5, 0.33], [-99, 0.42], [-98, 0.5], [-98, 0.6], [-99, 0.68], [-102, 0.75], [-107, 0.8], [-111.5, 0.84], [-115, 0.9], [-116, 0.96], [-114, 1.01]],
@@ -83,15 +84,38 @@ function smoothTable(points) {
     return points[i][1] * (1 + 2 * k) * a * a + points[i + 1][1] * k * k * (3 - 2 * k) + h * (m[i] * k * a * a - m[i + 1] * k * k * a);
   };
 }
-const traced = smoothTable(LINE);
-// Evened over 40 degrees outside, where a hand's wobble would show as an elbow; the eye is too tight for that.
+// The last curl, in the eye, is no spiral: it tucks round the ball. As measured, and joined on evenly.
+const TUCK = smoothTable([[293, 0.432], [322, 0.373], [357, 0.331], [396, 0.3], [438, 0.28], [482, 0.268], [529, 0.24], [565, 0.2], [600, 0.148], [626, 0.117]]);
+export const LINE_END = 626;
+// Its distance from the eye by degrees round it, walked along the curve once, both ways from the foot.
+const LINE = (() => {
+  const walk = (to, n) => {
+    const out = [], h = (to * 2 * PI) / n;
+    let [x, y, a] = START;
+    for (let i = 0; i <= n; i++) {
+      out.push([x, y]);
+      const v = (to * (i + 0.5)) / n, k = exp(BEND.reduceRight((sum, c) => sum * v + c, 0)), turn = a + h / 2;
+      x += (cos(turn) / k) * h; y += (sin(turn) / k) * h; a += h;
+    }
+    return out;
+  };
+  const pts = [...walk(-0.2, 120).slice(1).reverse(), ...walk(TURNS, 1500)];
+  let last = null;
+  return pts.map(([x, y]) => { let t = atan2(y, x) / DEG; t += 360 * Math.round(((last ?? -150) - t) / 360); last = t; return [t, hypot(x, y)]; });
+})();
+export const LINE_START = LINE[0][0];
 export const lineRadius = t => {
-  const by = 20 * clamp((200 - t) / 120, 0, 1);
-  return t >= LINE_END ? LINE.at(-1)[1] : [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].reduce((a, d) => a + traced(t + d * by), 0) / 9;
+  let a = 0, b = LINE.length - 1;
+  if (t <= LINE[0][0]) return LINE[0][1];
+  const near = clamp((t - 320) / 110, 0, 1);
+  if (near === 1) return TUCK(min(t, LINE_END));
+  while (b - a > 1) { const m = (a + b) >> 1; if (LINE[m][0] <= t) a = m; else b = m; }
+  const r = lerp(LINE[a][1], LINE[b][1], (t - LINE[a][0]) / (LINE[b][0] - LINE[a][0]));
+  return near ? lerp(r, TUCK(t), near * near * (3 - 2 * near)) : r;
 };
 
 // A hand's line through measured points: close steps along them, evened over `by` on the page, the ends kept.
-function even(points, by, step = 0.006) {
+export function even(points, by, step = 0.006) {
   const p = [points[0]];
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]], n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / step));
@@ -187,7 +211,7 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
   const centre = [], ink = [], hair = [], veins = [];
   for (let i = 0; i <= 900; i++) { const t = lerp(tail, LINE_END - 5, i / 900); centre.push([...pos(t, lineRadius(t)), unit * lerp(0.0235, 0.018, clamp(t / 500, 0, 1)) * lerp(1, 0.4, clamp((t - LINE_END + 30) / 25, 0, 1))]); }
 
-  const cuts = CUTS.map(c => ({ far: drawn(even(lane(c.far), 0.02), 0.03), near: drawn(even(lane(c.near), 0.02), 0.024) }));
+  const cuts = CUTS.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
   cuts.forEach((c, i) => { if (i > first || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
   const { far, ball, near, veins: strands } = EYE;
   const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(smoothly(ball.map(page)), 0.012), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
@@ -239,6 +263,6 @@ export function outline(first) {
   const { near } = CUTS[first], end = near.at(-1)[0] + 360, pts = [], n = 120;
   for (let i = 0; i <= n; i++) pts.push(flat(lerp(FEET[first], end, i / n), 0));
   const bend = roundish(near), lane = Array.from({ length: (near.length - 1) * 12 + 1 }, (_, i) => flat(...bend(i / 12)));
-  const back = drawn(even(lane, 0.02), 0.024).reverse();
+  const back = drawn(even(lane, 0.028), 0.036, 0.014).reverse();
   return { line: pts, leaf: back.filter((_, i) => i % 6 === 0 || i === back.length - 1) };
 }
