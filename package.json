@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node test/comments.test.mjs && node test/site.test.mjs",
+    "test": "node test/comments.test.mjs && node test/site.test.mjs && node test/scroll-anatomy.test.mjs && node test/english-scroll.test.mjs",
     "lint:gt": "node build/validate-gt.mjs",
     "check:links": "node build/check-links.mjs",
     "tl:status": "node build/tl.mjs status",
@@ -23,7 +23,8 @@
     "review": "node build/review.mjs",
     "preview": "python3 -m http.server 8000 --directory _site",
     "clean": "rm -rf _site",
-    "arms": "python3 build/arms.py"
+    "arms": "python3 build/arms.py",
+    "scroll": "node build/english-scroll.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
