@@ -124,6 +124,27 @@ export function cornered(ring, short) {
   return ring.map((p, i) => put.get(i) ?? p).filter((_, i) => !gone.has(i) || put.has(i));
 }
 
+const far = (e, x, y) => { const t = max(0, min(e.len, (x - e.ax) * e.ux + (y - e.ay) * e.uy)), a = x - e.ax - e.ux * t, b = y - e.ay - e.uy * t; return sqrt(a * a + b * b); };
+// For any point, the few sides that could be the nearest to it: looked up in blocks, and those in larger blocks, so that a
+// shape of thousands of sides costs little more than one of ten. spread keeps those up to so many times as far too.
+export function locator(sides, block, spread = 1) {
+  const x0 = sides[0].ax, y0 = sides[0].ay, blocks = [new Map(), new Map(), new Map(), new Map()];
+  const about = (i, j, size, level) => {
+    const k = i * 67108864 + j;
+    let near = blocks[level].get(k);
+    if (!near) {
+      const from = level < 3 ? about(Math.floor(i / 6), Math.floor(j / 6), size * 6, level + 1) : sides, x = x0 + (i + 0.5) * size, y = y0 + (j + 0.5) * size, d = new Float64Array(from.length);
+      let least = Infinity;
+      for (let n = 0; n < d.length; n++) least = min(least, d[n] = far(from[n], x, y));
+      least = (least + size * 0.75) * spread + size * 0.75;
+      near = from.filter((_, n) => d[n] <= least);
+      blocks[level].set(k, near);
+    }
+    return near;
+  };
+  return (x, y) => about(Math.floor((x - x0) / block), Math.floor((y - y0) / block), block, 0);
+}
+
 // How far a point is from the edge of a shape, looked up in blocks, with only the sides that can matter in each.
 export function reckoner(rings, block, mitre = 0, hand = 1) {
   const all = rings.flatMap(r => {
@@ -132,20 +153,10 @@ export function reckoner(rings, block, mitre = 0, hand = 1) {
     way.forEach((e, i) => { e.next = way[(i + 1) % way.length]; e.juts = (e.ux * e.next.uy - e.uy * e.next.ux) * hand > 0; });
     return way;
   });
-  const far = (e, x, y) => { const t = max(0, min(e.len, (x - e.ax) * e.ux + (y - e.ay) * e.uy)); return hypot(x - e.ax - e.ux * t, y - e.ay - e.uy * t); }, blocks = new Map();
-  // The sides that matter in a block are found among those that matter in the larger one it lies in.
-  const about = (i, j, size, level) => {
-    const k = `${level} ${i} ${j}`;
-    if (!blocks.has(k)) {
-      const from = level < 3 ? about(Math.floor(i / 6), Math.floor(j / 6), size * 6, level + 1) : all, d = from.map(e => far(e, (i + 0.5) * size, (j + 0.5) * size)), least = d.reduce((a, b) => min(a, b), Infinity) + size * 0.75;
-      blocks.set(k, from.filter((_, n) => d[n] <= least * max(1, mitre) + size * 0.75));
-    }
-    return blocks.get(k);
-  };
+  const near = locator(all, block, max(1, mitre));
   return (x, y) => {
-    const near = about(Math.floor(x / block), Math.floor(y / block), block, 0);
     let best = Infinity;
-    for (const e of near) {
+    for (const e of near(x, y)) {
       const d = far(e, x, y), f = e.next, past = (x - f.ax) * e.ux + (y - f.ay) * e.uy, before = (x - f.ax) * f.ux + (y - f.ay) * f.uy;
       // Round a corner that juts out, as far as from the nearer to its two sides drawn on: so a line round it keeps the corner.
       if (mitre && e.juts && past >= 0 && before <= 0) best = min(best, max(hypot(x - f.ax, y - f.ay) / mitre, hand * ((x - f.ax) * e.uy - (y - f.ay) * e.ux), hand * ((x - f.ax) * f.uy - (y - f.ay) * f.ux)));

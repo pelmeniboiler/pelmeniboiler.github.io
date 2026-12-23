@@ -49,6 +49,8 @@ const jobs = [
   ['inside a logo', readSvg(mark), 0.6, { size: 70 }],
   ['a sharp line round a logo', [[0, 0], [150, 0], [150, 100], [0, 100]], 0.6, { inner: mark, corners: 'sharp', unround: 15 }],
   ['round words', [[0, 0], [200, 0], [200, 100], [0, 100]], 0.6, { inner: textPath('два\nслова', fileURLToPath(new URL('../styles/fonts/EBGaramond.ttf', import.meta.url))), corners: 'sharp' }],
+  ['a coastline', [Array.from({ length: 4000 }, (_, i) => { const t = (i / 4000) * 2 * Math.PI; let r = 40; for (let k = 1; k < 10; k++) r += (9 / 2 ** (k * 0.75)) * Math.sin(2 ** k * t + k * k); return [r * Math.cos(t), r * Math.sin(t)]; })], 0.7, { size: 9 }],
+  ['fur', [Array.from({ length: 300 }, (_, i) => { const a = (i / 300) * 2 * Math.PI, r = i % 2 ? 30 : 49; return [r * Math.cos(a), r * Math.sin(a)]; })], 0.45, { size: 9 }],
   ['leaves alone', square, 0.7, { motifs: [] }],
 ];
 for (let seed = 1; seed <= 20; seed++) {

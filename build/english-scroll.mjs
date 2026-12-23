@@ -31,7 +31,7 @@
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { motif, MOTIF_NAMES } from './scroll-motifs.mjs';
-import { readSvg, silhouette, signedArea, cornered, reckoner } from './svg-shape.mjs';
+import { readSvg, silhouette, signedArea, cornered, reckoner, locator } from './svg-shape.mjs';
 import { engraveScroll, lineRadius, outline, share, even, FEET, FEWEST, DEG } from './scroll-anatomy.mjs';
 
 const { PI, min, max, abs, cos, sin, hypot, floor, ceil, sqrt, atan2, round } = Math;
@@ -106,7 +106,7 @@ export function inside(rings, x, y) {
 export function bands(rings, wound = false) { // wound: as SVG fills by itself, not even-odd
   let low = Infinity, high = -Infinity, n = 0;
   for (const ring of rings) { n += ring.length; for (const p of ring) { low = min(low, p[1]); high = max(high, p[1]); } }
-  const many = clamp(n >> 2, 1, 256), tall = (high - low) / many || 1, lists = Array.from({ length: many }, () => []), band = y => clamp(floor((y - low) / tall), 0, many - 1);
+  const many = clamp(n >> 2, 1, 1024), tall = (high - low) / many || 1, lists = Array.from({ length: many }, () => []), band = y => clamp(floor((y - low) / tall), 0, many - 1);
   for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [ax, ay] = ring[i], [bx, by] = ring[j];
     if (ay !== by) for (let k = band(min(ay, by)), to = band(max(ay, by)); k <= to; k++) lists[k].push(ax, ay, bx, by);
@@ -159,8 +159,12 @@ function areaOf(rings, box) {
   return sum;
 }
 
+// A ring with no more points than its shape needs, to within off.
+const lighter = (r, off) => { const t = thinned([...r, r[0]], off).slice(0, -1); return t.length > 2 ? t : r; };
+
 // Something to grow round: where it goes, and the line round it that the scroll keeps out of.
 function setInside(outer, edges, box, options, near) {
+  const lies = bands(outer), beside = locator(edges, near / 4);
   const drawing = typeof options.inner === 'string', from = drawing ? readSvg(options.inner) : readRings(options.inner);
   const [x0, y0, x1, y1] = from.flat().reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]), wide = x1 - x0, tall = y1 - y0;
   if (!(wide > 0 && tall > 0)) throw new Error('english-scroll: inner has no area');
@@ -169,13 +173,13 @@ function setInside(outer, edges, box, options, near) {
     let best = 0;
     const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, places = [];
     for (let j = 1; j < 40; j++) for (let i = 1; i < 40; i++) places.push([lerp(box.x0, box.x1, i / 40), lerp(box.y0, box.y1, j / 40)]);
-    const holds = (p, q, w) => { const h = (w * tall) / wide; for (let i = 0; i <= 10; i++) for (const [a, b] of [[i / 10, 0], [i / 10, 1], [0, i / 10], [1, i / 10]]) if (!inside(outer, p + (a - 0.5) * w, q + (b - 0.5) * h)) return false; return true; };
+    const holds = (p, q, w) => { const h = (w * tall) / wide; for (let i = 0; i <= 10; i++) for (const [a, b] of [[i / 10, 0], [i / 10, 1], [0, i / 10], [1, i / 10]]) if (!lies(p + (a - 0.5) * w, q + (b - 0.5) * h)) return false; return true; };
     for (const [p, q] of places.sort((a, b) => hypot(a[0] - cx, a[1] - cy) - hypot(b[0] - cx, b[1] - cy))) while (holds(p, q, max(best * 1.03, (box.x1 - box.x0) / 100))) { best = max(best * 1.03, (box.x1 - box.x0) / 100); [x, y] = [p, q]; }
     if (!best) throw new Error('english-scroll: no room for inner; say where with innerBox');
     across = best * 0.6;
     x -= across / 2; y -= (across * tall) / wide / 2;
   }
-  const k = across / wide, rings = from.map(r => r.map(([a, b]) => [x + (a - x0) * k, y + (b - y0) * k])), sharp = options.corners === 'sharp', halo = options.halo ?? near * (sharp ? 0.09 : 0.16);
+  const k = across / wide, rings = from.map(r => lighter(r.map(([a, b]) => [x + (a - x0) * k, y + (b - y0) * k]), near * 0.0005)), sharp = options.corners === 'sharp', halo = options.halo ?? near * (sharp ? 0.09 : 0.16);
   if (!(halo > near * 0.05)) throw new Error('english-scroll: halo is too narrow for the border round what is inside');
   const step = max(halo / (sharp ? 16 : 6), max(across, across * tall / wide) / (sharp ? 1600 : 400)), filled = bands(rings, drawing), hand = list => Math.sign(signedArea(list.reduce((a, r) => (abs(signedArea(r)) > abs(signedArea(a)) ? r : a))));
   const far = reckoner(rings, step * 8), tidy = r => cornered(thinned([...r, r[0]], step * (sharp ? 0.3 : 0.06)).slice(0, -1), sharp ? step * 5 : 0);
@@ -188,7 +192,7 @@ function setInside(outer, edges, box, options, near) {
   // Its openings are ground too, all but slivers no wider than a few marks.
   const broad = r => (2 * abs(signedArea(r))) / r.reduce((a, [p, q], i) => a + hypot(r[(i + 1) % r.length][0] - p, r[(i + 1) % r.length][1] - q), 0);
   const keep = outline.filter(r => Math.sign(signedArea(r)) === out || broad(r) > near * 0.03).map(tidy);
-  if (keep.flat().some(p => !inside(outer, ...p) || edgeDistance(edges, ...p) < near * 0.12)) throw new Error('english-scroll: inner does not lie wholly inside the shape');
+  if (keep.flat().some(p => !lies(...p) || edgeDistance(beside(...p), ...p) < near * 0.12)) throw new Error('english-scroll: inner does not lie wholly inside the shape');
   return { rings, keep, rule: drawing ? 'nonzero' : 'evenodd' };
 }
 
@@ -197,7 +201,7 @@ function setInside(outer, edges, box, options, near) {
 // shape is, so a long thin shape across a wide box costs no more than its area.
 
 const TILE = 32;
-function groundOf(rings, edges, box, step) {
+function groundOf(within, nearest, edges, box, step) {
   const wide = ceil((box.x1 - box.x0) / step / TILE) + 2, x0 = box.x0 - step * TILE, y0 = box.y0 - step * TILE;
   const tall = ceil((box.y1 - box.y0) / step / TILE) + 2, across = step * TILE, tiles = new Array(wide * tall);
   const each = (e, reach, f) => { // tiles that an edge comes near
@@ -211,17 +215,14 @@ function groundOf(rings, edges, box, step) {
   for (const e of edges) each(e, across, k => { if (close.has(k)) close.get(k).push(e); else close.set(k, [e]); });
   for (let q = 0; q < tall; q++) for (let p = 0; p < wide; p++) {
     const k = q * wide + p, mine = close.get(k), tx = x0 + p * across, ty = y0 + q * across;
-    if (!mine && !inside(rings, tx + across / 2, ty + across / 2)) continue;
+    if (!mine && !within(tx + across / 2, ty + across / 2)) continue;
     const cells = new Float32Array(TILE * TILE).fill(mine ? 0 : across);
     if (mine) for (let j = 0; j < TILE; j++) {
-      const y = ty + (j + 0.5) * step, xs = [];
-      for (const ring of rings) for (let i = 0, o = ring.length - 1; i < ring.length; o = i++) {
-        const [ax, ay] = ring[i], [bx, by] = ring[o];
-        if ((ay > y) !== (by > y)) xs.push(((bx - ax) * (y - ay)) / (by - ay) + ax);
-      }
-      for (let i = 0; i < TILE; i++) {
-        const x = tx + (i + 0.5) * step, d = min(across, edgeDistance(mine, x, y));
-        cells[j * TILE + i] = xs.reduce((a, v) => a + (v < x), 0) % 2 ? d : -d;
+      const y = ty + (j + 0.5) * step;
+      for (let i = 0, held = false; i < TILE; i++) { // a step on, it is inside if it was, unless the edge is within the step
+        const x = tx + (i + 0.5) * step, d = edgeDistance(nearest(x, y), x, y);
+        if (!i || d < step * 1.01) held = within(x, y);
+        cells[j * TILE + i] = held ? min(across, d) : -min(across, d);
       }
     }
     tiles[k] = cells;
@@ -262,7 +263,8 @@ function groundOf(rings, edges, box, step) {
       }
     }
   };
-  return { at, take, step };
+  const most = () => tiles.reduce((a, t) => (t ? t.reduce((b, v) => (v > b ? v : b), a) : a), 0);
+  return { at, take, step, most };
 }
 
 // ---- forms ----
@@ -297,9 +299,12 @@ function along(pts, step) {
 // more open one is chosen. foot is where it parts from the back, and which way it runs there.
 // The rates run from the tightest to the most open.
 const TIGHTEST = 0.86, OPENEST = 1.16, OUTLINES = FEET.map((_, first) => outline(first));
+const growing = rate => ([x, y]) => { const g = hypot(x, y) ** (rate - 1); return [x * g, y * g]; };
+// Kept by every scroll, so it holds on to nothing else.
+const placing = (pose, rate) => { const grown = growing(rate); return p => pose.put(grown(p)); };
 const scrollOf = (first, rate) => {
   const t = FEET[first];
-  const grown = ([x, y]) => { const g = hypot(x, y) ** (rate - 1); return [x * g, y * g]; };
+  const grown = growing(rate);
   const { line, leaf } = OUTLINES[first], P = a => { const r = lineRadius(a); return grown([r * cos(a * DEG), r * sin(a * DEG)]); };
   const foot = P(t), on = P(t + 0.5), d = hypot(on[0] - foot[0], on[1] - foot[1]), own = { line: line.map(grown), leaf: leaf.map(grown) }, pts = [...own.line, ...own.leaf];
   // From the border it has no back to run along: its stem is its own line, from further out.
@@ -307,7 +312,7 @@ const scrollOf = (first, rate) => {
   // Looked at in an order that finds a clash soon: far points first, then those between.
   const order = [];
   for (let gap = 64; gap >= 1; gap /= 2) pts.forEach((p, i) => { if (i % gap === 0 && (gap === 64 || i % (gap * 2))) order.push([...p, hypot(p[0] - foot[0], p[1] - foot[1])]); });
-  return { first, rate, grown, ...own, tail, foot, ux: (on[0] - foot[0]) / d, uy: (on[1] - foot[1]) / d, order, points: Float64Array.from(order.flat()) };
+  return { first, rate, ...own, tail, foot, ux: (on[0] - foot[0]) / d, uy: (on[1] - foot[1]) / d, order, points: Float64Array.from(order.flat()) };
 };
 
 // Puts a scroll's own page on the shape's: its foot at (x, y) running along (ux, uy), r its circle, dir which way it turns.
@@ -322,11 +327,11 @@ export function englishScroll(input, options = {}) {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const [x, y] of outer.flat()) { box.x0 = min(box.x0, x); box.y0 = min(box.y0, y); box.x1 = max(box.x1, x); box.y1 = max(box.y1, y); }
   const whole = areaOf(outer, box), inner = options.inner ? setInside(outer, toEdges(outer), box, options, options.size ?? sqrt(whole) / 7) : null;
-  const rings = inner ? [...outer, ...inner.keep] : outer, edges = toEdges(rings), area = areaOf(rings, box);
+  const rings = [...outer.map(r => (r.length > 300 ? lighter(r, (options.size ?? sqrt(whole) / 7) * 0.0005) : r)), ...(inner?.keep ?? [])], edges = toEdges(rings), area = areaOf(rings, box);
   if (!(area > ((box.x1 - box.x0) ** 2 + (box.y1 - box.y0) ** 2) * 1e-9)) throw new Error('english-scroll: the shape has no area');
   // How wide the shape is at its widest: nothing larger can go in.
-  const rough = sqrt(area) / 60, first = groundOf(rings, edges, box, max(rough, (box.x1 - box.x0 + box.y1 - box.y0) / 6000));
-  let widest = 0;
+  const within = bands(rings), rough = sqrt(area) / 60, first = groundOf(within, locator(edges, rough * 4), edges, box, max(rough, (box.x1 - box.x0 + box.y1 - box.y0) / 6000));
+  let widest = first.most();
   for (const e of edges) for (let i = 0, n = clamp(ceil(e.len / rough), 1, 400); i < n; i++) for (const side of [1, -1]) {
     const x = e.ax + (e.ux * e.len * (i + 0.5)) / n, y = e.ay + (e.uy * e.len * (i + 0.5)) / n;
     let d = 0;
@@ -336,7 +341,7 @@ export function englishScroll(input, options = {}) {
   const size = min(options.size ?? sqrt(whole) / 7, widest * 0.95);
   if (!(size > 0)) throw new Error('english-scroll: size must be more than nothing');
   const detail = max(options.detail ?? 0, size / 50), gap = size * 0.026, margin = size * (options.margin ?? 0.045);
-  const ground = groundOf(rings, edges, box, size / 22);
+  const nearest = locator(edges, size / 8), ground = groundOf(within, nearest, edges, box, size / 22);
   const least = max(size * 0.27, detail * 13); // the smallest scroll whose cuts are still wider than the detail
   const forms = [], reach = size * 0.3;
 
@@ -344,18 +349,42 @@ export function englishScroll(input, options = {}) {
   // parent null is the border, met either way.
   const backs = [];
   const addBack = (parent, pts, dir, off, from = 0, to = 1) => { // off from the line, on the side that springs
-    const all = along(along(pts, size * 0.03).map(([x, y, ux, uy]) => [x - uy * dir * off, y + ux * dir * off]), size * 0.03), had = backs.length;
-    all.forEach(([x, y, ux, uy], i) => { if (i % 3 === 1 && i >= all.length * from && i <= all.length * to) backs.push({ parent, x, y, ux, uy, dir, line: all, i }); });
+    const all = along(along(pts, size * 0.03).map(([x, y, ux, uy]) => [x - uy * dir * off, y + ux * dir * off]), size * 0.03), had = backs.length, flat = Float64Array.from(all.flat());
+    all.forEach(([x, y, ux, uy], i) => { if (i % 3 === 1 && i >= all.length * from && i <= all.length * to) backs.push({ parent, x, y, ux, uy, dir, line: flat, i }); });
     return backs.slice(had);
   };
   const nudge = margin * 1.02;
-  for (const e of edges) for (const way of [1, -1]) {
+  for (const e of edges) for (const way of e.len < size * 0.03 ? [] : [1, -1]) {
     const [ux, uy] = [e.ux * way, e.uy * way], [ax, ay] = way > 0 ? [e.ax, e.ay] : [e.bx, e.by], m = [ax + (ux * e.len) / 2, ay + (uy * e.len) / 2];
     for (const dir of [1, -1]) { // its middle must lie inside: to the left of the way it runs if it turns left
       const nx = -uy * dir, ny = ux * dir;
-      if (inside(rings, m[0] + nx * size * 1e-5, m[1] + ny * size * 1e-5)) addBack(null, [[ax, ay], [ax + ux * e.len, ay + uy * e.len]], dir, nudge);
+      if (within(m[0] + nx * size * 1e-5, m[1] + ny * size * 1e-5)) addBack(null, [[ax, ay], [ax + ux * e.len, ay + uy * e.len]], dir, nudge);
     }
   }
+
+  // Along each part of a ring that passes the test, both ways, on the side where there is more ground.
+  const addRuns = (ring, test) => {
+    const by = ring.map(test), from = by.indexOf(false) + 1, runs = [[]], added = [];
+    for (let i = 0; i <= ring.length; i++) { const k = (from + i) % ring.length; if (by[k]) runs.at(-1).push(ring[k]); else if (runs.at(-1).length) runs.push([]); }
+    for (const run of runs) {
+      const line = run.length > 2 ? even(run.map(([x, y]) => [x / size, y / size]), 0.03, 0.03).map(([x, y]) => [x * size, y * size]) : [];
+      if (line.length < 4) continue;
+      const m = line.length >> 1, [a, b] = [line[m - 1], line[m + 1]], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (-(b[1] - a[1]) / d) * size * 0.05, ny = ((b[0] - a[0]) / d) * size * 0.05, left = ground.at(line[m][0] + nx, line[m][1] + ny) > ground.at(line[m][0] - nx, line[m][1] - ny) ? 1 : -1;
+      added.push(...addBack(null, line, left, 0), ...addBack(null, line.slice().reverse(), -left, 0));
+    }
+    return added;
+  };
+  const corners = [[[box.x0, box.y0], [box.x1, box.y1]]], level = far => silhouette(corners, () => false, ground.at, far, ground.step);
+  // Where the border is made of short sides, curved or rough, none is long enough to spring from: there, the line that runs
+  // along inside it all, just clear of it.
+  const SHORT = size * 0.12;
+  if (edges.some(e => e.len < SHORT)) for (const ring of level(nudge)) addRuns(ring, ([x, y]) => { let best = null, least = Infinity; for (const e of nearest(x, y)) { const d = edgeDistance([e], x, y); if (d < least) { least = d; best = e; } } return best.len < SHORT; });
+  // And where it is all points and crevices, the line a wheel would run along: over the points, not down between them.
+  const skimmed = () => {
+    const wheel = size * 0.35, hubs = level(wheel).filter(r => r.length > 3);
+    if (!hubs.length) return [];
+    return silhouette(hubs, (x, y) => ground.at(x, y) >= wheel, reckoner(hubs, size / 8), wheel - nudge, ground.step).flatMap(ring => addRuns(ring, ([x, y]) => edgeDistance(nearest(x, y), x, y) < size * 0.11));
+  };
 
   // ---- 1. scrolls ----
   // The largest that fits from a back, for every length of tail. Near its foot it may lie against the back.
@@ -370,13 +399,13 @@ export function englishScroll(input, options = {}) {
     const most = min(b.i, round((r * 0.9) / (size * 0.03)));
     if (enough < Infinity && most * size * 0.03 < enough) return 0;
     for (let n = 0; n < most && n * size * 0.03 < enough; n++) {
-      const [x, y, ux, uy] = b.line[b.i - n - 1], w = r * (lineOf(r) * 0.0235 + 0.15 * (1 - n / (most + 1)));
+      const at = (b.i - n - 1) * 4, l = b.line, x = l[at], y = l[at + 1], ux = l[at + 2], uy = l[at + 3], w = r * (lineOf(r) * 0.0235 + 0.15 * (1 - n / (most + 1)));
       if (ground.at(x - uy * b.dir * w, y + ux * b.dir * w) < gap * 0.6 || ground.at(x, y) < gap * 0.5) return n;
     }
     return most;
   };
-  const sprung = (b, kind, r) => {
-    if (b.parent) return stemOf(b, r, r * 0.4) * size * 0.03 >= r * 0.4;
+  const sprung = (b, kind, r, known) => { // known: what has been found of its stem, which is the same for every kind
+    if (b.parent) { let ok = known?.get(r); if (ok === undefined) { ok = stemOf(b, r, r * 0.4) * size * 0.03 >= r * 0.4; known?.set(r, ok); } return ok; }
     const { put } = poseOf(kind, b.x, b.y, b.ux, b.uy, r, b.dir);
     return kind.tail.every(p => ground.at(...put(p)) > gap * 0.8);
   };
@@ -394,14 +423,15 @@ export function englishScroll(input, options = {}) {
   };
   const fit = b => {
     let best = null;
+    const known = new Map();
     b.kinds ??= FEET.flatMap((_, first) => [0, 1].map(() => first * BANK + floor(rnd() * BANK)));
     for (const at of b.kinds) {
       const kind = bank[at];
       if (!b.parent && kind.first) continue; // from the border, a whole tail
       let r = b.cap ??= size * (0.72 + 0.28 * rnd()), was = 0;
-      while (r >= least && !(sprung(b, kind, r) && clear(kind, b.x, b.y, b.ux, b.uy, r, b.dir))) { was = r; r *= 0.9; }
+      while (r >= least && !(sprung(b, kind, r, known) && clear(kind, b.x, b.y, b.ux, b.uy, r, b.dir))) { was = r; r *= 0.9; }
       if (r < least) continue;
-      if (was) { let hi = was; for (let k = 0; k < 4; k++) { const m = (r + hi) / 2; if (sprung(b, kind, m) && clear(kind, b.x, b.y, b.ux, b.uy, m, b.dir)) r = m; else hi = m; } }
+      if (was) { let hi = was; for (let k = 0; k < 4; k++) { const m = (r + hi) / 2; if (sprung(b, kind, m, known) && clear(kind, b.x, b.y, b.ux, b.uy, m, b.dir)) r = m; else hi = m; } }
       // Snug against what is there already, and with a whole tail for choice.
       const { put } = poseOf(kind, b.x, b.y, b.ux, b.uy, r, b.dir), snug = kind.order.reduce((a, p) => a + (ground.at(...put(p)) < gap * 3), 0) / kind.order.length;
       const score = (r / size) * (1 + 0.55 * snug - 0.14 * kind.first);
@@ -411,10 +441,10 @@ export function englishScroll(input, options = {}) {
   };
   // The grid feels its way; this is exact: nothing over the border, and neither form in the other.
   const boxOf = f => (f.box ??= f.body.reduce(([a, c, d, e], [x, y]) => [min(a, x), min(c, y), max(d, x), max(e, y)], [Infinity, Infinity, -Infinity, -Infinity]));
-  const within = bands(rings), into = f => (f.within ??= bands([f.body])), wary = ground.step * 1.6; // further than that from anything, the grid is sure
+  const into = f => (f.within ??= bands([f.body])), wary = ground.step * 1.6; // further than that from anything, the grid is sure
   const alone = f => {
-    const near = f.body.filter(p => ground.at(...p) < wary);
-    if (near.some(([x, y]) => edgeDistance(edges, x, y) < gap * 0.42 || !within(x, y))) return false;
+    const near = f.body.filter(([x, y]) => ground.at(x, y) < wary);
+    if (near.some(([x, y]) => edgeDistance(nearest(x, y), x, y) < gap * 0.42 || !within(x, y))) return false;
     const a = boxOf(f), meet = (pts, q) => { const [x0, y0, x1, y1] = boxOf(q), has = into(q); return pts.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1 && has(x, y)); };
     return !forms.some(o => { const c = boxOf(o); return a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3] && (meet(near, o) || meet(o.body, f)); });
   };
@@ -424,11 +454,11 @@ export function englishScroll(input, options = {}) {
     // The stem, before it parts: a sliver along the back it comes from, or along its own line from the border, widening
     // evenly into the first leaf.
     const wide = (b.uy * (b.x - foot[0]) - b.ux * (b.y - foot[1])) * b.dir - half, sliver = [], stem = [], n = b.parent ? stemOf(b, r) : kind.tail.length;
-    const own = b.parent ? null : along([...kind.tail.map(swell), line[0]], size * 0.01), back = i => (own ? own[max(0, round(own.length * (1 - i / n)))] : b.line[b.i - i]);
+    const own = b.parent ? null : along([...kind.tail.map(swell), line[0]], size * 0.01), back = i => (own ? own[max(0, round(own.length * (1 - i / n)))] : b.line.subarray((b.i - i) * 4, (b.i - i) * 4 + 4));
     for (let i = n; i > 0; i--) { const [x, y, ux, uy] = back(i), q = 1 - i / (n + 1), w = half * min(1, q * 3) + wide * q * (0.4 + 0.6 * q); stem.push([x - uy * b.dir * half * min(1, q * 3), y + ux * b.dir * half * min(1, q * 3)]); sliver.push([x - uy * b.dir * w, y + ux * b.dir * w]); }
     const inner = even([...sliver, ...leaf.slice().reverse()].map(p => [p[0] / r, p[1] / r]), 0.045, 0.012).map(p => [p[0] * r, p[1] * r]);
     const form = {
-      id: forms.length, kind: 'scroll', parent: b.parent, r, dir: b.dir, rate: kind.rate, place: p => pose.put(kind.grown(p)), first: kind.first, line, sliver,
+      id: forms.length, kind: 'scroll', parent: b.parent, r, dir: b.dir, rate: kind.rate, place: placing(pose, kind.rate), first: kind.first, line, sliver,
       outline: [...line, ...leaf], stem, body: [...stem, ...line.map(([x, y], i) => { // to the inside of its line: the line itself is the ground's
         const a = line[max(0, i - 1)], c = line[min(line.length - 1, i + 1)], d = hypot(c[0] - a[0], c[1] - a[1]), h = half * (1 - i / line.length);
         return [x - ((c[1] - a[1]) / d) * b.dir * h, y + ((c[0] - a[0]) / d) * b.dir * h];
@@ -444,7 +474,7 @@ export function englishScroll(input, options = {}) {
     return form;
   };
   const limit = options.limit ?? 20000;
-  let every = false;
+  let every = false, skims = false;
   // Every back by the best scroll it could have. Room only ever shrinks, so an old best is still the most to hope for:
   // look again when it comes up, and put it back if it no longer fits.
   const children = heapOf(b => b.best.score), starts = heapOf(b => b.best.score);
@@ -462,6 +492,7 @@ export function englishScroll(input, options = {}) {
     // From a scroll wherever one can; from the border only to begin, or for somewhere much larger than any scroll reaches.
     const child = next(children), root = next(starts), b = child && (!root || child.best.score > root.best.score * 0.6) ? child : root;
     if (!b) { // then once more, from every place on every back, with every rate: for the hollows the first look missed
+      if (!skims && ground.most() > size * 0.5) { skims = true; const more = skimmed(); if (more.length) { for (const o of more) offer(o); continue; } }
       if (every) break;
       every = true;
       for (const o of backs) { if (ground.at(o.x, o.y) < gap * 0.5) continue; o.kinds = all; o.cap = min(o.cap ?? size, size * 0.6); offer(o); }
@@ -475,6 +506,8 @@ export function englishScroll(input, options = {}) {
   }
 
   for (const f of forms) if (f.crook.length > 2) addBack(f, f.crook, f.dir, gap * 1.05 + ground.step * 0.5); // past the stem, which is marked that much fatter
+
+  for (const b of backs) b.best = b.kinds = null;
 
   // ---- 2. motifs ----
   // Where a hollow is large enough for one, some are given a motif instead of a leaf, the roomiest first: no two of a
@@ -514,24 +547,27 @@ export function englishScroll(input, options = {}) {
   // without ever crossing. A curl is a bend k, away from the back, and a length s: it tightens as it goes, as a scroll's
   // line does. apart is how far two curls stand from each other at s, for each unit of k between them.
   const TIGHT = 0.95 / size, turn = s => s * (0.55 + TIGHT * s), apart = s => s * s * (0.275 + (TIGHT * s) / 3);
-  const arc = (b, k, s) => {
+  const curl = (k, s) => {
     let f = 0, g = 0; // along the back and away from it, by Gauss's four points
     for (const [at, w] of [[0.0694318442, 0.1739274226], [0.3300094782, 0.3260725774], [0.6699905218, 0.3260725774], [0.9305681558, 0.1739274226]]) { const a = k * turn(at * s); f += w * cos(a); g += w * sin(a); }
-    f *= s; g *= s;
-    return [b.x + b.ux * f - b.uy * b.dir * g, b.y + b.uy * f + b.ux * b.dir * g];
+    return [f * s, g * s];
   };
+  const arc = (b, k, s) => { const [f, g] = curl(k, s); return [b.x + b.ux * f - b.uy * b.dir * g, b.y + b.uy * f + b.ux * b.dir * g]; };
   const step = max(detail, size * 0.035), longest = size * 1.15, BENDS = 34;
   const thin = gap * 0.8;
+  // Every place looks along the same curls, so they are worked out once: along and away at each step, and the least ground.
+  const bends = Array.from({ length: BENDS + 1 }, (_, i) => lerp(-2.6, 6.5, i / BENDS) / size), curls = bends.map(k => {
+    const most = longest * clamp(0.42 + 0.3 * abs(k) * size, 0, 1), out = []; // the straighter, the shorter: nothing grows long and straight
+    let s = step;
+    while (s < most && abs(k) * turn(s) < 2.5) { out.push(...curl(k, s), min(thin, thin * 0.5 + s * 0.12), s - step); s += step; }
+    return { at: Float64Array.from(out), all: s - step };
+  });
   const fan = b => {
     if (ground.at(b.x, b.y) < thin * 0.7) return null;
-    const bends = [], reachOf = [];
-    for (let i = 0; i <= BENDS; i++) {
-      const k = lerp(-2.6, 6.5, i / BENDS) / size;
-      let s = step;
-      const most = longest * clamp(0.42 + 0.3 * abs(k) * size, 0, 1); // the straighter, the shorter: nothing grows long and straight
-      while (s < most && abs(k) * turn(s) < 2.5 && ground.at(...arc(b, k, s)) >= min(thin, thin * 0.5 + s * 0.12)) s += step;
-      bends.push(k); reachOf.push(s - step);
-    }
+    const reachOf = curls.map(({ at, all }) => {
+      for (let i = 0; i < at.length; i += 4) if (!(ground.at(b.x + b.ux * at[i] - b.uy * b.dir * at[i + 1], b.y + b.uy * at[i] + b.ux * b.dir * at[i + 1]) >= at[i + 2])) return at[i + 3];
+      return all;
+    });
     // The run of neighbouring arcs that covers most ground.
     let best = null, from = -1;
     const shortest = detail * 9, dk = bends[1] - bends[0];
@@ -543,10 +579,10 @@ export function englishScroll(input, options = {}) {
       if (tips > detail * 4.5 && ground > detail * detail * 60 && (!best || ground > best.area) && i - from > 1) best = { from, to: i - 1, area: ground, tips };
       from = -1;
     }
-    return best && { ...best, bends, reachOf, dk };
+    return best && { ...best, reachOf, dk };
   };
   const leaf = b => {
-    const { from, to, bends, reachOf, dk, tips } = b.fan, want = max(size * 0.27, detail * 4), n = clamp(round(tips / want), 1, 5);
+    const { from, to, reachOf, dk, tips } = b.fan, want = max(size * 0.27, detail * 4), n = clamp(round(tips / want), 1, 5);
     // Shared out so that every lobe is about as wide at its tip.
     const at = [bends[from]]; let sum = 0;
     for (let j = from; j <= to; j++) { const w = apart(reachOf[j]) * dk; while (at.length < n && sum + w >= (tips * at.length) / n) at.push(clamp(bends[j] - dk / 2 + (dk * ((tips * at.length) / n - sum)) / w, bends[from], bends[to])); sum += w; }
@@ -621,6 +657,7 @@ export function englishScroll(input, options = {}) {
     if (!b.fan) continue;
     if (b.fan.area < was * 0.98) { hopes.push(b); continue; }
     const form = leaf(b);
+    b.fan = null; // done with: large fills have hundreds of thousands
     if (!form || !alone(form)) continue;
     forms.push(form);
     ground.take(thinned(form.outline, size * 0.004), reach);
@@ -649,7 +686,8 @@ export function englishScroll(input, options = {}) {
     if (!plates.has(k)) plates.set(k, []);
     const had = plates.get(k), least = had.length < 8 ? null : had.reduce((a, b) => (b.used < a.used ? b : a));
     if (least) { least.used++; return least.plate; }
-    had.push({ used: 1, plate: engraveScroll({ pos: (t, h) => [h * cos(t * DEG), h * sin(t * DEG)], detail: heavy, tail: FEET[first], first, leaves: share(first, more, rnd) }) });
+    const { centre, ink, tips, hair } = engraveScroll({ pos: (t, h) => [h * cos(t * DEG), h * sin(t * DEG)], detail: heavy, tail: FEET[first], first, leaves: share(first, more, rnd) });
+    had.push({ used: 1, plate: { centre, ink, tips, hair } });
     return had.at(-1).plate;
   };
   const drawn = forms.map(f => {

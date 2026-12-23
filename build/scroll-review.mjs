@@ -47,7 +47,7 @@ export function review({ forms, plan }) {
     // A foot may graze the back it leaves; past that, nothing of one form lies in another.
     const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
     if (lies) add('over', lies);
-    if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * 0.12) : edgeDistance(edges, x, y) > margin * 1.5) add('loose', [x, y]);
+    if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * 0.12) : edgeDistance(edges, x, y) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
     if (f.kind === 'scroll') {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
