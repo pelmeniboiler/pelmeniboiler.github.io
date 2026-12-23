@@ -185,7 +185,9 @@ function setInside(outer, edges, box, options, near) {
     if (core.length) { const from = reckoner(core, step * 8, 3, hand(core)); away = (x, y) => (filled(x, y) ? far(x, y) : min(from(x, y) - off, far(x, y) + halo * 0.3)); }
   }
   const outline = silhouette(rings, filled, away, halo, step, halo * (sharp ? 3 : 1)), out = hand(outline);
-  const keep = outline.filter(r => Math.sign(signedArea(r)) === out || abs(signedArea(r)) > near * near * 1.2).map(tidy);
+  // Its openings are ground too, all but slivers no wider than a few marks.
+  const broad = r => (2 * abs(signedArea(r))) / r.reduce((a, [p, q], i) => a + hypot(r[(i + 1) % r.length][0] - p, r[(i + 1) % r.length][1] - q), 0);
+  const keep = outline.filter(r => Math.sign(signedArea(r)) === out || broad(r) > near * 0.03).map(tidy);
   if (keep.flat().some(p => !inside(outer, ...p) || edgeDistance(edges, ...p) < near * 0.12)) throw new Error('english-scroll: inner does not lie wholly inside the shape');
   return { rings, keep, rule: drawing ? 'nonzero' : 'evenodd' };
 }

@@ -78,6 +78,9 @@ if (isMainThread) {
   assert.ok(held.forms.every(f => f.body.every(([x, y]) => Math.abs(Math.hypot(x - 50, y - 50) - 17) > 5)), 'scroll over what is inside');
   assert.throws(() => englishScroll(square, { inner: round8, innerBox: [80, 80, 44] }), /wholly inside/);
   assert.throws(() => englishScroll(square, { inner: '<svg><path transform="scale(2)" d="M0 0h9v9z"/></svg>' }), /transforms/);
+  // An opening is never left blank, however small beside a scroll.
+  const small = englishScroll(square, { size: 20, inner: [round(50, 50, 15, 60), round(50, 50, 10, 60)] });
+  assert.ok(inside(small.plan.rings, 50, 50) && small.forms.some(f => f.body.every(([x, y]) => Math.hypot(x - 50, y - 50) < 10)), 'an opening is left blank');
   // A square's line is a square, if sharp; and words the font hasn't the letters for are refused.
   const boxed = englishScroll(square, { inner: [scaled(0.4, 30, 30)], corners: 'sharp', halo: 2 }).plan.rings[1];
   for (const x of [28, 72]) for (const y of [28, 72]) assert.ok(boxed.some(p => Math.hypot(p[0] - x, p[1] - y) < 0.1), `no sharp corner at ${x}, ${y}`);
