@@ -1,7 +1,9 @@
 // Is it still an English scroll? The anatomy of build/scroll-anatomy.mjs, held to what was measured on an engraver's
 // construction sheet. node test/scroll-anatomy.test.mjs
 import assert from 'node:assert/strict';
-import { engraveScroll, lineRadius, LINE_END, DEG } from '../build/scroll-anatomy.mjs';
+import fs from 'node:fs';
+import { review } from '../build/scroll-review.mjs';
+import { engraveScroll, lineRadius, SHAPE, LINE_END, DEG } from '../build/scroll-anatomy.mjs';
 
 const pos = (t, r) => [r * Math.cos(t * DEG), r * Math.sin(t * DEG)];
 const { plan, ink, hair, body } = engraveScroll({ pos, start: -125, tail: -100 });
@@ -32,8 +34,8 @@ assert.equal(plan.cuts.length, 6, 'six cuts, tail and eye included');
 plan.cuts.forEach((cut, i) => {
   const name = `cut ${i + 1}`, wide = [];
   if (i < 5) {
-    assert.ok(cut.back[0][1] > 0.03, `${name} joins the line`);
-    for (let u = 0.2; u < 0.99; u += 0.01) wide.push([across(cut.back, u) - across(cut.hollow, u), u]);
+    assert.ok(cut.near.t[0][1] > 0.03, `${name} joins the line`);
+    for (let u = 0.2; u < 0.93; u += 0.01) wide.push([across(cut.near.t, u) - across(cut.far.t, u), u]);
     const [belly, at] = wide.reduce((a, b) => (b[0] > a[0] ? b : a));
     assert.ok(at > 0.45 && at < 0.8, `${name} is widest at ${at.toFixed(2)} of the way in`);
     const neck = Math.min(...wide.filter(([, u]) => u > at).map(([w]) => w));
@@ -49,9 +51,9 @@ assert.equal(plan.thorns.length, 5, 'one thorn to a leaf');
 assert.equal(plan.leaves.length, 5, 'a leaf between each two cuts');
 plan.leaves.forEach((leaf, i) => {
   const name = `leaf ${i + 1}`;
-  assert.equal(leaf.near, plan.cuts[i].back, `${name} does not begin at its cut`);
-  assert.equal(leaf.far, plan.cuts[i + 1].hollow, `${name} does not end at the next`);
-  assert.ok(leaf.parts > 0.08 && leaf.parts < 0.6, `${name}: its first lobe is ${leaf.parts.toFixed(2)} of it`);
+  assert.equal(leaf.near, plan.cuts[i].near, `${name} does not begin at its cut`);
+  assert.equal(leaf.far, plan.cuts[i + 1].far, `${name} does not end at the next`);
+  assert.ok(leaf.part > 0.08 && leaf.part < 0.6, `${name}: its first lobe is ${leaf.part.toFixed(2)} of it`);
   for (let u = 0.15; u < 1; u += 0.05) {
     let last = -Infinity;
     for (let v = 0; v <= 1; v += 0.1) {
@@ -63,4 +65,16 @@ plan.leaves.forEach((leaf, i) => {
 });
 assert.ok(hair.length > 30, 'shade over the backs and in the hollows');
 assert.ok([...ink, ...hair, body].flat().every(p => Number.isFinite(p[0]) && Number.isFinite(p[1])), 'a bad number');
-console.log('scroll anatomy: line, 6 cuts, 5 thorns and shade as measured');
+// The review: no fault of the kinds that are never right, and none worse than the best so far (npm run scroll:review).
+const best = JSON.parse(fs.readFileSync(new URL('./scroll-review.json', import.meta.url), 'utf8')), { faults, total, notes } = await review();
+for (const kind of ['crossed', 'broken', 'corner', 'stub']) assert.ok(faults[kind] < 0.05, `${kind}: ${notes.find(n => n.startsWith(kind))}`);
+assert.ok(total <= best.total * 1.02 + 0.05, `the scroll is worse than it was, ${total.toFixed(2)} against ${best.total}:\n${notes.slice(0, 6).join('\n')}`);
+// And it has eyes: scrolls spoiled on purpose are found out, each for its own fault.
+const spoiled = async (kind, change) => { const shape = structuredClone(SHAPE); change(shape); const r = await review(shape); assert.ok(r.faults[kind] > faults[kind] + 0.5, `the review does not see it: ${kind}`); };
+await Promise.all([
+  spoiled('bend', s => { s.cut.far[2][0] += 12; }), // a dent in the swell of a leaf
+  spoiled('crossed', s => { s.thorn[2][0] += 9; }), // a thorn inside out
+  spoiled('broken', s => { s.eye.far.splice(-2, 2, [-14, 0.8]); s.bay.splice(0, 3); }), // the eye stops short of the line
+  spoiled('veins', s => { s.gap = 0.2; }), // no room left for a stroke
+]);
+console.log('scroll anatomy: line, 6 cuts, 5 thorns and shade as measured; review ' + total.toFixed(1));

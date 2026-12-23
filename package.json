@@ -24,7 +24,8 @@
     "preview": "python3 -m http.server 8000 --directory _site",
     "clean": "rm -rf _site",
     "arms": "python3 build/arms.py",
-    "scroll": "node build/english-scroll.mjs"
+    "scroll": "node build/english-scroll.mjs",
+    "scroll:review": "node build/scroll-review.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
