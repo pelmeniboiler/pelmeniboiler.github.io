@@ -123,11 +123,16 @@ export function even(points, by, step = 0.006) {
   }
   const reach = ceil((by * 2.5) / step), last = p.length - 1;
   // Past an end the line goes on as it came, turned about the end, which so stays where it is.
-  const at = i => (i < 0 ? [2 * p[0][0] - p[min(last, -i)][0], 2 * p[0][1] - p[min(last, -i)][1]]
-    : i > last ? [2 * p[last][0] - p[max(0, 2 * last - i)][0], 2 * p[last][1] - p[max(0, 2 * last - i)][1]] : p[i]);
+  const long = last + 1 + 2 * reach, xs = new Float64Array(long), ys = new Float64Array(long), weigh = new Float64Array(2 * reach + 1);
+  let all = 0;
+  for (let j = -reach; j <= reach; j++) all += weigh[j + reach] = exp(-0.5 * ((j * step) / by) ** 2);
+  for (let i = -reach; i <= last + reach; i++) {
+    const end = i < 0 ? p[0] : p[last], q = i < 0 ? p[min(last, -i)] : i > last ? p[max(0, 2 * last - i)] : p[i], past = i < 0 || i > last;
+    xs[i + reach] = past ? 2 * end[0] - q[0] : q[0]; ys[i + reach] = past ? 2 * end[1] - q[1] : q[1];
+  }
   return p.map((_, i) => {
-    let x = 0, y = 0, all = 0;
-    for (let j = -reach; j <= reach; j++) { const w = exp(-0.5 * ((j * step) / by) ** 2), q = at(i + j); x += q[0] * w; y += q[1] * w; all += w; }
+    let x = 0, y = 0;
+    for (let j = 0; j < weigh.length; j++) { x += xs[i + j] * weigh[j]; y += ys[i + j] * weigh[j]; }
     return [x / all, y / all];
   });
 }
@@ -149,7 +154,7 @@ const smoothly = pts => { const bend = roundish(pts), n = (pts.length - 1) * 12;
 
 // A curve through points on the page, by John Hobby's method (METAFONT's), which bends as evenly as it can. (The curves
 // were once smoothed on the unrolled lane; rolled up again they dented.)
-function curve(points, steps = 12) {
+export function curve(points, steps = 12) {
   const n = points.length - 1, d = [], turn = [0];
   for (let i = 0; i < n; i++) d.push([points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]]);
   const len = d.map(v => hypot(...v) || 1e-9);
@@ -195,6 +200,33 @@ function single(points) {
 }
 
 const flat = (t, u) => { const r = lerp(lineRadius(t), lineRadius(t + 360), u); return [r * cos(t * DEG), r * sin(t * DEG)]; };
+// Back again: a line on the page, by degrees along the lane and depth in it, starting near the degree given.
+const unrolled = (pts, near) => pts.map(([x, y]) => {
+  const t = atan2(y, x) / DEG; near = t + 360 * Math.round((near - t) / 360);
+  const a = lineRadius(near), b = lineRadius(near + 360);
+  return [near, (a - hypot(x, y)) / (a - b)];
+});
+// The round end of a lobe between two edges, going in: the dark between it and the coil. Its sides and its end are one
+// curve, without a corner, and it never touches the coil.
+function tip(from, to, most = 0.3) {
+  const a = from.slice().sort((p, q) => p[1] - q[1]), b = to.slice().sort((p, q) => p[1] - q[1]), t = (across(a, 0.88) + across(b, 0.88)) / 2;
+  const deep = lineRadius(t) - lineRadius(t + 360), wide = Math.abs(across(b, 0.86) - across(a, 0.86)) * DEG * lineRadius(t + 330);
+  const top = 1 - 0.042 / deep, low = min(most, (wide * 0.5) / deep), n = 28, edge = [], lead = min(0.16, 0.09 / deep);
+  const side = (p, way, off = 0) => Array.from({ length: 9 }, (_, i) => { const u = top - low - lead * (way > 0 ? 1 - i / 9 : (i + 1) / 9); return flat(across(p, max(u, p[0][1])) + off, max(u, p[0][1])); });
+  edge.push(...side(a, 1));
+  for (let i = 0; i <= n; i++) {
+    const w = 0.5 - 0.5 * cos((PI * i) / n), u = top - low * (1 - sqrt(max(0, 1 - (2 * w - 1) ** 2)));
+    edge.push(flat(lerp(across(a, u), across(b, u), w), u));
+  }
+  edge.push(...side(b, -1));
+  const out = even(edge, min(0.03, wide * 0.13), 0.005).filter((_, i, all) => i % 3 === 0 || i === all.length - 1);
+  // And back outside the lobe: down the far edge to the coil, along it, and up the near one.
+  const start = max(top - low - lead, a[0][1], b[0][1]), down = Array.from({ length: 12 }, (_, i) => lerp(start, 1, i / 11)), past = u => 1.2 * ((u - start) / (1 - start)) ** 1.5;
+  for (const u of down) out.push(flat(across(b, u) + past(u), u));
+  for (let i = 1; i < 10; i++) out.push(flat(lerp(across(b, 1) + 1.2, across(a, 1) - 1.2, i / 10), 1));
+  for (const u of down.reverse()) out.push(flat(across(a, u) - past(u), u));
+  return out;
+}
 // The sheet's page in the scroll's own terms: it stands turned, and winds the other way.
 const TURN = 27.29296;
 const page = ([x, y]) => { const a = (TURN - atan2(y, x) / DEG) * DEG, r = hypot(x, y); return [r * cos(a), r * sin(a)]; };
@@ -243,6 +275,9 @@ export function share(first, leaves, rnd) {
 }
 const SHEET = first => ({ cuts: CUTS.slice(first), thorns: THORNS.slice(first).map(t => [t]), roots: ROOTS.slice(first) });
 
+// The curl's own end, round, out of the coil's line; in the scroll's own terms.
+const CURL = [flat(574, 0), [-0.088, -0.107], [-0.05, -0.098], [-0.021, -0.072]];
+
 // One scroll. pos(t, r) gives a point: t degrees, r in the circle's radii; it must keep shapes (turn, scale, mirror).
 // unit is the circle's radius in pos's terms, centre is the line, [x, y, half width]; ink the cuts
 // and thorns, hair the veins, as outlines. first is the cut the tail ends at: 0 has every leaf, 1 and 2 a shorter tail.
@@ -259,13 +294,21 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
   const cuts = leaves.cuts.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
   cuts.forEach((c, i) => { if (i > 0 || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
   const { far, ball, near, veins: strands } = EYE;
-  const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(smoothly(ball.map(page)), 0.012), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
+  const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(curve([...CURL, ...ball.slice(4).filter((_, i) => i % 2 === 0 || i > 5).map(page)]), 0.014), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
   ink.push([...eye.far, ...eye.ball, ...eye.near.slice().reverse()].map(out));
   cuts.push(eye);
-  const thorns = leaves.thorns.flat().map(([lobe, under]) => ({ lobe: even(lane(lobe), 0.01), under: even(lane(under), 0.01), foot: Array.from({ length: 9 }, (_, i) => flat(lerp(under.at(-1)[0], lobe[0][0], i / 8), 1)) }));
+  const thorns = leaves.thorns.flat().map(([lobe, under]) => ({ lobe: drawn(even(lane(lobe), 0.016), 0.014, 0.006), under: drawn(even(lane(under), 0.016), 0.014, 0.006), foot: Array.from({ length: 9 }, (_, i) => flat(lerp(under.at(-1)[0], lobe[0][0], i / 8), 1)) }));
   for (const { lobe, under, foot } of thorns) ink.push([...lobe, ...under, ...foot].map(out)); // its foot follows the coil
+  // Every lobe ends round: from the leaf's near edge to the first thorn, thorn to thorn, and the last to the far edge.
+  const tips = [];
+  let from = 0;
+  leaves.thorns.forEach((claws, i) => {
+    const mine = thorns.slice(from, from += claws.length), about = claws.flat(2).concat(leaves.cuts[i].near).at(-1)[0];
+    const sides = [unrolled(cuts[i].near, about), ...mine.flatMap(c => [unrolled(c.lobe, about), unrolled(c.under, about)]), unrolled(cuts[i + 1].far.slice(0, Math.ceil(cuts[i + 1].far.length * (i + 1 < leaves.cuts.length ? 1 : 0.97))), about - 30)];
+    for (let k = 0; k < sides.length; k += 2) tips.push(tip(sides[k], sides[k + 1], i + 1 === leaves.cuts.length && k + 2 === sides.length ? 0.2 : 0.3).map(out));
+  });
   const edges = [...cuts.flatMap(c => [c.far, c.near]), ...thorns.flatMap(t => [t.lobe, t.under])];
-  if (!detail) return { centre, ink, hair, veins, edges };
+  if (!detail) return { centre, ink, tips, hair, veins, edges };
 
   // [points], half width: thick where it comes out of the dark, and fading into the light.
   let turn = 0;
@@ -275,7 +318,7 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
     veins.push(pts);
     const n = pts.length - 1, left = [], right = [];
     pts.forEach((p, i) => {
-      const a = pts[max(0, i - 1)], b = pts[min(n, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, h = w * (1 - i / n) ** 0.75 * min(1, 0.15 + (i / n) * 9);
+      const a = pts[max(0, i - 1)], b = pts[min(n, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, h = w * (1 - i / n) ** 0.75 * sin(min(1, 0.1 + (i / n) * 5) * PI / 2);
       left.push(out([p[0] - ((b[1] - a[1]) / d) * h, p[1] + ((b[0] - a[0]) / d) * h])); right.push(out([p[0] + ((b[1] - a[1]) / d) * h, p[1] - ((b[0] - a[0]) / d) * h]));
     });
     hair.push([...left, ...right.reverse()]);
@@ -295,8 +338,8 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
     const n = clamp(Math.round(tip / 6.5), 3, 6);
     for (let q = 1; q <= n; q++) { const v = run((q - 0.1) / (n + 0.6), 0.985, (i + first ? lerp(0.7, 0.36, q / n) : lerp(0.72, 0.5, q / n)) + 0.12 * wave(q)); if (v) stroke(v, 0.0056); }
   });
-  for (const [w, pts] of strands) stroke(even(smoothly(pts.map(page)), 0.02), w);
-  return { centre, ink, hair, veins, edges };
+  for (const [w, pts] of strands) stroke(even(curve(pts.map(page)), 0.03), w);
+  return { centre, ink, tips, hair, veins, edges };
 }
 
 // Where a scroll's stem parts from the back it springs from, for each length of tail: degrees along its line.

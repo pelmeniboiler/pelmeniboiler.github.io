@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { englishScroll, inside } from '../build/english-scroll.mjs';
+import { MOTIF_NAMES } from '../build/scroll-motifs.mjs';
+import { readPath, signedArea } from '../build/svg-shape.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -25,6 +27,7 @@ function check(name, shape, options) {
 }
 
 const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
+const mark = readFileSync(new URL('../logo/shzh.svg', import.meta.url), 'utf8'), O = 'M50 0A50 50 0 1 0 50 100 50 50 0 1 0 50 0zM50 12A38 38 0 1 1 50 88 38 38 0 1 1 50 12z';
 const scaled = (k, dx = 0, dy = 0) => square.map(([x, y]) => [x * k + dx, y * k + dy]);
 // [name, shape, how much must be covered, options]: independent, so shared out between a few threads.
 const jobs = [
@@ -39,6 +42,9 @@ const jobs = [
   ['spike', [[0, 0], [1000, 30], [0, 60]], 0.6],
   ['bow tie', [[0, 0], [100, 100], [100, 0], [0, 100]], 0.7],
   ['one scroll', square, 0.6, { size: 1000 }],
+  ['a logo inside', [[0, 0], [150, 0], [150, 100], [0, 100]], 0.65, { inner: mark }],
+  ['a ring inside, and scroll in that', scaled(3), 0.65, { inner: O, innerBox: [60, 60, 180], size: 26 }],
+  ['leaves alone', square, 0.7, { motifs: [] }],
 ];
 for (let seed = 1; seed <= 20; seed++) {
   const rnd = random(seed * 7919);
@@ -62,6 +68,18 @@ if (isMainThread) {
   assert.equal(englishScroll(square, { seed: 4 }).svg, englishScroll(square, { seed: 4 }).svg);
   assert.notEqual(englishScroll(square, { seed: 4 }).svg, englishScroll(square, { seed: 5 }).svg);
   for (const bad of [[], [[0, 0], [1, 1]], [[0, 0], [1, 1], [2, 2]], [[0, 0], [1, NaN], [2, 0]]]) assert.throws(() => englishScroll(bad), /english-scroll/);
+  // Something inside: drawn as it is, all of it, with nothing on it; and refused if it can't be.
+  const round8 = [round(50, 50, 22, 40), round(50, 50, 12, 30)], held = englishScroll(square, { inner: round8 });
+  assert.ok(held.forms.every(f => f.body.every(([x, y]) => Math.abs(Math.hypot(x - 50, y - 50) - 17) > 5)), 'scroll over what is inside');
+  assert.throws(() => englishScroll(square, { inner: round8, innerBox: [80, 80, 44] }), /wholly inside/);
+  assert.throws(() => englishScroll(square, { inner: '<svg><path transform="scale(2)" d="M0 0h9v9z"/></svg>' }), /transforms/);
+  assert.throws(() => englishScroll(square, { motifs: ['dragon'] }), /no motif/);
+  assert.deepEqual(readPath('M1 1h2v2H1zm5 5l1 0 0 1z').map(r => r.length), [4, 3]);
+  assert.ok(Math.abs(Math.abs(signedArea(readPath('M0 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 1e-3)[0])) - 25 * Math.PI) < 0.05, 'an arc is not round');
+  // Every motif is used, each kind held apart from its own.
+  const some = englishScroll(square, { size: 9 }).forms.filter(f => f.kind === 'motif');
+  assert.deepEqual([...new Set(some.map(f => f.name))].sort(), [...MOTIF_NAMES].sort());
+  for (const f of some) assert.ok(some.every(o => o === f || o.name !== f.name || Math.hypot(o.at[0] - f.at[0], o.at[1] - f.at[1]) > 9 * 1.6), 'two of a kind side by side');
   // No worse on the review's own shapes than the best so far (npm run scroll:review).
   const best = JSON.parse(readFileSync(new URL('./scroll-review.json', import.meta.url), 'utf8'));
   for (const [kind, was] of Object.entries(best)) {

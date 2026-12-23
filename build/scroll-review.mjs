@@ -14,7 +14,7 @@
 //   bare     the widest empty place, to a full scroll's radius
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { englishScroll, inside, edgeDistance } from './english-scroll.mjs';
+import { englishScroll, bands, edgeDistance } from './english-scroll.mjs';
 
 const { hypot, max, min, abs, floor, cos, sin, PI } = Math;
 const round = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((i / n) * 2 * PI), y + r * sin((i / n) * 2 * PI)]);
@@ -28,7 +28,7 @@ export const SHAPES = {
 
 export function review({ forms, plan }) {
   const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0 }, notes = [];
-  let now = null;
+  let now = null, barest = null;
   const add = (kind, [x, y]) => { faults[kind]++; notes.push(`${kind} ${now?.kind ?? ''} at ${x.toPrecision(4)}, ${y.toPrecision(4)}`); };
   const cell = size * 0.3, grid = new Map(), key = (x, y) => floor((x - box.x0) / cell) * 1e6 + floor((y - box.y0) / cell);
   for (const f of forms) f.body.forEach(([x, y], i, all) => { // points close enough together to feel a side between
@@ -37,12 +37,13 @@ export function review({ forms, plan }) {
   });
   const near = (x, y, n = 1) => { const out = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) out.push(...(grid.get(key(x + i * cell, y + j * cell)) ?? [])); return out; };
   const boxes = new Map(forms.map(f => [f, f.body.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [Infinity, Infinity, -Infinity, -Infinity])]));
-  const within = (f, x, y) => { const [a, b, c, d] = boxes.get(f); return x > a && x < c && y > b && y < d && inside([f.body], x, y); };
+  const free = bands(rings), into = new Map(forms.map(f => [f, bands([f.body])]));
+  const within = (f, x, y) => { const [a, b, c, d] = boxes.get(f); return x > a && x < c && y > b && y < d && into.get(f)(x, y); };
   for (const f of forms) {
     now = f;
     const [x0, y0, x1, y1] = boxes.get(f), by = forms.filter(o => { const [a, b, c, d] = boxes.get(o); return o !== f && a < x1 && c > x0 && b < y1 && d > y0; });
     const [x, y, ux, uy] = f.foot;
-    if (f.body.some(p => !inside(rings, ...p) || edgeDistance(edges, ...p) < gap * 0.4)) add('border', f.body.find(p => !inside(rings, ...p) || edgeDistance(edges, ...p) < gap * 0.4));
+    if (f.body.some(p => !free(...p) || edgeDistance(edges, ...p) < gap * 0.4)) add('border', f.body.find(p => !free(...p) || edgeDistance(edges, ...p) < gap * 0.4));
     // A foot may graze the back it leaves; past that, nothing of one form lies in another.
     const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
     if (lies) add('over', lies);
@@ -60,13 +61,13 @@ export function review({ forms, plan }) {
   }
   for (let i = 0; i < 90; i++) for (let j = 0; j < 90; j++) {
     const x = box.x0 + ((box.x1 - box.x0) * (i + 0.5)) / 90, y = box.y0 + ((box.y1 - box.y0) * (j + 0.5)) / 90;
-    if (!inside(rings, x, y)) continue;
+    if (!free(x, y)) continue;
     let r = min(edgeDistance(edges, x, y), cell * 2);
     if (r / size <= faults.bare) continue;
     for (const d of near(x, y, 2)) r = min(r, hypot(d[0] - x, d[1] - y));
-    if (r / size > faults.bare && !forms.some(f => within(f, x, y))) faults.bare = r / size;
+    if (r / size > faults.bare && !forms.some(f => within(f, x, y))) { faults.bare = r / size; barest = [x, y]; }
   }
-  return { faults, notes };
+  return { faults, notes, barest };
 }
 
 export function reviewAll() {
