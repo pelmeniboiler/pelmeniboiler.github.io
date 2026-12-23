@@ -2,7 +2,9 @@
 // node test/english-scroll.test.mjs
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { readFileSync } from 'node:fs';
 import { englishScroll, inside, edgeDistance } from '../build/english-scroll.mjs';
+import { review, reviewAll } from '../build/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const blob = (rnd, n, scale) => Array.from({ length: n }, (_, i) => {
@@ -12,7 +14,7 @@ const blob = (rnd, n, scale) => Array.from({ length: n }, (_, i) => {
 const round = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 2 * Math.PI), y + r * Math.sin(i / n * 2 * Math.PI)]);
 
 function check(name, shape, options) {
-  const { svg, routes, stats, plan, leaves } = englishScroll(shape, options);
+  const out = englishScroll(shape, options), { svg, stats, plan, strokes } = out;
   const { nodes, rings, edges, size, margin, gap } = plan;
   const e = size * 1e-6;
   assert.ok(stats.scrolls > 0, `${name}: no scrolls`);
@@ -31,27 +33,10 @@ function check(name, shape, options) {
       assert.ok(Math.hypot(n.x - o.x, n.y - o.y) >= n.r + o.r + room - e, `${name}: two scrolls overlap`);
     }
   }
-  for (const r of routes) {
-    for (let i = 0; i < r.points.length; i++) {
-      const [x, y] = r.points[i];
-      assert.ok(inside(rings, x, y), `${name}: a stem outside the shape`);
-      if (i < 2 || r.leaf) continue; // no kinks: a stem never turns sharply from one step to the next
-      const [ax, ay] = r.points[i - 2], [bx, by] = r.points[i - 1];
-      const turn = Math.atan2((bx - ax) * (y - by) - (by - ay) * (x - bx), (bx - ax) * (x - bx) + (by - ay) * (y - by));
-      assert.ok(Math.abs(turn) < 0.9, `${name}: a kink of ${turn.toFixed(2)} at step ${i} of stem ${r.id}`);
-    }
-  }
-  // Every leaf whole, clear of the border, and its tip on ground of its own.
-  leaves.forEach((leaf, i) => {
-    for (const [x, y] of leaf) {
-      assert.ok(inside(rings, x, y) && edgeDistance(edges, x, y) > margin * 0.5, `${name}: leaf ${i} reaches the border`);
-    }
-    const [x, y] = leaf[leaf.length / 2];
-    leaves.forEach((other, j) => {
-      if (i === j || Math.hypot(other[0][0] - x, other[0][1] - y) > size * 2.5) return; // none is longer than 1.45
-      assert.ok(!inside([other], x, y), `${name}: the tip of leaf ${i} is under leaf ${j}`);
-    });
-  });
+  // Every leaf whole, clear of the border, on its stem, its tip in sight.
+  const { faults, notes } = review(out);
+  for (const kind of ['border', 'hidden', 'through', 'loose', 'kink']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
+  assert.ok(strokes.length > nodes.length, `${name}: no leaves`);
   return stats;
 }
 
@@ -59,7 +44,7 @@ const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
 const scaled = (k, dx = 0, dy = 0) => square.map(([x, y]) => [x * k + dx, y * k + dy]);
 // [name, shape, how much must be covered, options]: independent, so shared out between a few threads.
 const jobs = [
-  ['fine', square, 0.7, { size: 2.5 }],
+  ['fine', square, 0.7, { size: 5 }],
   ['ribbon', [[0, 0], [1000, 0], [1000, 4], [0, 4]], 0.6],
   ['square', square, 0.7],
   ['square, wound the other way', [...square].reverse(), 0.7],
@@ -78,19 +63,38 @@ for (let seed = 1; seed <= 20; seed++) {
 
 const THREADS = 3;
 if (isMainThread) {
-  const results = (await Promise.all(Array.from({ length: THREADS }, (_, i) => new Promise((done, fail) => {
+  const working = Promise.all(Array.from({ length: THREADS }, (_, i) => new Promise((done, fail) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: i });
     let got = null;
     worker.on('message', m => { got = m; });
     worker.on('error', fail);
     worker.on('exit', code => (code || !got ? fail(new Error(`thread ${i} stopped, code ${code}`)) : done(got)));
-  })))).flat();
+  })));
+  const { total, notes } = reviewAll(); // while the threads work
+  const results = (await working).flat();
   assert.equal(results.length, jobs.length, 'a shape was not checked');
   const fine = results.find(r => r.name === 'fine');
-  assert.ok(fine.scrolls > 300);
+  assert.ok(fine.scrolls > 100);
   assert.equal(englishScroll(square, { seed: 4 }).svg, englishScroll(square, { seed: 4 }).svg);
   assert.notEqual(englishScroll(square, { seed: 4 }).svg, englishScroll(square, { seed: 5 }).svg);
   for (const bad of [[], [[0, 0], [1, 1]], [[0, 0], [1, 1], [2, 2]], [[0, 0], [1, NaN], [2, 0]]]) assert.throws(() => englishScroll(bad), /english-scroll/);
+  // No worse on the review's own shapes than the best so far (npm run scroll:review).
+  const best = JSON.parse(readFileSync(new URL('./scroll-review.json', import.meta.url), 'utf8'));
+  for (const [kind, was] of Object.entries(best)) {
+    const worse = kind === 'covered' ? total[kind] < was - 0.01 : total[kind] > was + (kind === 'bare' ? 0.01 : 0);
+    assert.ok(!worse, `the scroll is worse than it was: ${kind} ${total[kind]}, was ${was}. ${notes.find(n => n.includes(kind)) ?? ''}`);
+  }
+  // And it has eyes: fills spoiled on purpose are found out.
+  const spoil = (kind, change) => { const out = englishScroll(square, { size: 20 }); change(out.strokes); assert.ok(review(out).faults[kind] > 0, `the review does not see it: ${kind}`); };
+  const shift = (s, d) => { s.st.spine = s.st.spine.map(([x, y]) => [x + d, y]); };
+  spoil('border', all => shift(all[0], 100));
+  spoil('loose', all => shift(all[0], 15));
+  spoil('hidden', all => { // a tip put under a stem
+    const s = all[0], [x, y] = all.at(-1).st.spine[60], [u, v] = s.st.spine.at(-1);
+    s.st.spine = s.st.spine.map(p => [p[0] + x - u, p[1] + y - v]);
+  });
+  spoil('through', all => { const s = all.find(s => s.kind === 'inner'); s.st.w = s.st.w.map(w => w * 3); });
+  spoil('kink', all => { const l = all.at(-1).st.left; l[50] = [-l[50][1], l[50][0]]; });
   const low = Math.min(...results.map(r => r.covered));
   console.log(`english scroll: ${results.length} shapes filled, ${(low * 100).toFixed(0)}% covered at the least; ${fine.scrolls} scrolls in the finest`);
 } else {

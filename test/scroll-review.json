@@ -1,13 +1,9 @@
 {
-  "total": 17.99,
-  "bend": 0,
-  "corner": 0,
-  "round": 0,
-  "crossed": 0,
-  "cut off": 0,
-  "sliver": 0,
-  "stub": 0,
-  "uneven": 17.99,
-  "veins": 0,
-  "broken": 0
+  "border": 0,
+  "hidden": 0,
+  "through": 0,
+  "loose": 0,
+  "kink": 0,
+  "bare": 0.163,
+  "covered": 0.817
 }
