@@ -25,6 +25,10 @@ function check(name, shape, options) {
   // Every form whole and on its own ground, springing from a back, every scroll coiled the other way from its parent.
   const { faults, notes } = review(out);
   for (const kind of ['border', 'over', 'loose', 'same', 'kink', 'bent', 'small']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
+  // Round a hole, a scroll or a flower with that hole at its middle, and nothing of either in it.
+  const eyes = forms.filter(f => f.eye);
+  if (options?.eyes === 0) assert.equal(eyes.length, 0, `${name}: a hole was not left plain`); else if (options?.eyes) assert.ok(eyes.length >= options.eyes, `${name}: only ${eyes.length} holes grown round`);
+  for (const f of eyes) for (const [x, y] of f.outline) assert.ok(Math.hypot(x - f.eye.c[0], y - f.eye.c[1]) >= f.eye.reach(x - f.eye.c[0], y - f.eye.c[1]) * 0.999, `${name}: a form runs into the hole it goes round`);
   return stats;
 }
 
@@ -51,6 +55,8 @@ const jobs = [
   ['round words', [[0, 0], [200, 0], [200, 100], [0, 100]], 0.6, { inner: textPath('два\nслова', fileURLToPath(new URL('../styles/fonts/EBGaramond.ttf', import.meta.url))), corners: 'sharp' }],
   ['a coastline', [Array.from({ length: 4000 }, (_, i) => { const t = (i / 4000) * 2 * Math.PI; let r = 40; for (let k = 1; k < 10; k++) r += (9 / 2 ** (k * 0.75)) * Math.sin(2 ** k * t + k * k); return [r * Math.cos(t), r * Math.sin(t)]; })], 0.7, { size: 9 }],
   ['fur', [Array.from({ length: 300 }, (_, i) => { const a = (i / 300) * 2 * Math.PI, r = i % 2 ? 30 : 49; return [r * Math.cos(a), r * Math.sin(a)]; })], 0.45, { size: 9 }],
+  ['screws and an opening', [scaled(1).map(([x, y]) => [x * 1.5, y]), round(75, 50, 22, 80), round(24, 24, 5, 40), round(126, 24, 4, 40), round(24, 76, 3, 30), [[118, 70], [130, 70], [130, 82], [118, 82]], round(104, 86, 2, 20)], 0.6, { size: 18, eyes: 4 }],
+  ['holes left plain', [square, round(50, 50, 8, 40)], 0.6, { size: 18, holes: 'plain', eyes: 0 }],
   ['leaves alone', square, 0.7, { motifs: [] }],
 ];
 for (let seed = 1; seed <= 20; seed++) {
