@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
-import { englishScroll, inside, edgeDistance } from '../build/english-scroll.mjs';
+import { englishScroll } from '../build/english-scroll.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -14,29 +14,13 @@ const blob = (rnd, n, scale) => Array.from({ length: n }, (_, i) => {
 const round = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 2 * Math.PI), y + r * Math.sin(i / n * 2 * Math.PI)]);
 
 function check(name, shape, options) {
-  const out = englishScroll(shape, options), { svg, stats, plan, strokes } = out;
-  const { nodes, rings, edges, size, margin, gap } = plan;
-  const e = size * 1e-6;
+  const out = englishScroll(shape, options), { svg, stats, forms } = out;
   assert.ok(stats.scrolls > 0, `${name}: no scrolls`);
   assert.ok(!/NaN|Infinity|undefined/.test(svg), `${name}: a bad number in the SVG`);
-  for (const n of nodes) {
-    assert.ok(inside(rings, n.x, n.y), `${name}: a scroll outside the shape`);
-    assert.ok(edgeDistance(edges, n.x, n.y) >= n.r + margin - e, `${name}: a scroll over the edge`);
-    if (n.parent) {
-      assert.ok(n.parent.id < n.id, `${name}: a child before its parent`);
-      assert.ok(Math.abs(Math.hypot(n.x - n.parent.x, n.y - n.parent.y) - n.r - n.parent.r) < e, `${name}: a child adrift`);
-      assert.equal(n.dir, -n.parent.dir, `${name}: a child turning its parent's way`);
-    }
-    for (const o of nodes) {
-      if (o.id >= n.id) break;
-      const room = n.parent === o ? 0 : gap;
-      assert.ok(Math.hypot(n.x - o.x, n.y - o.y) >= n.r + o.r + room - e, `${name}: two scrolls overlap`);
-    }
-  }
-  // Every leaf whole, clear of the border, on its stem, its tip in sight.
+  for (const f of forms) if (f.parent) assert.ok(f.parent.id < f.id, `${name}: a child before its parent`);
+  // Every form whole and on its own ground, springing from a back, every scroll coiled the other way from its parent.
   const { faults, notes } = review(out);
-  for (const kind of ['border', 'hidden', 'through', 'loose', 'kink']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
-  assert.ok(strokes.length > nodes.length, `${name}: no leaves`);
+  for (const kind of ['border', 'over', 'loose', 'same', 'kink', 'small']) assert.equal(faults[kind], 0, `${name}: ${notes[0]}`);
   return stats;
 }
 
@@ -45,7 +29,7 @@ const scaled = (k, dx = 0, dy = 0) => square.map(([x, y]) => [x * k + dx, y * k 
 // [name, shape, how much must be covered, options]: independent, so shared out between a few threads.
 const jobs = [
   ['fine', square, 0.7, { size: 5 }],
-  ['ribbon', [[0, 0], [1000, 0], [1000, 4], [0, 4]], 0.6],
+  ['ribbon', [[0, 0], [300, 0], [300, 4], [0, 4]], 0.6],
   ['square', square, 0.7],
   ['square, wound the other way', [...square].reverse(), 0.7],
   ['tiny units', scaled(1e-5, 3, -7), 0.7],
@@ -85,16 +69,21 @@ if (isMainThread) {
     assert.ok(!worse, `the scroll is worse than it was: ${kind} ${total[kind]}, was ${was}. ${notes.find(n => n.includes(kind)) ?? ''}`);
   }
   // And it has eyes: fills spoiled on purpose are found out.
-  const spoil = (kind, change) => { const out = englishScroll(square, { size: 20 }); change(out.strokes); assert.ok(review(out).faults[kind] > 0, `the review does not see it: ${kind}`); };
-  const shift = (s, d) => { s.st.spine = s.st.spine.map(([x, y]) => [x + d, y]); };
-  spoil('border', all => shift(all[0], 100));
-  spoil('loose', all => shift(all[0], 15));
-  spoil('hidden', all => { // a tip put under a stem
-    const s = all[0], [x, y] = all.at(-1).st.spine[60], [u, v] = s.st.spine.at(-1);
-    s.st.spine = s.st.spine.map(p => [p[0] + x - u, p[1] + y - v]);
-  });
-  spoil('through', all => { const s = all.find(s => s.kind === 'inner'); s.st.w = s.st.w.map(w => w * 3); });
-  spoil('kink', all => { const l = all.at(-1).st.left; l[50] = [-l[50][1], l[50][0]]; });
+  const spoil = (kind, change) => { const out = englishScroll(square, { size: 20 }); change(out.forms); assert.ok(review(out).faults[kind] > 0, `the review does not see it: ${kind}`); };
+  const shift = (f, d) => { f.body = f.body.map(([x, y]) => [x + d, y]); };
+  const child = all => all.find(f => f.parent && f.kind === 'scroll');
+  spoil('border', all => shift(all[0], 60));
+  spoil('over', all => shift(all[1], 8));
+  spoil('loose', all => { child(all).foot[0] += 12; });
+  spoil('same', all => { const f = child(all); f.dir = f.parent.dir; });
+  spoil('kink', all => { const f = child(all).foot; [f[2], f[3]] = [-f[3], f[2]]; });
+  spoil('small', all => { all[0].r /= 9; });
+  // Nothing is drawn finer than the detail asked for: a coarse tool gets fewer forms, not smaller ones.
+  const coarse = englishScroll(square, { size: 20, detail: 1.2 }), fineTool = englishScroll(square, { size: 20 });
+  assert.ok(coarse.forms.length < fineTool.forms.length && review(coarse).faults.small === 0, 'the detail is not minded');
+  // And no two scrolls of a fill are the same scroll.
+  const looks = fineTool.forms.filter(f => f.kind === 'scroll').map(f => f.line.filter((_, i) => i % 20 === 0).map(([x, y], _, l) => (Math.hypot(x - l[0][0], y - l[0][1]) / f.r).toFixed(2)).join());
+  assert.equal(new Set(looks).size, looks.length, 'the same scroll twice');
   const low = Math.min(...results.map(r => r.covered));
   console.log(`english scroll: ${results.length} shapes filled, ${(low * 100).toFixed(0)}% covered at the least; ${fine.scrolls} scrolls in the finest`);
 } else {

@@ -176,9 +176,10 @@ const TURN = 27.29296;
 const page = ([x, y]) => { const a = (TURN - atan2(y, x) / DEG) * DEG, r = hypot(x, y); return [r * cos(a), r * sin(a)]; };
 
 // One scroll. pos(t, r) gives a point: t degrees, r in the circle's radii; it must keep shapes (turn, scale, mirror).
-// unit is the circle's radius in pos's terms, detail 0 leaves out the veins. centre is the line, [x, y, half width]; ink the cuts
-// and thorns, hair the veins, as outlines.
-export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100 }) {
+// unit is the circle's radius in pos's terms, centre is the line, [x, y, half width]; ink the cuts
+// and thorns, hair the veins, as outlines. first is the cut the tail ends at: 0 has every leaf, 1 and 2 a shorter tail.
+// detail is how heavy the veins are, and how few: 1 as on the sheet, 2 twice as thick and every other one, 0 none.
+export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 0 }) {
   const out = ([x, y]) => pos(atan2(y, x) / DEG, hypot(x, y)), lane = pts => { // close steps in the lane, so that a long run bends with it
     const bend = roundish(pts), n = (pts.length - 1) * 12;
     return Array.from({ length: n + 1 }, (_, i) => flat(...bend(i / 12)));
@@ -187,18 +188,21 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100 }) {
   for (let i = 0; i <= 900; i++) { const t = lerp(tail, LINE_END - 5, i / 900); centre.push([...pos(t, lineRadius(t)), unit * lerp(0.0235, 0.018, clamp(t / 500, 0, 1)) * lerp(1, 0.4, clamp((t - LINE_END + 30) / 25, 0, 1))]); }
 
   const cuts = CUTS.map(c => ({ far: drawn(even(lane(c.far), 0.02), 0.03), near: drawn(even(lane(c.near), 0.02), 0.024) }));
-  for (const c of cuts) ink.push([...c.far, ...c.near.slice().reverse()].map(out));
+  cuts.forEach((c, i) => { if (i > first || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
   const { far, ball, near, veins: strands } = EYE;
   const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(smoothly(ball.map(page)), 0.012), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
   ink.push([...eye.far, ...eye.ball, ...eye.near.slice().reverse()].map(out));
   cuts.push(eye);
   const thorns = THORNS.map(([lobe, under]) => ({ lobe: even(lane(lobe), 0.01), under: even(lane(under), 0.01) }));
-  for (const { lobe, under } of thorns) ink.push([...lobe, ...under].map(out));
+  for (const { lobe, under } of thorns.slice(first)) ink.push([...lobe, ...under].map(out));
   const edges = [...cuts.flatMap(c => [c.far, c.near]), ...thorns.flatMap(t => [t.lobe, t.under])];
   if (!detail) return { centre, ink, hair, veins, edges };
 
   // [points], half width: thick where it comes out of the dark, and fading into the light.
+  let turn = 0;
   const stroke = (pts, w) => {
+    if (turn++ % Math.ceil(detail - 0.25)) return;
+    w *= detail;
     veins.push(pts);
     const n = pts.length - 1, left = [], right = [];
     pts.forEach((p, i) => {
@@ -211,6 +215,7 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100 }) {
   // near edge at the root, and to the thorn in the tip.
   const across = (pts, u) => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= u) return lerp(pts[i - 1][0], pts[i][0], clamp((u - pts[i - 1][1]) / (pts[i][1] - pts[i - 1][1] || 1), 0, 1)); return pts.at(-1)[0]; };
   THORNS.forEach(([, under], i) => {
+    if (i < first) return;
     const a = CUTS[i].near, b = CUTS[i + 1]?.far ?? [...EYE.far.lane, [249, 0.36], [254, 0.42], [261, 0.5], [267, 0.6]], wave = q => 0.5 + 0.5 * sin(q * 2.4 + 1 + i);
     const back = single(b), front = single(a.filter(p => p[1] < 0.62)), tip = back(0.93) - across(under, 0.93);
     const run = (v, from, to) => even(lane(Array.from({ length: 7 }, (_, j) => {
@@ -224,4 +229,16 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100 }) {
   });
   for (const [w, pts] of strands) stroke(even(smoothly(pts.map(page)), 0.02), w);
   return { centre, ink, hair, veins, edges };
+}
+
+// Where a scroll's stem parts from the back it springs from, for each length of tail: degrees along its line.
+export const FEET = [-108, -79, -38];
+// The outline of a whole scroll whose tail ends at that cut, from the foot once round the line and back down the last
+// leaf's edge, in the circle's radii.
+export function outline(first) {
+  const { near } = CUTS[first], end = near.at(-1)[0] + 360, pts = [], n = 120;
+  for (let i = 0; i <= n; i++) pts.push(flat(lerp(FEET[first], end, i / n), 0));
+  const bend = roundish(near), lane = Array.from({ length: (near.length - 1) * 12 + 1 }, (_, i) => flat(...bend(i / 12)));
+  const back = drawn(even(lane, 0.02), 0.024).reverse();
+  return { line: pts, leaf: back.filter((_, i) => i % 6 === 0 || i === back.length - 1) };
 }

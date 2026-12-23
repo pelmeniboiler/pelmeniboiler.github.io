@@ -4,11 +4,12 @@
 //   npm run scroll:review -- --keep  the same, and makes this the score to beat (test/scroll-review.json)
 //
 // A rule is something the eye found wrong once. What it can't measure is whether the sheet is good: look at it too.
-//   border   a leaf or stem over the border
-//   hidden   a leaf's round tip under another: tips are always whole
-//   through  a leaf that comes out on the other side of what it springs from
-//   loose    a leaf that springs from nothing
-//   kink     a stem that turns sharply
+//   border   a form over the border, or cut off by it
+//   over     a form lying on another
+//   loose    a form that springs from nothing
+//   same     a scroll that coils the way its parent does, not the other
+//   kink     a stem that turns sharply where it parts from the back
+//   small    a form too small for the tool's detail
 //   bare     the widest empty place, to a full scroll's radius
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,49 +25,47 @@ export const SHAPES = {
   lockplate: [[[0, 150], [90, 60], [330, 40], [420, 90], [640, 100], [900, 60], [1080, 10], [1100, 60], [960, 170], [900, 300], [700, 330], [560, 280], [420, 330], [250, 310], [120, 260]], { size: 62 }],
 };
 
-export function review({ strokes, plan }) {
-  const { rings, edges, size, box } = plan, faults = { border: 0, hidden: 0, through: 0, loose: 0, kink: 0, bare: 0 }, notes = [];
-  const add = (kind, [x, y]) => { faults[kind]++; notes.push(`${kind} at ${x.toPrecision(4)}, ${y.toPrecision(4)}`); };
+export function review({ forms, plan }) {
+  const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, loose: 0, same: 0, kink: 0, small: 0, bare: 0 }, notes = [];
+  let now = null;
+  const add = (kind, [x, y]) => { faults[kind]++; notes.push(`${kind} ${now?.kind ?? ''} at ${x.toPrecision(4)}, ${y.toPrecision(4)}`); };
   const cell = size * 0.3, grid = new Map(), key = (x, y) => floor((x - box.x0) / cell) * 1e6 + floor((y - box.y0) / cell);
-  const depth = new Map(strokes.map((s, i) => [s.id, i])), byId = new Map(strokes.map(s => [s.id, s]));
-  strokes.forEach(s => s.st.spine.forEach(([x, y], i) => { const k = key(x, y), d = [x, y, s.st.w[i], s, i]; if (grid.has(k)) grid.get(k).push(d); else grid.set(k, [d]); }));
+  for (const f of forms) f.body.forEach(([x, y], i, all) => { // points close enough together to feel a side between
+    const [u, v] = all[(i + 1) % all.length], n = max(1, Math.ceil(hypot(u - x, v - y) / (size * 0.05)));
+    for (let k = 0; k < n; k++) { const p = [x + ((u - x) * k) / n, y + ((v - y) * k) / n, f], at = key(p[0], p[1]); if (grid.has(at)) grid.get(at).push(p); else grid.set(at, [p]); }
+  });
   const near = (x, y, n = 1) => { const out = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) out.push(...(grid.get(key(x + i * cell, y + j * cell)) ?? [])); return out; };
-  for (const s of strokes) {
-    const { spine, w, left } = s.st, tip = spine.at(-1);
-    if (spine.some(([x, y], i) => !inside(rings, x, y) || edgeDistance(edges, x, y) < w[i])) add('border', tip);
-    if (s.kind === 'stem') {
-      for (let i = 2; i < spine.length; i++) {
-        const [a, b] = [left[i - 1], left[i]];
-        if (abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > 0.35) { add('kink', spine[i]); break; }
-      }
-      continue;
-    }
-    if (near(...tip).some(([x, y, r, o]) => depth.get(o.id) > depth.get(s.id) && hypot(x - tip[0], y - tip[1]) < r + w.at(-1) * 0.98)) add('hidden', tip);
-    const from = byId.get(s.parent).st, root = spine[0];
-    if (!from.spine.some(([x, y], i) => hypot(x - root[0], y - root[1]) < from.w[i] + size * 0.02)) add('loose', root);
-    // Through: the leaf's back, seen past the far side of its parent, where the parent runs beside it.
-    let at = 0; from.spine.forEach((p, i) => { if (hypot(p[0] - root[0], p[1] - root[1]) < hypot(from.spine[at][0] - root[0], from.spine[at][1] - root[1])) at = i; });
-    const mid = spine[24], n = from.left[at], which = Math.sign((mid[0] - from.spine[at][0]) * n[0] + (mid[1] - from.spine[at][1]) * n[1]);
-    const out = spine.some((p, i) => i > 3 && i < 40 && from.spine.some((q, j) => {
-      if (abs(j - at) > from.spine.length / 4) return false;
-      const dx = p[0] - q[0], dy = p[1] - q[1], [nx, ny] = from.left[j];
-      return abs(dx * ny - dy * nx) < from.w[j] * 0.25 && hypot(dx, dy) < w[i] + from.w[j] && (dx * nx + dy * ny) * which - w[i] < -from.w[j] - size * 0.012;
-    }));
-    if (out) add('through', root);
+  const boxes = new Map(forms.map(f => [f, f.body.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [Infinity, Infinity, -Infinity, -Infinity])]));
+  const within = (f, x, y) => { const [a, b, c, d] = boxes.get(f); return x > a && x < c && y > b && y < d && inside([f.body], x, y); };
+  for (const f of forms) {
+    now = f;
+    const [x0, y0, x1, y1] = boxes.get(f), by = forms.filter(o => { const [a, b, c, d] = boxes.get(o); return o !== f && a < x1 && c > x0 && b < y1 && d > y0; });
+    const [x, y, ux, uy] = f.foot;
+    if (f.body.some(p => !inside(rings, ...p) || edgeDistance(edges, ...p) < gap * 0.4)) add('border', f.body.find(p => !inside(rings, ...p) || edgeDistance(edges, ...p) < gap * 0.4));
+    // A foot may graze the back it leaves; past that, nothing of one form lies in another.
+    const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
+    if (lies) add('over', lies);
+    if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * 0.12) : edgeDistance(edges, x, y) > margin * 1.5) add('loose', [x, y]);
+    if (f.kind === 'scroll') {
+      if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
+      const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
+      if (turn > 0.15) add('kink', [x, y]);
+      if (f.r < detail * 12.9) add('small', [x, y]);
+    } else if (max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
   }
   for (let i = 0; i < 90; i++) for (let j = 0; j < 90; j++) {
     const x = box.x0 + ((box.x1 - box.x0) * (i + 0.5)) / 90, y = box.y0 + ((box.y1 - box.y0) * (j + 0.5)) / 90;
     if (!inside(rings, x, y)) continue;
-    let r = edgeDistance(edges, x, y);
+    let r = min(edgeDistance(edges, x, y), cell * 2);
     if (r / size <= faults.bare) continue;
-    for (const d of near(x, y, 2)) r = min(r, hypot(d[0] - x, d[1] - y) - d[2]);
-    faults.bare = max(faults.bare, r / size);
+    for (const d of near(x, y, 2)) r = min(r, hypot(d[0] - x, d[1] - y));
+    if (r / size > faults.bare && !forms.some(f => within(f, x, y))) faults.bare = r / size;
   }
   return { faults, notes };
 }
 
 export function reviewAll() {
-  const total = { border: 0, hidden: 0, through: 0, loose: 0, kink: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
+  const total = { border: 0, over: 0, loose: 0, same: 0, kink: 0, small: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
   for (const [name, [shape, options]] of Object.entries(SHAPES)) {
     const out = englishScroll(shape, options), r = review(out);
     for (const k of Object.keys(r.faults)) total[k] = k === 'bare' ? max(total.bare, +r.faults.bare.toFixed(3)) : total[k] + r.faults[k];

@@ -1,9 +1,10 @@
 {
   "border": 0,
-  "hidden": 0,
-  "through": 0,
+  "over": 0,
   "loose": 0,
+  "same": 0,
   "kink": 0,
-  "bare": 0.163,
-  "covered": 0.817
+  "small": 0,
+  "bare": 0.175,
+  "covered": 0.779
 }
