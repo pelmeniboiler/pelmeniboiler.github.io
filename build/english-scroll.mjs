@@ -8,6 +8,7 @@
 //               ground. The largest anywhere is drawn next. Its line is a growth spiral, like a shell's, some opening faster and
 //               some slower, but never bent to fit. The first springs from the border, and so does another wherever the rest can't reach.
 //               Holes come before all else: a small one is the eye of a scroll, opened to hold it, or the heart of a flower;
+//               one of an odd shape has feathers laid along its outline;
 //               round a large one scrolls wheel, their stems running along its edge.
 //   2. motifs   here and there in the hollows, something else: a tendril, a bud, a flower, berries (scroll-motifs.mjs).
 //   3. leaves   where no scroll fits, in the crotches where two forms part, along the border, in the corners: a leaf
@@ -17,14 +18,15 @@
 // import { englishScroll } from './english-scroll.mjs';  englishScroll(rings, options) → { svg, routes, stats, forms, plan }
 // node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"]
 //      [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,blossom,berries|none]
-//      [--text "words" --font font.ttf] [--holes plain]
+//      [--text "words" --font font.ttf] [--holes plain|feathers]
 // shape.json can be an SVG instead, to fill a logo with scroll.
 //
 // rings: one ring of [x, y] points, or several (holes and separate islands, even-odd), wound either way, any units.
 // size: the radius of a full scroll, in the shape's units (left out, it is judged from the area).
 // detail: the narrowest mark the tool can make, in the same units (left out, a fiftieth of size).
-// motifs: which motifs may be used, a list of curl, bud, blossom and berries (left out, all; [] for leaves alone).
-// holes: 'plain' to pay them no attention, but for keeping out.
+// motifs: which motifs may be used, a list of curl, bud, blossom and berries (left out, all; [] for leaves alone);
+// wings too, seven turning about a point (scroll-wings.mjs), only if it is named.
+// holes: 'plain' to pay them no attention, but for keeping out; 'feathers' for a row of feathers round every one, and round inner.
 // inner: something to leave in the middle for the scroll to grow round, such as a logo: an SVG, path data, or rings.
 // innerBox: [x, y, width], where it goes (left out, an SVG goes where there is most room, and rings stay where they are).
 // halo: how much bare ground is left round it. corners: 'round', or 'sharp' for a line round it with corners like its own (and the shape's border too);
@@ -33,7 +35,8 @@
 
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { motif, MOTIF_NAMES } from './scroll-motifs.mjs';
+import { motif, MOTIF_NAMES as SPRUNG } from './scroll-motifs.mjs';
+import { wings } from './scroll-wings.mjs';
 import { readSvg, silhouette, signedArea, cornered, reckoner, locator } from './svg-shape.mjs';
 import { engraveScroll, lineRadius, outline, share, even, FEET, FEWEST, DEG } from './scroll-anatomy.mjs';
 
@@ -222,12 +225,16 @@ function holeOf(ring, rings, within, off) {
     far.push(hits[0]);
   }
   const least = min(...far), most = max(...far), at = i => far[(i + SPOKES) % SPOKES];
-  if (most > least * 2.1 || rings.some(r => r !== ring && r.some(([x, y]) => hypot(x - c[0], y - c[1]) < least))) return null;
+  if (most > least * 2.1 || ring.length < 3 || rings.some(r => r !== ring && r.some(([x, y]) => hypot(x - c[0], y - c[1]) < least))) return null;
   // A smooth oval round it all: the turns once and twice round of its edge, and as far out as it takes to clear its corners.
   const wave = [1, 2].flatMap(k => [cos, sin].map(f => [k, f, (far.reduce((a, d, i) => a + d * f((k * i * 2 * PI) / SPOKES), 0) * 2) / SPOKES]));
   const oval = far.map((_, i) => wave.reduce((a, [k, f, w]) => a + w * f((k * i * 2 * PI) / SPOKES), 0)), clear = max(...far.map((d, i) => d - oval[i])), soft = oval.map(d => d + clear + off);
   const reach = (x, y) => { const a = ((atan2(y, x) / (2 * PI) + 1) % 1) * SPOKES, i = floor(a); return lerp(soft[i % SPOKES], soft[(i + 1) % SPOKES], a - i); };
-  return { c, reach, true: max(...soft.map((d, i) => d - off - far[i])) < off, r: soft.reduce((a, b) => a + b) / SPOKES, most: max(...soft), ring: soft.map((d, i) => [c[0] + d * cos((i / SPOKES) * 2 * PI), c[1] + d * sin((i / SPOKES) * 2 * PI)]) };
+  // And its own outline, just clear of it, for what fills the corners; and how many corners that has.
+  const M = SPOKES * 3, off2 = reckoner([ring], least / 4), hug = Array.from({ length: M }, (_, i) => { const u = cos((i / M) * 2 * PI), v = sin((i / M) * 2 * PI); let d = most + off * 1.5, step = off * 0.25; while (d > least && off2(c[0] + u * (d - step), c[1] + v * (d - step)) >= off && !(d - step < at(round((i / M) * SPOKES)) * 0.98)) d -= step; let low = d - step; for (let k = 0; k < 9; k++) { const m = (low + d) / 2; if (off2(c[0] + u * m, c[1] + v * m) >= off) d = m; else low = m; } return d; });
+  const hugs = t => { const a = (((t / (2 * PI)) % 1) + 1) % 1 * M, i = floor(a) % M; return lerp(hug[i], hug[(i + 1) % M], a - floor(a)); };
+  const peaks = far.map((d, i) => i).filter(i => far[i] > least * 1.08 && Array.from({ length: 15 }, (_, k) => k - 7).every(k => at(i + k) < far[i] || (at(i + k) === far[i] && k >= 0)));
+  return { c, reach, hugs, corners: peaks.length, corner: ((peaks[0] ?? 0) / SPOKES) * 2 * PI, true: max(...soft.map((d, i) => d - off - far[i])) < off, edge: ring, r: soft.reduce((a, b) => a + b) / SPOKES, most: max(...soft), ring: soft.map((d, i) => [c[0] + d * cos((i / SPOKES) * 2 * PI), c[1] + d * sin((i / SPOKES) * 2 * PI)]) };
 }
 // A scroll with its eye opened to hold a hole: every distance from the eye pushed out, hardly at all at the scroll's own edge,
 // to the hole's edge at the eye itself. Nothing of it is cut off, and it winds round the hole as it would round its eye.
@@ -336,6 +343,10 @@ function along(pts, step) {
   }
   return out;
 }
+
+// The motifs that spring from a back, and one that stands by itself, drawn only when it is asked for: Wendy will draw how it
+// should look (December 2026).
+export const MOTIF_NAMES = [...SPRUNG, 'wings'];
 
 // Scrolls to choose from, by the length of the tail and by how fast they open. A growth spiral drawn to another rate is a
 // growth spiral still (every distance from the eye to one power), so none is bent out of its curve to fit: a tighter or a
@@ -534,10 +545,16 @@ export function englishScroll(input, options = {}) {
     }
     return null;
   };
+  const chosen = options.motifs ?? SPRUNG;
+  for (const n of chosen) if (!MOTIF_NAMES.includes(n)) throw new Error(`english-scroll: no motif is called ${n}`);
+  // A place just off a ring's longest side, out of it or in.
+  const beyond = (r, way) => { let best = 0, at = 0; r.forEach(([x, y], i) => { const [u, v] = r[(i + 1) % r.length], d = hypot(u - x, v - y); if (d > best) { best = d; at = i; } }); const [x, y] = r[at], [u, v] = r[(at + 1) % r.length], k = (min(best, size) * 1e-3 * way * Math.sign(signedArea(r))) / best; return [(x + u) / 2 + (v - y) * k, (y + v) / 2 - (u - x) * k]; };
   // Holes first, as an engraver begins with the screws: a small one is the eye of a scroll, or the heart of a flower.
+  // No eye opens further than this, to the scroll it is in: past it, the leaves are squashed against the scroll's own line.
+  const EYE = 0.36;
   const wind = hole => {
     const found = [];
-    for (let r = min(size * (0.85 + 0.3 * rnd()), hole.r * 5.5), left = 3; left && r >= max(least, hole.most / 0.58); r *= 0.92) {
+    for (let r = min(size * (0.85 + 0.3 * rnd()), hole.r * 5.5), left = 3; left && r >= max(least, hole.most / EYE); r *= 0.92) {
       for (let k = 0; k < 6; k++) {
         const at = floor(rnd() * BANK), kind = bank[at], dir = k % 2 ? 1 : -1;
         for (let a = rnd(), i = 0; i < 24; i++) {
@@ -552,32 +569,82 @@ export function englishScroll(input, options = {}) {
     for (const { b } of found.sort((p, q) => q.score - p.score)) { const form = grow(b); if (form) { form.eye = hole; addBack(form, [...b.best.kind.tail.map(b.best.pose.put), ...form.line], -b.dir, gap * 1.05, 0.02, 0.9); return true; } }
     return false;
   };
+  // A form that stands by itself, round a hole or a point. Things spring from its rim, either way round.
+  const stand = (form, rim, around) => {
+    if (form.body.some(p => ground.at(...p) < gap) || !alone(form)) return false;
+    forms.push(form);
+    ground.take(thinned(form.body, size * 0.004), reach);
+    addBack(form, rim, -around, gap * 1.05); addBack(form, rim.slice().reverse(), around, gap * 1.05);
+    return true;
+  };
+  const circle = Array.from({ length: SPOKES * 2 + 1 }, (_, i) => (i / SPOKES) * PI);
+  // A flower with the hole for its heart: its petals reach from the hole's own outline, whatever that is, to a round rim,
+  // and are shared out evenly among its corners.
   const flower = hole => {
-    const c = hole.c, lean = rnd() < 0.5 ? 0 : (rnd() < 0.5 ? -1 : 1) * (0.5 + 0.3 * rnd());
+    const c = hole.c, lean = hole.corners || rnd() < 0.5 ? 0 : (rnd() < 0.5 ? -1 : 1) * (0.5 + 0.3 * rnd());
     for (let tall = min(size * 0.24, max(hole.r * 1.1, size * 0.14)); tall > detail * 5; tall *= 0.9) {
-      const n = max(6, round((2 * PI * (hole.r + tall * 0.6)) / (tall * 1.15))), step = (2 * PI) / n;
+      const m = hole.corners > 2 ? hole.corners : 1, n = max(m > 1 ? m * 2 : 6, m * round((2 * PI * (hole.r + tall * 0.6)) / (tall * 1.15) / m)), step = (2 * PI) / n;
       // By angle, and how far out through the petals.
-      const put = (t, h) => { const a = t + (lean * h * h * tall) / (hole.r + tall), d = hole.reach(cos(t), sin(t)) + h * tall; return [c[0] + d * cos(a), c[1] + d * sin(a)]; };
+      const put = (t, h) => { const u = t + hole.corner, a = u + (lean * h * h * tall) / (hole.r + tall), from = hole.hugs(u), d = lerp(from, max(from, hole.reach(cos(u), sin(u))) + tall, h); return [c[0] + d * cos(a), c[1] + d * sin(a)]; };
       const body = Array.from({ length: n * 24 }, (_, i) => { const k = (i % 24) / 24; return put((i / 24) * step, 0.72 + 0.28 * sin(PI * k) ** 0.6 - 0.04 * exp(-(((k - 0.5) / 0.11) ** 2))); });
-      if (body.some(p => ground.at(...p) < gap)) continue;
-      const form = { id: forms.length, kind: 'motif', name: 'flower', eye: hole, parent: null, r: hole.r + tall, dir: 0, at: c, outline: body, body, lines: [[c, body[12]]], foot: [...c, 1, 0], petals: { n, step, put, tall } };
-      if (!alone(form)) continue;
-      forms.push(form);
-      ground.take(thinned(body, size * 0.004), reach);
-      // Things spring from its rim too, either way round.
-      const rim = Array.from({ length: SPOKES * 2 + 1 }, (_, i) => put((i / SPOKES) * PI, 1));
-      addBack(form, rim, -1, gap * 1.05); addBack(form, rim.slice().reverse(), 1, gap * 1.05);
-      return true;
+      const form = { id: forms.length, kind: 'motif', name: 'flower', eye: hole, open: Array.from({ length: SPOKES * 3 }, (_, i) => put((i / SPOKES / 3) * 2 * PI, 0)), parent: null, r: hole.r + tall, dir: 0, at: c, outline: body, body, lines: [[c, body[12]]], foot: [...c, 1, 0], petals: { n, step, put, tall } };
+      if (stand(form, circle.map(t => put(t, 1)), 1)) return true;
+    }
+    return false;
+  };
+  // Seven wings that turn about a point; or about a hole, the point opened to hold it.
+  const winged = (c, tall, hole) => {
+    const way = rnd() < 0.5 ? 1 : -1, turned = rnd() * 2 * PI, sweep = 0.75 + 0.5 * rnd();
+    const put = ([o, t]) => { const a = turned + t * way, d = (hole ? hole.reach(cos(a), sin(a)) : 0) + o * tall; return [c[0] + d * cos(a), c[1] + d * sin(a)]; };
+    const w = wings({ detail: detail / tall, sweep, open: (hole?.r ?? 0) / tall }), body = w.outline.map(put);
+    const form = { id: forms.length, kind: 'motif', name: 'wings', ...(hole && { eye: hole, open: hole.ring }), parent: null, r: tall + (hole?.r ?? 0), dir: 0, at: c, alone: true, outline: body, body, lines: [[c, put([1, 0])]], foot: [...c, 1, 0], marks: w.cuts.map(p => p.map(put)) };
+    return stand(form, circle.map(t => put([1, t])), way);
+  };
+  // A small flower with no stem, its heart a ring, for a hollow that nothing reaches.
+  const rosette = (c, tall) => {
+    const n = 7 + floor(rnd() * 3), step = (2 * PI) / n, turned = rnd() * step, wide = max(0.034, (detail / tall) * 0.38), put = (t, h) => [c[0] + h * tall * cos(t + turned), c[1] + h * tall * sin(t + turned)];
+    const body = Array.from({ length: n * 24 }, (_, i) => { const k = (i % 24) / 24; return put((i / 24) * step, 0.76 + 0.24 * sin(PI * k) ** 0.6 - 0.04 * exp(-(((k - 0.5) / 0.11) ** 2))); });
+    const slit = (t, h0, h1, w) => { const side = z => Array.from({ length: 12 }, (_, i) => { const k = i / 11, h = lerp(h0, h1, k); return put(t + (z * w(k)) / h, h); }); return [...side(-1), ...side(1).reverse()]; }, loop = (h, w) => { const at = r => Array.from({ length: 49 }, (_, i) => put((i / 48) * 2 * PI, r)); return [...at(h + w), ...at(h - w).reverse()]; };
+    const marks = [loop(0.24, wide)];
+    for (let i = 0; i < n; i++) { marks.push(slit(i * step, 0.25, 0.88, k => wide * (0.5 + 0.7 * k) * min(1, (1 - k) * 4))); marks.push(slit((i + 0.5) * step, 0.25, 0.66, k => wide * 0.7 * (1 - k) ** 0.8)); }
+    return stand({ id: forms.length, kind: 'motif', name: 'rosette', parent: null, r: tall, dir: 0, at: c, alone: true, outline: body, body, lines: [[c, body[12]]], foot: [...c, 1, 0], marks }, circle.map(t => put(t, 1)), 1);
+  };
+  // Feathers laid one on the next along an outline of any shape, all one way round it.
+  const feathers = ring => {
+    const way = rnd() < 0.5 ? 1 : -1, biggest = list => list.reduce((a, r) => (abs(signedArea(r)) > abs(signedArea(a ?? [[0, 0]])) ? r : a), null), pace = size * 0.03;
+    for (let tall = min(size * 0.2, sqrt(abs(signedArea(ring))) * 0.4); tall > detail * 5.5; tall *= 0.88) {
+      // Out past its hollows and back, so that none is too tight for the feathers in it.
+      const off = tall * 1.3, wide = biggest(silhouette([ring], bands([ring]), reckoner([ring], size / 8), margin + off, pace)), base = wide && biggest(silhouette([wide], bands([wide]), reckoner([wide], size / 8), -off, pace));
+      if (!base || base.length < 12) return false;
+      const open = signedArea(base) * way > 0 ? base : base.slice().reverse(), line = along([...open, open[0]], pace), m = line.length, n = max(5, round((m * pace) / (tall * 0.72))), at = i => line[((i % m) + m) % m];
+      // By how many feathers along, and how far out.
+      const W = max(2, ceil((tall * 0.5) / pace)), soft = line.map((_, i) => { let x = 0, y = 0, u = 0, v = 0; for (let k = -W; k <= W; k++) { const p = at(i + k); u += p[2]; v += p[3]; if (abs(k) <= 2) { x += p[0] / 5; y += p[1] / 5; } } const d = hypot(u, v) || 1; return [x, y, u / d, v / d]; });
+      const put = (q, h) => { const i = ((((q + 0.75 * h ** 1.4) / n) * m) % m + m) % m, a = soft[floor(i) % m], b = soft[(floor(i) + 1) % m], k = i - floor(i), [x, y, u, v] = [0, 1, 2, 3].map(o => lerp(a[o], b[o], k)); return [x + v * way * h * tall, y - u * way * h * tall]; };
+      const top = [[0, 0.5], [0.1, 0.66], [0.26, 0.8], [0.46, 0.92], [0.66, 0.99], [0.82, 1], [0.93, 0.94], [0.985, 0.82], [1, 0.66]], body = [];
+      for (let i = 0; i < n; i++) for (let k = 0; k < top.length - 1; k++) for (let q = 0; q < 3; q++) body.push(put(i + lerp(top[k][0], top[k + 1][0], q / 3), lerp(top[k][1], top[k + 1][1], q / 3)));
+      const c = open[0], marks = [], slit = (q0, q1, h0, h1, w) => { const side = z => Array.from({ length: 12 }, (_, i) => { const k = i / 11; return put(lerp(q0, q1, k) + (z * w(k)) / (tall * 0.72), lerp(h0, h1, k)); }); return [...side(-1), ...side(1).reverse()]; };
+      for (let i = 0; i < n; i++) {
+        marks.push(slit(i, i, 0, 0.62, k => max(detail * 0.4, tall * 0.035) * (0.3 + 0.7 * k)));
+        if (tall > detail * 7) marks.push(slit(i + 0.4, i + 0.62, 0.08, 0.8, k => detail * 0.3 * (1 - k) ** 0.7));
+        if (tall > detail * 9) marks.push(slit(i + 0.7, i + 0.84, 0.05, 0.6, k => detail * 0.22 * (1 - k) ** 0.7));
+      }
+      const form = { id: forms.length, kind: 'motif', name: 'feathers', eye: { ring: base }, open: base, parent: null, r: tall, dir: 0, at: c, alone: true, outline: body, body: [...body, body[0], open[0], ...open.slice().reverse()], lines: [Array.from({ length: n * 6 + 1 }, (_, i) => put(i / 6, 0.5))], foot: [...c, 1, 0], marks };
+      if (stand(form, Array.from({ length: n * 6 + 1 }, (_, i) => put(i / 6, 1)), way)) return true;
     }
     return false;
   };
   if (!plain && forms.length < limit) {
-    const holes = rings.filter(r => !inner?.keep.includes(r) || inner.keep.length === 1).map(r => holeOf(r, rings, within, margin)).filter(Boolean).sort((a, b) => b.r - a.r);
-    for (const hole of holes) if (hole.most < size * 0.68 && forms.length < limit) { if (hole.r < size * 0.3 && rnd() < 0.3) flower(hole) || wind(hole); else wind(hole) || flower(hole); }
+    const openings = rings.filter(r => (inner?.keep.includes(r) ? options.holes === 'feathers' : r !== rings[0] || rings.length === 1) && !within(...beyond(r, -1)) && within(...beyond(r, 1)));
+    const seen = openings.map(ring => ({ ring, hole: holeOf(ring, rings, within, margin) })), holes = seen.map(h => h.hole).filter(Boolean).sort((a, b) => b.r - a.r), sets = kinds => { for (const f of kinds) if (forms.length < limit && f()) return; };
+    for (const { ring, hole } of seen) if (options.holes === 'feathers' || !hole || (hole.most >= size * 0.68 && !hole.true)) feathers(ring);
+    if (options.holes !== 'feathers') for (const hole of holes) if (hole.most < size * 0.68) {
+      const eye = () => wind(hole), petals = () => flower(hole), wing = () => chosen.includes('wings') && !hole.corners && [0.6, 0.5, 0.4].some(k => winged(hole.c, size * k, hole)), row = () => feathers(hole.edge), luck = rnd();
+      sets(hole.corners ? (luck < 0.35 ? [eye, petals, row] : [petals, eye, row]) : hole.r > size * 0.36 ? (luck < 0.5 ? [petals, row, eye] : [row, petals, eye]) : luck < 0.6 ? [eye, petals] : luck < 0.8 ? [petals, eye] : [wing, eye, petals]);
+    }
     // Round a large one, scrolls wheel all one way, each stem along its edge before it parts.
-    for (const hole of holes) if (hole.most >= size * 0.68) {
+    for (const hole of holes) if (options.holes !== 'feathers' && hole.true && hole.most >= size * 0.68) {
       let left = clamp(round((2 * PI * hole.r) / (size * 3.2)), 2, 9), way = 0;
-      const mine = (hole.true ? addRuns(hole.ring, () => true) : backs.filter(b => b.clings && abs(hypot(b.x - hole.c[0], b.y - hole.c[1]) - hole.reach(b.x - hole.c[0], b.y - hole.c[1])) < size * 0.06 + hole.r * 0.03)).filter((_, i) => i % 2 === 0);
+      const mine = addRuns(hole.ring, () => true).filter((_, i) => i % 2 === 0);
       while (left > 0 && forms.length < limit) {
         let b = null;
         for (const o of mine) if (!way || o.dir === way) { o.best = fit(o); if (o.best && o.best.r > size * 0.45 && (!b || o.best.score * o.best.r > b.best.score * b.best.r)) b = o; }
@@ -589,6 +656,12 @@ export function englishScroll(input, options = {}) {
         addBack(form, form.line, -b.dir, gap * 1.05, 0.02, 0.88);
       }
     }
+  }
+  // Wings that turn about a point of their own, one to so much ground, where there is most room.
+  if (chosen.includes('wings')) for (let left = floor(area / (size * size * 48) + rnd() * 0.6); left > 0 && forms.length < limit; left--) for (let i = 0; i < 60; i++) {
+    const x = lerp(box.x0, box.x1, rnd()), y = lerp(box.y0, box.y1, rnd()), tall = size * lerp(0.62, 0.42, i / 60);
+    if (ground.at(x, y) < size * 0.3 || Array.from({ length: 72 }, (_, k) => k).some(k => { const a = (k / 24) * 2 * PI, d = tall * (1.12 - floor(k / 24) * 0.3); return ground.at(x + d * cos(a), y + d * sin(a)) < gap; }) || forms.some(f => f.name === 'wings' && hypot(f.at[0] - x, f.at[1] - y) < size * 4)) continue;
+    if (winged([x, y], tall)) break;
   }
   backs.forEach((b, i) => { if (i % 3 === 0 || b.parent) offer(b); });
   while (forms.length < limit) {
@@ -615,8 +688,7 @@ export function englishScroll(input, options = {}) {
   // ---- 2. motifs ----
   // Where a hollow is large enough for one, some are given a motif instead of a leaf, the roomiest first: no two of a
   // kind near each other, and never two motifs side by side.
-  const names = (options.motifs ?? MOTIF_NAMES).filter(n => { if (!MOTIF_NAMES.includes(n)) throw new Error(`english-scroll: no motif is called ${n}`); return true; });
-  const cut = names.flatMap(name => Array.from({ length: 3 }, () => motif(name, 1 + floor(rnd() * 1e6)))), SMALLEST = { curl: 5.5, bud: 7, blossom: 7.5, berries: 7 }, used = {};
+  const names = chosen.filter(n => SPRUNG.includes(n)), cut = names.flatMap(name => Array.from({ length: 3 }, () => motif(name, 1 + floor(rnd() * 1e6)))), SMALLEST = { curl: 5.5, bud: 7, blossom: 7.5, berries: 7 }, used = {};
   const wants = heapOf(w => w.score), apartFrom = (x, y, name) => !forms.some(f => f.kind === 'motif' && hypot(f.at[0] - x, f.at[1] - y) < size * (f.name === name ? 1.7 : 0.85));
   const want = (b, kind) => {
     const smallest = max(detail * SMALLEST[kind.name], size * 0.11), most = size * 0.3, holds = r => clear(kind, b.x, b.y, b.ux, b.uy, r, b.dir);
@@ -754,7 +826,7 @@ export function englishScroll(input, options = {}) {
   };
   const hopes = heapOf(b => b.fan.area * (b.parent ? 1 : 0.7)), hope = b => { b.fan = fan(b); if (b.fan) hopes.push(b); };
   backs.forEach(hope);
-  while (hopes.size() && forms.length < limit) {
+  const spring = () => { while (hopes.size() && forms.length < limit) {
     const b = hopes.pop(), was = b.fan.area;
     b.fan = fan(b);
     if (!b.fan) continue;
@@ -768,6 +840,15 @@ export function englishScroll(input, options = {}) {
     // A smaller leaf can spring from this one, on either side.
     addBack(form, form.sides[0], -b.dir, gap * 1.05, 0.1, 1).forEach(hope);
     addBack(form, form.sides[1], b.dir, gap * 1.05, 0.1, 1).forEach(hope);
+  } };
+  spring();
+  // What is still as empty as that has no back near enough: a flower stands in it, and leaves spring from that.
+  if (chosen.length) for (let y = box.y0; y < box.y1; y += size * 0.1) for (let x = box.x0; x < box.x1; x += size * 0.1) {
+    if (forms.length >= limit || ground.at(x, y) < size * 0.17) continue;
+    let c = [x, y], far = ground.at(x, y);
+    for (let k = 0; k < 24; k++) { const a = k * 2.4, d = size * 0.05 * (1 - k / 30), at = [c[0] + d * cos(a), c[1] + d * sin(a)], v = ground.at(...at); if (v > far) { far = v; c = at; } }
+    const had = backs.length, tall = min(far - gap * 1.1, size * 0.3);
+    if (tall > detail * 6.5 && rosette(c, tall)) { backs.slice(had).forEach(hope); spring(); }
   }
 
   // ---- 4. drawing ----
@@ -798,10 +879,11 @@ export function englishScroll(input, options = {}) {
   const name = `scroll-${forms.reduce((a, f) => (a * 31 + round(((f.foot[0] - box.x0) / size) * 997) + round(((f.foot[1] - box.y0) / size) * 991)) % 2147483647, 7).toString(36)}-`;
   const opened = (f, marks) => {
     if (!f.eye) return marks;
-    const id = name + eyes++, w = f.eye.most + f.r * 4, [x, y] = f.eye.c, k = 1 + (detail * 0.6) / f.eye.r, ring = path(f.eye.ring.map(([u, v]) => [x + (u - x) * k, y + (v - y) * k]));
+    const id = name + eyes++, w = (box.x1 - box.x0 + box.y1 - box.y0) * 2, [x, y] = f.eye.c ?? f.at, k = f.open ? 1 : 1 + (detail * 0.6) / f.eye.r, ring = path((f.open ?? f.eye.ring).map(([u, v]) => [x + (u - x) * k, y + (v - y) * k]));
     return `<clipPath id="${id}"><path clip-rule="evenodd" d="${path([[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]])}${ring}"/></clipPath><g clip-path="url(#${id})">${marks}</g><path fill="none" stroke="${ink}" stroke-width="30" d="${ring}"/>`;
   };
   const drawn = forms.map(f => {
+    if (f.marks) return opened(f, `<path fill="${paper}" d="${path(f.body)}"/><path d="${f.marks.map(p => path(turned(p))).join('')}"/>`);
     if (f.petals) {
       const { n, step, put, tall } = f.petals, cuts = [], wide = detail / tall, slit = (t0, t1, h0, h1, w) => { const side = way => Array.from({ length: 13 }, (_, i) => { const k = i / 12, h = lerp(h0, h1, k); return put(lerp(t0, t1, k) + (way * w(k) * tall) / (f.eye.r + h * tall), h); }); return [...side(-1), ...side(1).reverse()]; };
       for (let i = 0; i < n; i++) {
@@ -839,7 +921,7 @@ export function englishScroll(input, options = {}) {
     + `<g fill="none" stroke-linejoin="${options.corners === 'sharp' ? 'miter' : 'round'}"><path stroke="${ink}" stroke-width="250" d="${border}"/><path stroke="${paper}" stroke-width="167" d="${border}"/></g>`
     + `<g fill="${ink}"><path fill-rule="evenodd" d="${border}"/>${drawn.join('')}${inner ? `<path fill="${paper}" fill-rule="evenodd" d="${inner.keep.map(path).join('')}"/><path fill-rule="${inner.rule}" d="${inner.rings.map(path).join('')}"/>` : ''}</g></svg>\n`;
   const routes = forms.flatMap(f => (f.kind === 'scroll' ? [f.line] : f.lines).map(points => ({ id: f.id, parent: f.parent?.id ?? null, kind: f.kind, points })));
-  const covered = forms.reduce((a, f) => { let s = 0; f.outline.forEach(([x, y], i, o) => { const [u, v] = o[(i + 1) % o.length]; s += x * v - u * y; }); return a + abs(s) / 2 - (f.eye ? abs(signedArea(f.eye.ring)) : 0); }, 0) / area;
+  const covered = forms.reduce((a, f) => { let s = 0; f.outline.forEach(([x, y], i, o) => { const [u, v] = o[(i + 1) % o.length]; s += x * v - u * y; }); return a + abs(s) / 2 - (f.eye ? abs(signedArea(f.open ?? f.eye.ring)) : 0); }, 0) / area;
   const scrolls = forms.filter(f => f.kind === 'scroll');
   return { svg, routes, forms, plan: { ground, rings, edges, box, area, size, detail, gap, margin }, stats: { scrolls: scrolls.length, leaves: forms.filter(f => f.kind === 'leaf').length, motifs: forms.filter(f => f.kind === 'motif').length, roots: scrolls.filter(f => !f.parent).length, size, detail, covered } };
 }
@@ -857,7 +939,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     else options[name] = /^(size|detail|seed|margin|limit|halo|unround)$/.test(name) ? Number(value) : value;
   }
   if (files.length !== 2) {
-    console.error('node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,blossom,berries|none] [--holes plain] [--text "words" --font font.ttf]');
+    console.error('node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,blossom,berries|none] [--holes plain|feathers] [--text "words" --font font.ttf]');
     process.exit(1);
   }
   if (options.text) options.inner = (await import('./text-path.mjs')).textPath(options.text, options.font ?? fileURLToPath(new URL('../styles/fonts/FrankRuhl.ttf', import.meta.url)));

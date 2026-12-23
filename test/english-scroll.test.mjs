@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { englishScroll, inside } from '../build/english-scroll.mjs';
-import { MOTIF_NAMES } from '../build/scroll-motifs.mjs';
+import { wings } from '../build/scroll-wings.mjs';
+import { englishScroll, inside, MOTIF_NAMES } from '../build/english-scroll.mjs';
 import { textPath } from '../build/text-path.mjs';
 import { readPath, readSvg, signedArea } from '../build/svg-shape.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
@@ -28,7 +28,7 @@ function check(name, shape, options) {
   // Round a hole, a scroll or a flower with that hole at its middle, and nothing of either in it.
   const eyes = forms.filter(f => f.eye);
   if (options?.eyes === 0) assert.equal(eyes.length, 0, `${name}: a hole was not left plain`); else if (options?.eyes) assert.ok(eyes.length >= options.eyes, `${name}: only ${eyes.length} holes grown round`);
-  for (const f of eyes) for (const [x, y] of f.outline) assert.ok(Math.hypot(x - f.eye.c[0], y - f.eye.c[1]) >= f.eye.reach(x - f.eye.c[0], y - f.eye.c[1]) * 0.999, `${name}: a form runs into the hole it goes round`);
+  for (const f of eyes) if (f.name === 'feathers') assert.ok(f.outline.every(p => !inside([f.open], ...p)), `${name}: feathers lie in the hole they go round`); else for (const [x, y] of f.outline) assert.ok(Math.hypot(x - f.eye.c[0], y - f.eye.c[1]) >= f.eye.reach(x - f.eye.c[0], y - f.eye.c[1]) * 0.999, `${name}: a form runs into the hole it goes round`);
   return stats;
 }
 
@@ -56,6 +56,8 @@ const jobs = [
   ['a coastline', [Array.from({ length: 4000 }, (_, i) => { const t = (i / 4000) * 2 * Math.PI; let r = 40; for (let k = 1; k < 10; k++) r += (9 / 2 ** (k * 0.75)) * Math.sin(2 ** k * t + k * k); return [r * Math.cos(t), r * Math.sin(t)]; })], 0.7, { size: 9 }],
   ['fur', [Array.from({ length: 300 }, (_, i) => { const a = (i / 300) * 2 * Math.PI, r = i % 2 ? 30 : 49; return [r * Math.cos(a), r * Math.sin(a)]; })], 0.45, { size: 9 }],
   ['screws and an opening', [scaled(1).map(([x, y]) => [x * 1.5, y]), round(75, 50, 22, 80), round(24, 24, 5, 40), round(126, 24, 4, 40), round(24, 76, 3, 30), [[118, 70], [130, 70], [130, 82], [118, 82]], round(104, 86, 2, 20)], 0.6, { size: 18, eyes: 4 }],
+  ['odd holes', [scaled(1.6), Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5, r = i % 2 ? 8 : 20; return [45 + r * Math.cos(a), 45 + r * Math.sin(a)]; }), [[90, 30], [130, 30], [130, 42], [102, 42], [102, 70], [90, 70]], [[60, 100], [80, 100], [80, 120], [60, 120]], round(118, 112, 11, 60)], 0.55, { size: 20, eyes: 4 }],
+  ['a logo in feathers', scaled(3), 0.6, { inner: mark, holes: 'feathers', eyes: 1, size: 30 }],
   ['holes left plain', [square, round(50, 50, 8, 40)], 0.6, { size: 18, holes: 'plain', eyes: 0 }],
   ['leaves alone', square, 0.7, { motifs: [] }],
 ];
@@ -97,9 +99,15 @@ if (isMainThread) {
   assert.deepEqual(readPath('M1 1h2v2H1zm5 5l1 0 0 1z').map(r => r.length), [4, 3]);
   assert.ok(Math.abs(Math.abs(signedArea(readPath('M0 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 1e-3)[0])) - 25 * Math.PI) < 0.05, 'an arc is not round');
   // Every motif is used, each kind held apart from its own.
-  const some = englishScroll(square, { size: 9 }).forms.filter(f => f.kind === 'motif');
+  const some = englishScroll(square, { size: 9, motifs: MOTIF_NAMES }).forms.filter(f => MOTIF_NAMES.includes(f.name));
+  assert.ok(!englishScroll(square, { size: 9 }).forms.some(f => f.name === 'wings'), 'wings are drawn unasked');
   assert.deepEqual([...new Set(some.map(f => f.name))].sort(), [...MOTIF_NAMES].sort());
   for (const f of some) assert.ok(some.every(o => o === f || o.name !== f.name || Math.hypot(o.at[0] - f.at[0], o.at[1] - f.at[1]) > 9 * 1.6), 'two of a kind side by side');
+  // No scroll is squashed by the hole in its eye: that is a third of it across, or little more.
+  for (let seed = 1; seed < 7; seed++) for (const f of englishScroll([square, round(50, 50, 4 + seed, 40)], { size: 20, seed }).forms) if (f.eye && f.kind === 'scroll') assert.ok(f.eye.most <= f.r * 0.36001, 'an eye too wide for its scroll');
+  // Seven wings, alike but turned, not mirrored.
+  const { outline: w } = wings({ detail: 0.03 }), n = w.length / 7, turned = w.slice(n, 2 * n);
+  assert.ok(Number.isInteger(n) && turned.every(([o, a], i) => Math.abs(o - w[i][0]) < 1e-9 && Math.abs(a - w[i][1] - (2 * Math.PI) / 7) < 1e-9), 'the wings differ');
   // No worse on the review's own shapes than the best so far (npm run scroll:review).
   const best = JSON.parse(readFileSync(new URL('./scroll-review.json', import.meta.url), 'utf8'));
   for (const [kind, was] of Object.entries(best)) {

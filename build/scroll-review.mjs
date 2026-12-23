@@ -47,7 +47,7 @@ export function review({ forms, plan }) {
     // A foot may graze the back it leaves; past that, nothing of one form lies in another.
     const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
     if (lies) add('over', lies);
-    if (f.eye) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * 0.12) : edgeDistance(edges, x, y) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
+    if (f.eye || f.alone) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * (o.alone ? 0.3 : 0.12)) : edgeDistance(edges, x, y) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
     if (f.kind === 'scroll') {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
@@ -57,7 +57,7 @@ export function review({ forms, plan }) {
       for (let i = 1; i < some.length - 1; i++) { const [a, b, c] = [some[i - 1], some[i], some[i + 1]]; bend.push(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) * hypot(c[0] - b[0], c[1] - b[1]) * hypot(c[0] - a[0], c[1] - a[1]))); }
       if (bend.some((k, i) => i && k < bend[i - 1] * (f.eye ? 0.6 : 0.97))) add('bent', [x, y]);
       if (f.r < detail * 12.9) add('small', [x, y]);
-    } else if (max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
+    } else if (!f.alone && max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
   }
   for (let i = 0; i < 90; i++) for (let j = 0; j < 90; j++) {
     const x = box.x0 + ((box.x1 - box.x0) * (i + 0.5)) / 90, y = box.y0 + ((box.y1 - box.y0) * (j + 0.5)) / 90;
