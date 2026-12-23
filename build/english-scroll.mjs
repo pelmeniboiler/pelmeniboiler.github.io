@@ -14,7 +14,9 @@
 //
 // import { englishScroll } from './english-scroll.mjs';  englishScroll(rings, options) → { svg, routes, stats, forms, plan }
 // node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"]
-//      [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--motifs curl,bud,blossom,berries|none]
+//      [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,blossom,berries|none]
+//      [--text "words" --font font.ttf]
+// shape.json can be an SVG instead, to fill a logo with scroll.
 //
 // rings: one ring of [x, y] points, or several (holes and separate islands, even-odd), wound either way, any units.
 // size: the radius of a full scroll, in the shape's units (left out, it is judged from the area).
@@ -22,13 +24,14 @@
 // motifs: which motifs may be used, a list of curl, bud, blossom and berries (left out, all; [] for leaves alone).
 // inner: something to leave in the middle for the scroll to grow round, such as a logo: an SVG, path data, or rings.
 // innerBox: [x, y, width], where it goes (left out, an SVG goes where there is most room, and rings stay where they are).
-// halo: how much bare ground is left round it.
+// halo: how much bare ground is left round it. corners: 'round', or 'sharp' for a line round it with corners like its own (and the shape's border too);
+// unround: how round the shape's own corners are, in its own units, for that line to have them sharp all the same.
 // routes: every form's line, parents before children, for a plotter, a laser or a CNC spindle.
 
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { motif, MOTIF_NAMES } from './scroll-motifs.mjs';
-import { readSvg, silhouette, signedArea, wound } from './svg-shape.mjs';
+import { readSvg, silhouette, signedArea, cornered, reckoner } from './svg-shape.mjs';
 import { engraveScroll, lineRadius, outline, share, even, FEET, FEWEST, DEG } from './scroll-anatomy.mjs';
 
 const { PI, min, max, abs, cos, sin, hypot, floor, ceil, sqrt, atan2, round } = Math;
@@ -100,7 +103,7 @@ export function inside(rings, x, y) {
 }
 
 // The same for many points: the sides sorted into bands by height, so that each point meets only a few of them.
-export function bands(rings) {
+export function bands(rings, wound = false) { // wound: as SVG fills by itself, not even-odd
   let low = Infinity, high = -Infinity, n = 0;
   for (const ring of rings) { n += ring.length; for (const p of ring) { low = min(low, p[1]); high = max(high, p[1]); } }
   const many = clamp(n >> 2, 1, 256), tall = (high - low) / many || 1, lists = Array.from({ length: many }, () => []), band = y => clamp(floor((y - low) / tall), 0, many - 1);
@@ -112,6 +115,7 @@ export function bands(rings) {
   return (x, y) => {
     if (!(y >= low && y <= high)) return false;
     const l = flat[band(y)];
+    if (wound) { let n = 0; for (let i = 0; i < l.length; i += 4) if ((l[i + 1] > y) !== (l[i + 3] > y) && x < ((l[i + 2] - l[i]) * (y - l[i + 1])) / (l[i + 3] - l[i + 1]) + l[i]) n += l[i + 1] > l[i + 3] ? 1 : -1; return n !== 0; }
     let hit = false;
     for (let i = 0; i < l.length; i += 4) if ((l[i + 1] > y) !== (l[i + 3] > y) && x < ((l[i + 2] - l[i]) * (y - l[i + 1])) / (l[i + 3] - l[i + 1]) + l[i]) hit = !hit;
     return hit;
@@ -162,22 +166,26 @@ function setInside(outer, edges, box, options, near) {
   if (!(wide > 0 && tall > 0)) throw new Error('english-scroll: inner has no area');
   let [x, y, across] = options.innerBox ?? [x0, y0, wide];
   if (drawing && !options.innerBox) { // the roomiest place, the nearer the middle the better
-    let best = -Infinity, room = 0;
-    for (let j = 1; j < 60; j++) for (let i = 1; i < 60; i++) {
-      const p = lerp(box.x0, box.x1, i / 60), q = lerp(box.y0, box.y1, j / 60);
-      if (!inside(outer, p, q)) continue;
-      const d = edgeDistance(edges, p, q), good = d - 0.05 * hypot(p - (box.x0 + box.x1) / 2, q - (box.y0 + box.y1) / 2);
-      if (good > best) { best = good; room = d; [x, y] = [p, q]; }
-    }
-    across = (wide * room * 0.95) / hypot(wide, tall);
+    let best = 0;
+    const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, places = [];
+    for (let j = 1; j < 40; j++) for (let i = 1; i < 40; i++) places.push([lerp(box.x0, box.x1, i / 40), lerp(box.y0, box.y1, j / 40)]);
+    const holds = (p, q, w) => { const h = (w * tall) / wide; for (let i = 0; i <= 10; i++) for (const [a, b] of [[i / 10, 0], [i / 10, 1], [0, i / 10], [1, i / 10]]) if (!inside(outer, p + (a - 0.5) * w, q + (b - 0.5) * h)) return false; return true; };
+    for (const [p, q] of places.sort((a, b) => hypot(a[0] - cx, a[1] - cy) - hypot(b[0] - cx, b[1] - cy))) while (holds(p, q, max(best * 1.03, (box.x1 - box.x0) / 100))) { best = max(best * 1.03, (box.x1 - box.x0) / 100); [x, y] = [p, q]; }
+    if (!best) throw new Error('english-scroll: no room for inner; say where with innerBox');
+    across = best * 0.6;
     x -= across / 2; y -= (across * tall) / wide / 2;
   }
-  const k = across / wide, rings = from.map(r => r.map(([a, b]) => [x + (a - x0) * k, y + (b - y0) * k])), sides = toEdges(rings).filter(e => e.len > 0), halo = options.halo ?? near * 0.16;
+  const k = across / wide, rings = from.map(r => r.map(([a, b]) => [x + (a - x0) * k, y + (b - y0) * k])), sharp = options.corners === 'sharp', halo = options.halo ?? near * (sharp ? 0.09 : 0.16);
   if (!(halo > near * 0.05)) throw new Error('english-scroll: halo is too narrow for the border round what is inside');
-  const step = max(halo / 6, max(across, across * tall / wide) / 400), filled = drawing ? (a, b) => wound(rings, a, b) : (a, b) => inside(rings, a, b);
-  const outline = silhouette(rings, filled, (a, b) => edgeDistance(sides, a, b), halo, step).filter(r => abs(signedArea(r)) > near * near);
-  const main = max(...outline.map(r => abs(signedArea(r)))), hand = Math.sign(signedArea(outline.find(r => abs(signedArea(r)) === main)));
-  const keep = outline.filter(r => Math.sign(signedArea(r)) === hand || abs(signedArea(r)) > near * near * 1.2).map(r => thinned([...r, r[0]], step * 0.06).slice(0, -1));
+  const step = max(halo / (sharp ? 16 : 6), max(across, across * tall / wide) / (sharp ? 1600 : 400)), filled = bands(rings, drawing), hand = list => Math.sign(signedArea(list.reduce((a, r) => (abs(signedArea(r)) > abs(signedArea(a)) ? r : a))));
+  const far = reckoner(rings, step * 8), tidy = r => cornered(thinned([...r, r[0]], step * (sharp ? 0.3 : 0.06)).slice(0, -1), sharp ? step * 5 : 0);
+  let away = far;
+  if (sharp) { // corners as sharp as can be: from inside the shape's own rounding, out again without any
+    const off = (options.unround ?? 0) * k, core = silhouette(rings, filled, far, -off, step).filter(r => r.length > 8).map(tidy).filter(r => r.length > 2);
+    if (core.length) { const from = reckoner(core, step * 8, 3, hand(core)); away = (x, y) => (filled(x, y) ? far(x, y) : min(from(x, y) - off, far(x, y) + halo * 0.3)); }
+  }
+  const outline = silhouette(rings, filled, away, halo, step, halo * (sharp ? 3 : 1)), out = hand(outline);
+  const keep = outline.filter(r => Math.sign(signedArea(r)) === out || abs(signedArea(r)) > near * near * 1.2).map(tidy);
   if (keep.flat().some(p => !inside(outer, ...p) || edgeDistance(edges, ...p) < near * 0.12)) throw new Error('english-scroll: inner does not lie wholly inside the shape');
   return { rings, keep, rule: drawing ? 'nonzero' : 'evenodd' };
 }
@@ -659,7 +667,7 @@ export function englishScroll(input, options = {}) {
   });
   const border = outer.map(path).join(''), pad = size * 0.16, across = box.x1 - box.x0 + 2 * pad, down = box.y1 - box.y0 + 2 * pad;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${+across.toPrecision(8)}" height="${+down.toPrecision(8)}" viewBox="${[-pad, -pad, across, down].map(v => round(v / unit)).join(' ')}">`
-    + `<g fill="none" stroke-linejoin="round"><path stroke="${ink}" stroke-width="250" d="${border}"/><path stroke="${paper}" stroke-width="167" d="${border}"/></g>`
+    + `<g fill="none" stroke-linejoin="${options.corners === 'sharp' ? 'miter' : 'round'}"><path stroke="${ink}" stroke-width="250" d="${border}"/><path stroke="${paper}" stroke-width="167" d="${border}"/></g>`
     + `<g fill="${ink}"><path fill-rule="evenodd" d="${border}"/>${drawn.join('')}${inner ? `<path fill="${paper}" fill-rule="evenodd" d="${inner.keep.map(path).join('')}"/><path fill-rule="${inner.rule}" d="${inner.rings.map(path).join('')}"/>` : ''}</g></svg>\n`;
   const routes = forms.flatMap(f => (f.kind === 'scroll' ? [f.line] : f.lines).map(points => ({ id: f.id, parent: f.parent?.id ?? null, kind: f.kind, points })));
   const covered = forms.reduce((a, f) => { let s = 0; f.outline.forEach(([x, y], i, o) => { const [u, v] = o[(i + 1) % o.length]; s += x * v - u * y; }); return a + abs(s) / 2; }, 0) / area;
@@ -677,13 +685,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     if (name === 'inner') options.inner = readFileSync(value, 'utf8');
     else if (name === 'inner-box') options.innerBox = value.split(',').map(Number);
     else if (name === 'motifs') options.motifs = value === 'none' ? [] : value.split(',');
-    else options[name] = /^(size|detail|seed|margin|limit|halo)$/.test(name) ? Number(value) : value;
+    else options[name] = /^(size|detail|seed|margin|limit|halo|unround)$/.test(name) ? Number(value) : value;
   }
   if (files.length !== 2) {
-    console.error('node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--motifs curl,bud,blossom,berries|none]');
+    console.error('node build/english-scroll.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,blossom,berries|none] [--text "words" --font font.ttf]');
     process.exit(1);
   }
-  const { svg, stats } = englishScroll(JSON.parse(readFileSync(files[0], 'utf8')), options);
+  if (options.text) options.inner = (await import('./text-path.mjs')).textPath(options.text, options.font ?? fileURLToPath(new URL('../styles/fonts/FrankRuhl.ttf', import.meta.url)));
+  const shape = readFileSync(files[0], 'utf8'), { svg, stats } = englishScroll(/\.svg$/i.test(files[0]) ? readSvg(shape) : JSON.parse(shape), options);
   writeFileSync(files[1], svg);
   console.log(stats);
 }

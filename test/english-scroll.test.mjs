@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { englishScroll, inside } from '../build/english-scroll.mjs';
 import { MOTIF_NAMES } from '../build/scroll-motifs.mjs';
-import { readPath, signedArea } from '../build/svg-shape.mjs';
+import { textPath } from '../build/text-path.mjs';
+import { readPath, readSvg, signedArea } from '../build/svg-shape.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -44,6 +46,9 @@ const jobs = [
   ['one scroll', square, 0.6, { size: 1000 }],
   ['a logo inside', [[0, 0], [150, 0], [150, 100], [0, 100]], 0.65, { inner: mark }],
   ['a ring inside, and scroll in that', scaled(3), 0.65, { inner: O, innerBox: [60, 60, 180], size: 26 }],
+  ['inside a logo', readSvg(mark), 0.6, { size: 70 }],
+  ['a sharp line round a logo', [[0, 0], [150, 0], [150, 100], [0, 100]], 0.6, { inner: mark, corners: 'sharp', unround: 15 }],
+  ['round words', [[0, 0], [200, 0], [200, 100], [0, 100]], 0.6, { inner: textPath('два\nслова', fileURLToPath(new URL('../styles/fonts/EBGaramond.ttf', import.meta.url))), corners: 'sharp' }],
   ['leaves alone', square, 0.7, { motifs: [] }],
 ];
 for (let seed = 1; seed <= 20; seed++) {
@@ -73,6 +78,10 @@ if (isMainThread) {
   assert.ok(held.forms.every(f => f.body.every(([x, y]) => Math.abs(Math.hypot(x - 50, y - 50) - 17) > 5)), 'scroll over what is inside');
   assert.throws(() => englishScroll(square, { inner: round8, innerBox: [80, 80, 44] }), /wholly inside/);
   assert.throws(() => englishScroll(square, { inner: '<svg><path transform="scale(2)" d="M0 0h9v9z"/></svg>' }), /transforms/);
+  // A square's line is a square, if sharp; and words the font hasn't the letters for are refused.
+  const boxed = englishScroll(square, { inner: [scaled(0.4, 30, 30)], corners: 'sharp', halo: 2 }).plan.rings[1];
+  for (const x of [28, 72]) for (const y of [28, 72]) assert.ok(boxed.some(p => Math.hypot(p[0] - x, p[1] - y) < 0.1), `no sharp corner at ${x}, ${y}`);
+  assert.throws(() => textPath('漢字', fileURLToPath(new URL('../styles/fonts/FrankRuhl.ttf', import.meta.url))), /not every letter/);
   assert.throws(() => englishScroll(square, { motifs: ['dragon'] }), /no motif/);
   assert.deepEqual(readPath('M1 1h2v2H1zm5 5l1 0 0 1z').map(r => r.length), [4, 3]);
   assert.ok(Math.abs(Math.abs(signedArea(readPath('M0 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 1e-3)[0])) - 25 * Math.PI) < 0.05, 'an arc is not round');

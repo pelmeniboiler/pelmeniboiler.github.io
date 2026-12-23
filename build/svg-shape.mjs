@@ -75,11 +75,15 @@ export function readSvg(text) {
 
 // The line that runs round a shape at a distance, as rings: outer ones and the holes in them. filled(x, y) says what is
 // inside the shape, distance(x, y) how far its edge is.
-export function silhouette(rings, filled, distance, away, step) {
-  const all = rings.flat(), x0 = all.reduce((a, p) => min(a, p[0]), Infinity) - away - 2 * step, y0 = all.reduce((a, p) => min(a, p[1]), Infinity) - away - 2 * step;
-  const wide = ceil((all.reduce((a, p) => max(a, p[0]), -Infinity) + away + 2 * step - x0) / step) + 1, tall = ceil((all.reduce((a, p) => max(a, p[1]), -Infinity) + away + 2 * step - y0) / step) + 1;
+export function silhouette(rings, filled, distance, away, step, room = away) {
+  const all = rings.flat(), x0 = all.reduce((a, p) => min(a, p[0]), Infinity) - max(0, room) - 2 * step, y0 = all.reduce((a, p) => min(a, p[1]), Infinity) - max(0, room) - 2 * step;
+  const wide = ceil((all.reduce((a, p) => max(a, p[0]), -Infinity) + max(0, room) + 2 * step - x0) / step) + 1, tall = ceil((all.reduce((a, p) => max(a, p[1]), -Infinity) + max(0, room) + 2 * step - y0) / step) + 1;
   const v = new Float64Array(wide * tall);
-  for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) { const x = x0 + i * step, y = y0 + j * step; v[j * wide + i] = (filled(x, y) ? -distance(x, y) : distance(x, y)) - away || 1e-12; }
+  const value = (x, y) => (filled(x, y) ? -distance(x, y) : distance(x, y)) - away || 1e-12, T = 8;
+  for (let q = 0; q < tall; q += T) for (let p = 0; p < wide; p += T) { // a tile that the line can't come through is all one
+    const middle = value(x0 + (p + T / 2) * step, y0 + (q + T / 2) * step), all = abs(middle) > T * step * 1.2;
+    for (let j = q; j < min(tall, q + T); j++) for (let i = p; i < min(wide, p + T); i++) v[j * wide + i] = all ? middle : value(x0 + i * step, y0 + j * step);
+  }
   // Marching squares: each crossed side of a cell is a point, kept once; each cell joins two, or four in pairs.
   const next = new Map(), at = new Map(), side = (i, j, down) => {
     const k = (j * wide + i) * 2 + down, a = v[j * wide + i], b = down ? v[(j + 1) * wide + i] : v[j * wide + i + 1], t = a / (a - b);
@@ -101,13 +105,54 @@ export function silhouette(rings, filled, distance, away, step) {
   return out;
 }
 
-export const signedArea = ring => ring.reduce((a, [x, y], i) => { const [u, v] = ring[(i + 1) % ring.length]; return a + (x - ring[0][0]) * (v - ring[0][1]) - (u - ring[0][0]) * (y - ring[0][1]); }, 0) / 2;
-// Inside as SVG fills by itself: wound round at all.
-export const wound = (rings, x, y) => {
-  let n = 0;
-  for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, ay] = ring[j], [bx, by] = ring[i];
-    if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) n += by > ay ? 1 : -1;
+// Corners cut off by the grid, or by a last trace of rounding, put back: a few very short sides, short long together at
+// most, between two longer ones, that all turn the same way.
+export function cornered(ring, short) {
+  const n = ring.length, side = i => { const a = ring[(i + n) % n], b = ring[(i + 1 + n) % n]; return [b[0] - a[0], b[1] - a[1]]; }, turn = ([a, b], [c, d]) => atan2(a * d - b * c, a * c + b * d), gone = new Set(), put = new Map();
+  if (n < 5 || !short) return ring;
+  for (let i = 0; i < n; i++) {
+    const a = side(i - 1);
+    if (hypot(...a) <= short || gone.has(i)) continue;
+    let long = 0, all = turn(a, side(i)), k = i, same = true;
+    while (hypot(...side(k)) <= short && long <= short && k < i + 12) { long += hypot(...side(k)); const t = turn(side(k), side(k + 1)); same &&= t * all > 0; all += t; k++; }
+    if (k === i || !same || long > short || abs(all) < 0.5 || abs(all) > 2.6) continue;
+    const c = side(k), p = ring[i], q = ring[k % n], f = ((q[0] - p[0]) * c[1] - (q[1] - p[1]) * c[0]) / (a[0] * c[1] - a[1] * c[0]);
+    if (!(f > 0) || f * hypot(...a) > short * 3) continue;
+    put.set(i, [p[0] + a[0] * f, p[1] + a[1] * f]);
+    for (let m = i + 1; m <= k; m++) gone.add(m % n);
   }
-  return n !== 0;
-};
+  return ring.map((p, i) => put.get(i) ?? p).filter((_, i) => !gone.has(i) || put.has(i));
+}
+
+// How far a point is from the edge of a shape, looked up in blocks, with only the sides that can matter in each.
+export function reckoner(rings, block, mitre = 0, hand = 1) {
+  const all = rings.flatMap(r => {
+    const p = r.filter((q, i) => { const o = r[(i + 1) % r.length]; return q[0] !== o[0] || q[1] !== o[1]; });
+    const way = p.map((a, i) => { const b = p[(i + 1) % p.length], d = hypot(b[0] - a[0], b[1] - a[1]); return { ax: a[0], ay: a[1], ux: (b[0] - a[0]) / d, uy: (b[1] - a[1]) / d, len: d }; });
+    way.forEach((e, i) => { e.next = way[(i + 1) % way.length]; e.juts = (e.ux * e.next.uy - e.uy * e.next.ux) * hand > 0; });
+    return way;
+  });
+  const far = (e, x, y) => { const t = max(0, min(e.len, (x - e.ax) * e.ux + (y - e.ay) * e.uy)); return hypot(x - e.ax - e.ux * t, y - e.ay - e.uy * t); }, blocks = new Map();
+  // The sides that matter in a block are found among those that matter in the larger one it lies in.
+  const about = (i, j, size, level) => {
+    const k = `${level} ${i} ${j}`;
+    if (!blocks.has(k)) {
+      const from = level < 3 ? about(Math.floor(i / 6), Math.floor(j / 6), size * 6, level + 1) : all, d = from.map(e => far(e, (i + 0.5) * size, (j + 0.5) * size)), least = d.reduce((a, b) => min(a, b), Infinity) + size * 0.75;
+      blocks.set(k, from.filter((_, n) => d[n] <= least * max(1, mitre) + size * 0.75));
+    }
+    return blocks.get(k);
+  };
+  return (x, y) => {
+    const near = about(Math.floor(x / block), Math.floor(y / block), block, 0);
+    let best = Infinity;
+    for (const e of near) {
+      const d = far(e, x, y), f = e.next, past = (x - f.ax) * e.ux + (y - f.ay) * e.uy, before = (x - f.ax) * f.ux + (y - f.ay) * f.uy;
+      // Round a corner that juts out, as far as from the nearer to its two sides drawn on: so a line round it keeps the corner.
+      if (mitre && e.juts && past >= 0 && before <= 0) best = min(best, max(hypot(x - f.ax, y - f.ay) / mitre, hand * ((x - f.ax) * e.uy - (y - f.ay) * e.ux), hand * ((x - f.ax) * f.uy - (y - f.ay) * f.ux)));
+      else best = min(best, d);
+    }
+    return best;
+  };
+}
+
+export const signedArea = ring => ring.reduce((a, [x, y], i) => { const [u, v] = ring[(i + 1) % ring.length]; return a + (x - ring[0][0]) * (v - ring[0][1]) - (u - ring[0][0]) * (y - ring[0][1]); }, 0) / 2;
