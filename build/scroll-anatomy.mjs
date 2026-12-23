@@ -199,11 +199,56 @@ const flat = (t, u) => { const r = lerp(lineRadius(t), lineRadius(t + 360), u); 
 const TURN = 27.29296;
 const page = ([x, y]) => { const a = (TURN - atan2(y, x) / DEG) * DEG, r = hypot(x, y); return [r * cos(a), r * sin(a)]; };
 
+// ---- how the leaves are shared out ----
+// No two scrolls of an engraver's have the same leaves. The cut the tail ends at, the last one and the eye stay as they
+// were measured; between them stand more leaves or fewer, wider or narrower. A cut that stands between two measured ones is
+// drawn between them, and what is in a leaf, its thorn and the veins at its root, keeps its place between the leaf's two
+// edges at every depth, so nothing that lay clear of anything comes to cross it.
+const EYEWARD = [...EYE.far.lane, [249, 0.36], [254, 0.42], [261, 0.5], [267, 0.6], [272, 0.7], [275, 0.8], [276, 1]];
+const across = (pts, u) => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= u) return lerp(pts[i - 1][0], pts[i][0], clamp((u - pts[i - 1][1]) / (pts[i][1] - pts[i - 1][1] || 1), 0, 1)); return pts.at(-1)[0]; };
+const between = (a, b, k) => { // two edges, depth for depth
+  const deep = (p, w) => lerp(p[0][1], p.at(-1)[1], w), n = 17;
+  return Array.from({ length: n }, (_, i) => { const w = i / (n - 1); return [lerp(across(a, deep(a, w)), across(b, deep(b, w)), k), lerp(deep(a, w), deep(b, w), k)]; });
+};
+const cutAt = (x, wide) => {
+  const i = min(CUTS.length - 2, Math.floor(x)), k = x - i, c = { far: between(CUTS[i].far, CUTS[i + 1].far, k), near: between(CUTS[i].near, CUTS[i + 1].near, k) };
+  const mid = (across(c.far, 0.6) + across(c.near, 0.6)) / 2, about = pts => pts.map(([t, u]) => [mid + (t - mid) * wide, u]);
+  return { far: about(c.far), near: about(c.near) };
+};
+// The fewest leaves more than the sheet's, for each length of tail: a leaf wider than that has no shape.
+export const FEWEST = [-1, 0, 0];
+// The leaves of one scroll: cuts, thorns (a list for each leaf) and roots. leaves is how many more than on the sheet, less
+// than none for fewer; rnd gives numbers from 0 to 1.
+export function share(first, leaves, rnd) {
+  const last = CUTS.length - 1, inner = max(0, last - first - 1 + leaves), wide = (last - first) / (inner + 1), at = [first];
+  for (let i = 1; i <= inner; i++) at.push(first + wide * (i + (rnd() - 0.5) * 0.34));
+  at.push(last);
+  const cuts = at.map((x, i) => (i === 0 || i === at.length - 1 ? CUTS[x] : cutAt(x, lerp(1, wide, 0.7))));
+  const thorns = [], roots = [];
+  at.forEach((x, i) => {
+    if (i === at.length - 1) { thorns.push([THORNS[last]]); roots.push(ROOTS[last]); return; }
+    // The measured leaf that stands nearest lends what is in it.
+    const like = clamp(Math.floor((x + at[i + 1]) / 2), first, last - 1), a = CUTS[like].near, b = CUTS[like + 1].far, c = cuts[i].near, d = cuts[i + 1].far;
+    const place = (shift = 0, small = 1) => ([t, u]) => {
+      const v = (t - across(a, u)) / (across(b, u) - across(a, u)) + shift, q = 1 - (1 - u) * small;
+      return [across(c, q) + v * (across(d, q) - across(c, q)), q];
+    };
+    const size = (at[i + 1] - x), deep = 0.82 + rnd() * 0.26;
+    const claw = (shift, small) => THORNS[like].map(side => side.map(place(shift, small)));
+    // The last is the one the tip's veins lie up to. A wide leaf rolls over in three lobes, a narrow one now and then in one.
+    thorns.push(size > 1.2 ? [claw(-0.24, deep * 0.72), claw(0.06, deep)] : size < 0.85 && rnd() < 0.3 ? [] : [claw(0, deep)]);
+    roots.push(ROOTS[like].map(v => v.map(place())));
+  });
+  return { cuts, thorns, roots };
+}
+const SHEET = first => ({ cuts: CUTS.slice(first), thorns: THORNS.slice(first).map(t => [t]), roots: ROOTS.slice(first) });
+
 // One scroll. pos(t, r) gives a point: t degrees, r in the circle's radii; it must keep shapes (turn, scale, mirror).
 // unit is the circle's radius in pos's terms, centre is the line, [x, y, half width]; ink the cuts
 // and thorns, hair the veins, as outlines. first is the cut the tail ends at: 0 has every leaf, 1 and 2 a shorter tail.
 // detail is how heavy the veins are, and how few: 1 as on the sheet, 2 twice as thick and every other one, 0 none.
-export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 0 }) {
+// leaves is how they are shared out, from share(); without it they are as on the sheet.
+export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 0, leaves = SHEET(first) }) {
   const out = ([x, y]) => pos(atan2(y, x) / DEG, hypot(x, y)), lane = pts => { // close steps in the lane, so that a long run bends with it
     const bend = roundish(pts), n = (pts.length - 1) * 12;
     return Array.from({ length: n + 1 }, (_, i) => flat(...bend(i / 12)));
@@ -211,14 +256,14 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
   const centre = [], ink = [], hair = [], veins = [];
   for (let i = 0; i <= 900; i++) { const t = lerp(tail, LINE_END - 5, i / 900); centre.push([...pos(t, lineRadius(t)), unit * lerp(0.0235, 0.018, clamp(t / 500, 0, 1)) * lerp(1, 0.4, clamp((t - LINE_END + 30) / 25, 0, 1))]); }
 
-  const cuts = CUTS.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
-  cuts.forEach((c, i) => { if (i > first || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
+  const cuts = leaves.cuts.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
+  cuts.forEach((c, i) => { if (i > 0 || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
   const { far, ball, near, veins: strands } = EYE;
   const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(smoothly(ball.map(page)), 0.012), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
   ink.push([...eye.far, ...eye.ball, ...eye.near.slice().reverse()].map(out));
   cuts.push(eye);
-  const thorns = THORNS.map(([lobe, under]) => ({ lobe: even(lane(lobe), 0.01), under: even(lane(under), 0.01) }));
-  for (const { lobe, under } of thorns.slice(first)) ink.push([...lobe, ...under].map(out));
+  const thorns = leaves.thorns.flat().map(([lobe, under]) => ({ lobe: even(lane(lobe), 0.01), under: even(lane(under), 0.01), foot: Array.from({ length: 9 }, (_, i) => flat(lerp(under.at(-1)[0], lobe[0][0], i / 8), 1)) }));
+  for (const { lobe, under, foot } of thorns) ink.push([...lobe, ...under, ...foot].map(out)); // its foot follows the coil
   const edges = [...cuts.flatMap(c => [c.far, c.near]), ...thorns.flatMap(t => [t.lobe, t.under])];
   if (!detail) return { centre, ink, hair, veins, edges };
 
@@ -237,19 +282,18 @@ export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 
   };
   // A leaf's veins keep the bend of its far edge, and so hook at the coil as that does; they lie evenly from there to its
   // near edge at the root, and to the thorn in the tip.
-  const across = (pts, u) => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= u) return lerp(pts[i - 1][0], pts[i][0], clamp((u - pts[i - 1][1]) / (pts[i][1] - pts[i - 1][1] || 1), 0, 1)); return pts.at(-1)[0]; };
-  THORNS.forEach(([, under], i) => {
-    if (i < first) return;
-    const a = CUTS[i].near, b = CUTS[i + 1]?.far ?? [...EYE.far.lane, [249, 0.36], [254, 0.42], [261, 0.5], [267, 0.6]], wave = q => 0.5 + 0.5 * sin(q * 2.4 + 1 + i);
+  leaves.cuts.forEach(({ near: a }, i) => {
+    const b = leaves.cuts[i + 1]?.far ?? EYEWARD, under = leaves.thorns[i].at(-1)?.[1] ?? a, wave = q => 0.5 + 0.5 * sin(q * 2.4 + 1 + i + first);
     const back = single(b), front = single(a.filter(p => p[1] < 0.62)), tip = back(0.93) - across(under, 0.93);
-    const run = (v, from, to) => even(lane(Array.from({ length: 7 }, (_, j) => {
-      const u = lerp(from, to, j / 6), k = clamp((u - 0.3) / 0.6, 0, 1);
-      return [back(u) - (1 - v) * lerp(back(min(u, 0.6)) - front(min(u, 0.6)), tip, k * k * (3 - 2 * k)), u];
-    })), 0.05);
-    ROOTS[i].forEach((pts, q) => stroke(even(lane(pts), 0.05), 0.0062 - 0.0011 * q));
-    if (i === 4) return; // its tip is in the eye
+    const strand = (v, u) => { const k = clamp((u - 0.3) / 0.6, 0, 1); return back(u) - (1 - v) * lerp(back(min(u, 0.6)) - front(min(u, 0.6)), tip, k * k * (3 - 2 * k)); };
+    const run = (v, from, to) => { // lifted before either edge of the leaf, where that bulges into its way
+      for (let u = from - 0.1; u > to; u -= 0.02) if (strand(v, u) < across(a, u) + 3.5 || strand(v, u) > across(b, u) - 1) { to = u + 0.05; break; }
+      return from - to > 0.14 ? even(lane(Array.from({ length: 7 }, (_, j) => { const u = lerp(from, to, j / 6); return [strand(v, u), u]; })), 0.05) : null;
+    };
+    leaves.roots[i].forEach((pts, q) => stroke(even(lane(pts), 0.05), 0.0062 - 0.0011 * q));
+    if (i === leaves.cuts.length - 1) return; // its tip is in the eye
     const n = clamp(Math.round(tip / 6.5), 3, 6);
-    for (let q = 1; q <= n; q++) stroke(run((q - 0.1) / (n + 0.6), 0.985, (i ? lerp(0.7, 0.36, q / n) : lerp(0.72, 0.5, q / n)) + 0.12 * wave(q)), 0.0056);
+    for (let q = 1; q <= n; q++) { const v = run((q - 0.1) / (n + 0.6), 0.985, (i + first ? lerp(0.7, 0.36, q / n) : lerp(0.72, 0.5, q / n)) + 0.12 * wave(q)); if (v) stroke(v, 0.0056); }
   });
   for (const [w, pts] of strands) stroke(even(smoothly(pts.map(page)), 0.02), w);
   return { centre, ink, hair, veins, edges };

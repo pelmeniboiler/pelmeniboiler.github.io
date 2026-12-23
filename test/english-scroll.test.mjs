@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
-import { englishScroll } from '../build/english-scroll.mjs';
+import { englishScroll, inside } from '../build/english-scroll.mjs';
 import { review, reviewAll } from '../build/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -85,6 +85,18 @@ if (isMainThread) {
   // And no two scrolls of a fill are the same scroll.
   const looks = fineTool.forms.filter(f => f.kind === 'scroll').map(f => f.line.filter((_, i) => i % 20 === 0).map(([x, y], _, l) => (Math.hypot(x - l[0][0], y - l[0][1]) / f.r).toFixed(2)).join());
   assert.equal(new Set(looks).size, looks.length, 'the same scroll twice');
+  // A leaf's veins lie in the leaf, and come out of the dark: each starts at a cut or at the leaf's own edge.
+  const close = (p, lines) => Math.min(...lines.flatMap(l => l.map((a, i) => {
+    const b = l[(i + 1) % l.length], d = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / d)) : 0;
+    return Math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1]));
+  })));
+  let shaded = 0;
+  for (const f of fineTool.forms.filter(f => f.kind === 'leaf')) for (const v of f.veins) {
+    shaded++;
+    assert.ok(v.filter(p => inside([f.outline], ...p)).length > v.length * 0.85, 'a vein runs out of its leaf');
+    assert.ok(close(v[0], [f.outline, ...f.cuts]) < fineTool.stats.detail * 1.25, 'a vein starts in the light');
+  }
+  assert.ok(shaded > 20, 'the leaves are not shaded');
   const low = Math.min(...results.map(r => r.covered));
   console.log(`english scroll: ${results.length} shapes filled, ${(low * 100).toFixed(0)}% covered at the least; ${fine.scrolls} scrolls in the finest`);
 } else {

@@ -21,7 +21,7 @@
 
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { engraveScroll, lineRadius, outline, even, FEET, DEG } from './scroll-anatomy.mjs';
+import { engraveScroll, lineRadius, outline, share, even, FEET, FEWEST, DEG } from './scroll-anatomy.mjs';
 
 const { PI, min, max, abs, cos, sin, hypot, floor, ceil, sqrt, atan2, round } = Math;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -474,27 +474,34 @@ export function englishScroll(input, options = {}) {
     // along one, from s0 to s1, half as wide as h says.
     const roomy = (between, many) => { let s = step; while (s < longest && between * apart(s) < many * detail) s += step * 0.5; return s; };
     const sliver = (k, s0, s1, h) => {
-      const side = way => Array.from({ length: 15 }, (_, i) => { const s = lerp(s0, s1, i / 14); return arc(b, k + (way * h(i / 14)) / apart(s), s); });
+      const side = way => Array.from({ length: 15 }, (_, i) => { const s = lerp(s0, s1, i / 14); return arc(b, (typeof k === 'function' ? k(i / 14) : k) + (way * h(i / 14)) / apart(s), s); });
       return [...side(-1), ...side(1).reverse()];
     };
     run.forEach((l, i) => {
       shape.push(...l.pts);
       const next = run[i + 1], bend = (l.k1 - l.k0) / 2;
       lines.push(edge((l.k0 + l.k1) / 2, l.s * 0.95));
+      let cutFrom = 0;
       if (next) { // the cut between two lobes: a hair at the root, open into the notch
         const s1 = min(l.s, next.s) * 0.86, s0 = max(s1 * 0.2, roomy(bend * 2, 2.4)), w = clamp(bend * apart(s1) * 0.12, detail * 0.35, detail * 0.8);
+        cutFrom = s0;
         if (s1 - s0 > detail * 2) cuts.push(sliver(l.k1, s0, s1, q => w * q ** 1.2 * min(1, (1 - q) * 3)));
       }
-      const count = clamp(floor((2 * bend * apart(l.s)) / (detail * 3.6)), 0, 3), each = (l.k1 - l.k0) / (count + 1);
-      for (let q = 1; q <= count; q++) { // veins, out of the dark at the root
-        const s0 = max(l.s * 0.2, roomy(each, 1.5)), s1 = l.s * (0.8 - 0.14 * abs(q - 1 - (count - 1) / 2) - 0.1 * (q % 2));
-        if (s1 - s0 > detail * 3) veins.push(sliver(l.k0 + each * q, s0, s1, t => detail * 0.32 * (1 - t) ** 0.7 * min(1, 0.2 + t * 4)));
+      // Its veins come out of the dark, as a scroll's do: each leaves the cut beside the lobe, or the last lobe's own side,
+      // the innermost lowest down, and runs up into the lobe, thinning into the light.
+      const wide = 2 * bend, count = clamp(floor((wide * apart(l.s * 0.75)) / (detail * 2.1)) - 1, 0, 4);
+      const low = next ? cutFrom + l.s * 0.03 : max(l.s * 0.22, roomy(wide, 3)), high = min(l.s, next ? next.s : l.s) * 0.66;
+      for (let q = 1; q <= count; q++) {
+        const s0 = lerp(high, low, count > 1 ? (q - 1) / (count - 1) : 0.6), s1 = l.s * (0.88 - 0.06 * abs(q - 1.6) - 0.05 * (q % 2)), aside = (wide * q) / (count + 1.5);
+        if (s1 - s0 > detail * 3.5) veins.push(sliver(t => l.k1 - aside * (1 - (1 - t) ** 1.8), s0, s1, t => detail * 0.33 * (1 - t) ** 0.75 * min(1, 0.1 + t * 7)));
       }
     });
     shape.push(...edge(run.at(-1).k1, run.at(-1).s * 0.61).reverse());
     // All one line, with no corner where a lobe leaves the side.
     const soft = min(0.026, (run.reduce((a, l) => max(a, l.s), 0) / size) * 0.055), whole = thinned(even(shape.map(q => [q[0] / size, q[1] / size]), soft, soft / 4).map(q => [q[0] * size, q[1] * size]), size * 0.0004);
-    return { id: forms.length, kind: 'leaf', parent: b.parent, dir: b.dir, outline: whole, body: whole, cuts, veins, lines, sides: [edge(run[0].k0, run[0].s * 0.7), edge(run.at(-1).k1, run.at(-1).s * 0.6)], foot: [b.x, b.y, b.ux, b.uy] };
+    // A vein that would begin in the light, or run out of the leaf, is not cut.
+    const dark = toEdges([whole, ...cuts]).filter(e => e.len > 0), kept = veins.filter(v => edgeDistance(dark, ...v[0]) < detail * 1.2 && v.filter(p => inside([whole], ...p)).length > v.length * 0.88);
+    return { id: forms.length, kind: 'leaf', parent: b.parent, dir: b.dir, outline: whole, body: whole, cuts, veins: kept, lines, sides: [edge(run[0].k0, run[0].s * 0.7), edge(run.at(-1).k1, run.at(-1).s * 0.6)], foot: [b.x, b.y, b.ux, b.uy] };
   };
   for (const f of forms) if (f.crook.length > 2) addBack(f, f.crook, f.dir, gap * 1.05 + ground.step * 0.5); // past the stem, which is marked that much fatter
   const hopes = heapOf(b => b.fan.area * (b.parent ? 1 : 0.7)), hope = b => { b.fan = fan(b); if (b.fan) hopes.push(b); };
@@ -526,17 +533,23 @@ export function englishScroll(input, options = {}) {
     }
     return /l$/.test(d) ? '' : d + 'z';
   };
-  const plates = new Map(), engraved = (heavy, first) => {
-    const k = `${heavy} ${first}`;
-    if (!plates.has(k)) plates.set(k, engraveScroll({ pos: (t, h) => [h * cos(t * DEG), h * sin(t * DEG)], detail: heavy, tail: FEET[first], first }));
-    return plates.get(k);
+  // How each scroll's leaves are shared out: large ones have more, small ones fewer. A few dozen patterns are engraved, and
+  // each scroll takes the one that has been used least.
+  const plates = new Map(), engraved = (heavy, first, r) => {
+    const big = r / size, more = max(FEWEST[first], big > 0.62 ? (rnd() < 0.55 ? 1 : 0) : big > 0.42 ? floor(rnd() * 3) - 1 : -1), k = `${heavy} ${first} ${more}`;
+    if (!plates.has(k)) plates.set(k, []);
+    const had = plates.get(k), least = had.length < 8 ? null : had.reduce((a, b) => (b.used < a.used ? b : a));
+    if (least) { least.used++; return least.plate; }
+    had.push({ used: 1, plate: engraveScroll({ pos: (t, h) => [h * cos(t * DEG), h * sin(t * DEG)], detail: heavy, tail: FEET[first], first, leaves: share(first, more, rnd) }) });
+    return had.at(-1).plate;
   };
   const drawn = forms.map(f => {
     if (f.kind === 'leaf') return `<path fill="${paper}" d="${path(f.outline)}"/><path d="${[...f.cuts, ...f.veins].map(p => path(turned(p))).join('')}"/>`;
     // Lines no finer than the detail: a smaller scroll has fewer veins, as heavy as a large one's; the smallest none.
-    const heavy = max(1, (detail * 0.55) / (f.r * 0.0124)), s = engraved(heavy > 2.6 ? 0 : ceil(heavy * 5) / 5, f.first);
+    const heavy = max(1, (detail * 0.55) / (f.r * 0.0124)), s = engraved(heavy > 2.6 ? 0 : ceil(heavy * 3) / 3, f.first, f.r);
+    // The line grows out of the stem's own edge.
     const w = lineOf(f.r), left = [], right = [];
-    s.centre.forEach(([x, y, h], i, c) => { const a = c[max(0, i - 1)], b = c[min(c.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / d) * h * w, ny = ((b[0] - a[0]) / d) * h * w; left.push([x + nx, y + ny]); right.push([x - nx, y - ny]); });
+    s.centre.forEach(([x, y, full], i, c) => { const h = full * min(1, i / 60), a = c[max(0, i - 1)], b = c[min(c.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / d) * h * w, ny = ((b[0] - a[0]) / d) * h * w; left.push([x + nx, y + ny]); right.push([x - nx, y - ny]); });
     const marks = [[...left, ...right.reverse()], ...s.ink, ...s.hair].map(p => path(turned(p.map(f.place)))).join('');
     return `<path fill="${paper}" d="${path(f.body)}"/><path d="${marks}"/>`;
   });
