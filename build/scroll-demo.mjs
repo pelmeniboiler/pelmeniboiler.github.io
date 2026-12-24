@@ -12,8 +12,8 @@ const worker = `
   let engine = null, set = 0;
   onmessage = ({ data: d }) => {
     if (d.fill) {
-      const t = performance.now(), { rings, seed, size, least = 0.6 } = d.fill;
-      try { const { pieces, plan } = scrollwork(rings, { seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...rings.flat().map(p => p[k]))), ms: performance.now() - t }); }
+      const t = performance.now(), { rings, seed, size, least = 0.6, composed } = d.fill;
+      try { const { pieces, plan } = scrollwork(rings, { composed, seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...rings.flat().map(p => p[k]))), ms: performance.now() - t }); }
       catch (e) { return postMessage({ n: d.n, error: e.message }); }
     }
     if (d.start) {
