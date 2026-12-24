@@ -6,6 +6,7 @@
 // A rule is something the eye found wrong once. What it can't measure is whether the sheet is good: look at it too.
 //   border   a form over the border, or cut off by it
 //   over     a form lying on another
+//   band     a form lying on a border that ought to have made way for it
 //   loose    a form that springs from nothing
 //   same     a scroll that coils the way its parent does, not the other
 //   kink     a stem that turns sharply where it parts from the back
@@ -28,7 +29,8 @@ export const SHAPES = {
 };
 
 export function review({ forms, plan }) {
-  const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0 }, notes = [];
+  const { rings, edges, size, box, gap, margin, detail } = plan, faults = { border: 0, over: 0, band: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0 }, notes = [], rails = (plan.lace?.lines ?? []).flatMap(l => l.slice(1).map((b, i) => { const a = l[i], len = hypot(b[0] - a[0], b[1] - a[1]) || 1e-9; return { ax: a[0], ay: a[1], bx: b[0], by: b[1], ux: (b[0] - a[0]) / len, uy: (b[1] - a[1]) / len, len }; }));
+  const plots = (plan.lace?.plots ?? []).map(ring => ({ ring, has: bands([ring]), box: ring.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]) }));
   let now = null, barest = null;
   const add = (kind, [x, y]) => { faults[kind]++; notes.push(`${kind} ${now?.kind ?? ''} at ${x.toPrecision(4)}, ${y.toPrecision(4)}`); };
   const cell = size * 0.3, grid = new Map(), key = (x, y) => floor((x - box.x0) / cell) * 1e6 + floor((y - box.y0) / cell);
@@ -46,9 +48,12 @@ export function review({ forms, plan }) {
     const [x, y, ux, uy] = f.foot;
     if (f.body.some(p => !free(...p) || edgeDistance(edges, ...p) < gap * 0.4)) add('border', f.body.find(p => !free(...p) || edgeDistance(edges, ...p) < gap * 0.4));
     // A foot may graze the back it leaves; past that, nothing of one form lies in another.
+    // Well in from the edge of the ground the border has: a point may graze that.
+    const on = f.body.find(p => plots.some(({ ring, box: [a, b, c, d], has }) => p[0] > a && p[0] < c && p[1] > b && p[1] < d && has(...p) && ring.every(([u, v], i) => { const [q, r] = ring[(i + 1) % ring.length], k = max(0, min(1, ((p[0] - u) * (q - u) + (p[1] - v) * (r - v)) / ((q - u) ** 2 + (r - v) ** 2 || 1))); return hypot(p[0] - u - (q - u) * k, p[1] - v - (r - v) * k) > gap * 0.6; })));
+    if (on) add('band', on);
     const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
     if (lies) add('over', lies);
-    if (f.eye || f.alone || (plan.axis && !f.parent && abs((x - plan.axis.c[0]) * sin(plan.axis.angle) - (y - plan.axis.c[1]) * cos(plan.axis.angle)) < size * 0.12)) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * (o.alone ? 0.3 : 0.12)) : edgeDistance(edges, x, y) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
+    if (f.eye || f.alone || (plan.axis && !f.parent && abs((x - plan.axis.c[0]) * sin(plan.axis.angle) - (y - plan.axis.c[1]) * cos(plan.axis.angle)) < size * 0.12)) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * (o.alone ? 0.3 : 0.12)) : min(edgeDistance(edges, x, y), rails.length ? edgeDistance(rails, x, y) : Infinity) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
     if (f.kind === 'scroll') {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
@@ -66,13 +71,14 @@ export function review({ forms, plan }) {
     let r = min(edgeDistance(edges, x, y), cell * 2);
     if (r / size <= faults.bare) continue;
     for (const d of near(x, y, 2)) r = min(r, hypot(d[0] - x, d[1] - y));
+    for (const { ring, has } of plots) { if (has(x, y)) r = 0; for (const p of ring) r = min(r, hypot(p[0] - x, p[1] - y)); }
     if (r / size > faults.bare && !forms.some(f => within(f, x, y))) { faults.bare = r / size; barest = [x, y]; }
   }
   return { faults, notes, barest };
 }
 
 export function reviewAll() {
-  const total = { border: 0, over: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
+  const total = { border: 0, over: 0, band: 0, loose: 0, same: 0, kink: 0, bent: 0, small: 0, bare: 0, covered: 1 }, notes = [], pictures = {};
   for (const [name, [shape, options]] of Object.entries(SHAPES)) {
     const out = englishScroll(shape, options), r = review(out);
     for (const k of Object.keys(r.faults)) total[k] = k === 'bare' ? max(total.bare, +r.faults.bare.toFixed(3)) : total[k] + r.faults[k];

@@ -1,7 +1,7 @@
 // Reading a shape before it is filled, as an engraver does: is it the same on both sides of a line, and of which?
 // What is made of that is in english-scroll.mjs (composed).
 
-const { PI, min, abs, cos, sin, hypot, sqrt } = Math;
+const { PI, min, max, abs, cos, sin, hypot, sqrt } = Math;
 
 const spread = (ring, many) => { // points evenly along a ring
   const n = ring.length, long = ring.map(([x, y], i) => hypot(ring[(i + 1) % n][0] - x, ring[(i + 1) % n][1] - y)), step = long.reduce((a, b) => a + b, 0) / many, out = [];
@@ -9,10 +9,10 @@ const spread = (ring, many) => { // points evenly along a ring
   ring.forEach(([x, y], i) => { const [u, v] = ring[(i + 1) % n]; for (; left < long[i]; left += step) out.push([x + ((u - x) * left) / long[i], y + ((v - y) * left) / long[i]]); left -= long[i]; });
   return out;
 };
+const holds = (r, [x, y]) => r.reduce((n, [a, b], i) => { const [c, d] = r[(i + 1) % r.length]; return n !== (b > y !== d > y && x < a + ((c - a) * (y - b)) / (d - b)); }, false);
 const middle = rings => { // the middle of the ground, and how much there is
   let a = 0, x = 0, y = 0;
   const [ox, oy] = rings[0][0];
-  const holds = (r, [x, y]) => r.reduce((n, [a, b], i) => { const [c, d] = r[(i + 1) % r.length]; return n !== (b > y !== d > y && x < a + ((c - a) * (y - b)) / (d - b)); }, false);
   rings.forEach(ring => {
     let s = 0, p = 0, q = 0;
     ring.forEach(([a0, b0], i) => { const [a1, b1] = ring[(i + 1) % ring.length], c = (a0 - ox) * (b1 - oy) - (a1 - ox) * (b0 - oy); s += c / 2; p += ((a0 + a1 - 2 * ox) * c) / 6; q += ((b0 + b1 - 2 * oy) * c) / 6; });
@@ -53,6 +53,20 @@ export function axisOf(rings, most = 0.045) {
 // How many times a shape comes round to itself in one full turn: { turns, c, frame, off }, about c; or null, if it doesn't.
 // Any triangle has three corners that should answer each other, so one that isn't even-sided is taken as an even one drawn
 // out: frame is how, as [a, b, c, d], from x and y to a x + b y and c x + d y. stretch is the most it may be drawn out by.
+// Whether a design should bloom from a middle or run round the edge. It blooms where there is a middle to bloom from: a hole; a shape
+// that comes round to itself three times or more; or one that is roomy, with no lobes of its own. A shape with lobes, such as a heart,
+// has a great scroll in each instead, and a long one has them all along it.
+export function blooms(rings, spun) {
+  if (spun?.turns > 2 || rings.some(r => rings.filter(o => o !== r && holds(o, r[0])).length % 2)) return true;
+  if (rings.length > 1) return false;
+  const ring = spread(rings[0], 160), area = abs(ringArea(ring)), pts = ring.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = pts => { const h = []; for (const p of pts) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); } return h.slice(0, -1); };
+  const hull = abs(ringArea([...half(pts), ...half(pts.slice().reverse())])), { c } = middle(rings);
+  // The widest circle about the middle, or near it, as a share of the whole.
+  let room = 0;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const p = [c[0] + (i * sqrt(area)) / 24, c[1] + (j * sqrt(area)) / 24]; room = max(room, min(...ring.map(q => hypot(q[0] - p[0], q[1] - p[1])))); }
+  return area > hull * 0.955 && (PI * room * room) / area > 0.42;
+}
+const ringArea = r => r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + (x - r[0][0]) * (v - r[0][1]) - (u - r[0][0]) * (y - r[0][1]); }, 0) / 2;
 export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.6, arms = 0 } = {}) {
   const { c, area } = middle(rings), breadth = sqrt(area), all = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)), hard = rings.flat().length < 40 ? rings.flat() : [];
   const differ = (n, [a, b, d, e], o) => {

@@ -53,7 +53,7 @@ test('how often a shape comes round to itself is found, and any triangle is thre
 });
 
 test('a triangle is three great scrolls, one the other turned, about a flower in the middle', () => {
-  const out = scrollwork([EVEN], { composed: true, seed: 1 }), lead = out.forms.filter(f => f.lead);
+  const out = scrollwork([EVEN], { composed: true, bloom: false, seed: 1 }), lead = out.forms.filter(f => f.lead);
   clean('triangle', out);
   assert.equal(lead.length, 3); assert.ok(lead.every(f => f.dir === lead[0].dir), 'all turning one way');
   const c = [500, (40 + 836 * 2) / 3], a = (2 * PI) / 3, spun = ([x, y]) => [c[0] + (x - c[0]) * cos(a) - (y - c[1]) * sin(a), c[1] + (x - c[0]) * sin(a) + (y - c[1]) * cos(a)];
@@ -90,4 +90,22 @@ test('and from every hole there is', () => {
 test('a hole and its copy are each cut out of their own flower', () => {
   const out = scrollwork([[[0, 0], [1000, 0], [1000, 640], [0, 640]], round(250, 320, 80), round(750, 320, 80)], { composed: true, bloom: true, seed: 1 }), ids = [...out.pieces.join('').matchAll(/ id="([^"]+)"/g)].map(m => m[1]), used = [...out.pieces.join('').matchAll(/url\(#([^)]+)\)/g)].map(m => m[1]);
   assert.ok(ids.length >= 2); assert.equal(new Set(ids).size, ids.length); assert.deepEqual([...used].sort(), [...ids].sort());
+});
+
+test('it blooms where there is a middle to bloom from, and is told otherwise', () => {
+  const box = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]], blooming = (rings, more) => scrollwork(rings, { composed: true, seed: 1, ...more }).forms.some(f => f.arm);
+  for (const [name, rings, want] of [['disc', [disc], true], ['triangle', [EVEN], true], ['panel', [box(800, 560)], true], ['heart', [heart()], false], ['long panel', [box(1200, 300)], false], ['long panel with a hole', [box(1200, 300), round(600, 150, 50)], true]]) assert.equal(blooming(rings), want, name);
+  assert.equal(blooming([disc], { bloom: false }), false); assert.equal(blooming([heart()], { bloom: true }), true);
+});
+
+test('scrolls break through a border, and nothing lies on it', () => {
+  const borders = ['vine', 'laurel', 'rope', 'wave', 'braid'], shapes = { disc: [disc], shield: [[[60, 40], [940, 40], [900, 500], [500, 960], [100, 500]]], square: [[[0, 0], [800, 0], [800, 800], [0, 800]]], triangle: [EVEN, round(500, 571, 90)], heart: [heart()], panel: [[[0, 0], [800, 0], [800, 560], [0, 560]]] };
+  Object.entries(shapes).forEach(([name, rings], i) => {
+    const out = scrollwork(rings, { composed: true, border: borders[i % 5], seed: 1 });
+    clean(`${name}, ${borders[i % 5]}`, out); assert.ok(out.frame.length > 1000, name); assert.ok(!/NaN|undefined/.test(out.svg), name);
+    const long = r => r.slice(1).reduce((a, p, k) => a + hypot(p[0] - r[k][0], p[1] - r[k][1]), 0), left = out.plan.lace.lines.reduce((a, l) => a + long(l), 0) / long([...rings[0], rings[0][0]]);
+    assert.ok(left > 0.35 && (name === 'heart' || left < 0.93), `${name}: ${left.toFixed(2)} of the border stands`);
+  });
+  const plain = scrollwork(shapes.square, { border: 'vine', seed: 1 }); clean('not composed', plain); assert.equal(plain.plan.lace.lines.length, 1);
+  assert.throws(() => scrollwork(shapes.square, { border: 'vine', borderWidth: 900 }), /no room/);
 });
