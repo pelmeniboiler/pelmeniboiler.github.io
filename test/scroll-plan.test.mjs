@@ -69,3 +69,25 @@ test('so are an uneven one, a star and one with a hole; a panel turns, or is mir
   const panel = symmetry => scrollwork([PANEL], { composed: true, seed: 1, symmetry }).forms.filter(f => f.lead).map(f => f.dir);
   const [a, b] = panel('any'), [c, d] = panel('mirror'); assert.equal(a, b); assert.equal(c, -d);
 });
+
+const disc = Array.from({ length: 120 }, (_, i) => [500 + 400 * cos((i / 60) * PI), 500 + 400 * sin((i / 60) * PI)]);
+test('a design blooms from the middle, with as many arms as asked for', () => {
+  for (const [name, ring, arms, turns] of [['disc', disc, 7, 7], ['square', [[0, 0], [800, 0], [800, 800], [0, 800]], 8, 4], ['triangle', EVEN, 3, 3]]) {
+    const out = scrollwork([ring], { composed: true, bloom: true, arms, seed: 1 }), flower = out.forms[0], from = out.forms.filter(f => f.arm);
+    clean(name, out); assert.equal(out.plan.turns.turns, turns, name); assert.equal(flower.name, 'rosette'); assert.equal(from.length, arms, name); assert.ok(from.every(f => f.parent === flower && f.dir === from[0].dir), name);
+  }
+  const loose = scrollwork([[[0, 0], [800, 0], [800, 800], [0, 800]]], { composed: true, arms: 5, seed: 1 });
+  clean('five from a square', loose); assert.equal(loose.forms.filter(f => f.arm).length, 5); assert.ok(hypot(loose.forms[0].at[0] - 400, loose.forms[0].at[1] - 400) < 8);
+});
+
+test('and from every hole there is', () => {
+  const holes = [[230, 230, 75], [620, 400, 95], [850, 170, 50]], out = scrollwork([[[0, 0], [1000, 0], [1000, 640], [0, 640]], ...holes.map(h => round(...h))], { composed: true, bloom: true, seed: 1 });
+  clean('three holes', out);
+  for (const [x, y] of holes) { const f = out.forms.find(f => f.name === 'flower' && hypot(f.at[0] - x, f.at[1] - y) < 5); assert.ok(f, `a flower at ${x}, ${y}`); assert.ok(out.forms.filter(a => a.arm && a.parent === f).length > 1, `arms from ${x}, ${y}`); }
+  for (const [name, rings] of [['heart', [heart(), round(500, 520, 70)]], ['triangle', [EVEN, round(500, 571, 90)]]]) { const o = scrollwork(rings, { composed: true, bloom: true, seed: 1 }); clean(name, o); assert.ok(o.forms.some(f => f.arm && f.parent.name === 'flower'), name); }
+});
+
+test('a hole and its copy are each cut out of their own flower', () => {
+  const out = scrollwork([[[0, 0], [1000, 0], [1000, 640], [0, 640]], round(250, 320, 80), round(750, 320, 80)], { composed: true, bloom: true, seed: 1 }), ids = [...out.pieces.join('').matchAll(/ id="([^"]+)"/g)].map(m => m[1]), used = [...out.pieces.join('').matchAll(/url\(#([^)]+)\)/g)].map(m => m[1]);
+  assert.ok(ids.length >= 2); assert.equal(new Set(ids).size, ids.length); assert.deepEqual([...used].sort(), [...ids].sort());
+});

@@ -53,7 +53,7 @@ export function axisOf(rings, most = 0.045) {
 // How many times a shape comes round to itself in one full turn: { turns, c, frame, off }, about c; or null, if it doesn't.
 // Any triangle has three corners that should answer each other, so one that isn't even-sided is taken as an even one drawn
 // out: frame is how, as [a, b, c, d], from x and y to a x + b y and c x + d y. stretch is the most it may be drawn out by.
-export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.6 } = {}) {
+export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.6, arms = 0 } = {}) {
   const { c, area } = middle(rings), breadth = sqrt(area), all = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)), hard = rings.flat().length < 40 ? rings.flat() : [];
   const differ = (n, [a, b, d, e], o) => {
     const det = a * e - b * d, pts = [...all, ...hard].map(([x, y]) => [(e * (x - o[0]) - b * (y - o[1])) / det, (a * (y - o[1]) - d * (x - o[0])) / det]), co = cos((2 * PI) / n), si = sin((2 * PI) / n);
@@ -62,9 +62,12 @@ export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.6 } = {})
     return sum / pts.length / breadth;
   };
   const same = [1, 0, 0, 1];
-  for (let n = highest; n > 2; n--) { const off = differ(n, same, c); if (off < most) return { turns: n, c, frame: same, off }; }
-  const t = rings.length < 3 && triangleOf(rings[0], area);
+  // So many arms asked for: as many parts, if it has them, as a disc has any number; or as many as go into them.
+  if (arms > 1) for (let n = arms; n > 1; n--) if (arms % n === 0) { const off = differ(n, same, c); if (off < most * (n > 6 ? 0.4 : 1)) return { turns: n, c, frame: same, off }; }
+  for (let n = arms ? 0 : highest; n > 2; n--) { const off = differ(n, same, c); if (off < most) return { turns: n, c, frame: same, off }; }
+  const t = arms % 3 === 0 && rings.length < 3 && triangleOf(rings[0], area);
   if (t && t.stretch < stretch) { const off = differ(3, t.frame, t.c); if (off < most) return { turns: 3, c: t.c, frame: t.frame, off }; }
+  if (arms % 2) return null;
   const off = differ(2, same, c);
   return off < most ? { turns: 2, c, frame: same, off } : null;
 }
