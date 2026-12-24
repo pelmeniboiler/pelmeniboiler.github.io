@@ -33,7 +33,7 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
 <body>
 <svg id="sheet" role="application" aria-label="Draw an outline here"><g id="scroll" fill="var(--ink)"></g><g id="lines"></g></svg>
 <div id="bar">
-  <div id="row"><button id="border" aria-pressed="true">Border</button><button id="planned" aria-pressed="true">Planned</button><button id="finer">Finer</button><button id="bolder">Bolder</button><button id="again">New scroll</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
+  <div id="row"><button id="border" aria-pressed="true">Border</button><button id="planned" aria-pressed="true">Planned</button><button id="mirrored" aria-pressed="false">Mirrored</button><button id="finer">Finer</button><button id="bolder">Bolder</button><button id="again">New scroll</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
   <p id="told" role="status"></p>
 </div>
 <script type="text/plain" id="engine">ENGINE</script>
@@ -44,7 +44,7 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
   const crew = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) }, () => ({ w: new Worker(url), busy: false }));
   const LEVELS = [14, 26, 49, 100, 200], HOW = 'Draw an outline, or tap out its corners. A shape inside a shape is a hole.';
   // A shape is { pts, corners }: corners if it was tapped out, and so can be pulled about by them.
-  let shapes = [], corners = [], stroke = null, down = null, border = true, planned = true, level = 2, seed = 1, asked = 0, shown = 0, wanted = false, example = true;
+  let shapes = [], corners = [], stroke = null, down = null, border = true, planned = true, mirrored = false, level = 2, seed = 1, asked = 0, shown = 0, wanted = false, example = true;
 
   const area = pts => Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0) / 2);
   const d = (pts, shut = true) => pts.length ? 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + (shut ? 'Z' : '') : '';
@@ -76,7 +76,7 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
     if (!c) return;
     wanted = false; c.busy = true;
     const rings = shapes.map(q => q.pts), whole = Math.max(...rings.map(area)), size = Math.max(14, Math.sqrt(whole / LEVELS[level]));
-    c.w.postMessage({ n: ++asked, fill: { rings, seed, size, composed: planned } });
+    c.w.postMessage({ n: ++asked, fill: { rings, seed, size, composed: planned, symmetry: mirrored ? 'mirror' : 'any' } });
   };
   const fill = () => {
     draw();
@@ -142,7 +142,8 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
     else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
   });
   $('border').onclick = () => { border = !border; draw(); };
-  $('planned').onclick = () => { planned = !planned; $('planned').setAttribute('aria-pressed', planned); fill(); };
+  $('planned').onclick = () => { planned = !planned; $('planned').setAttribute('aria-pressed', planned); $('mirrored').disabled = !planned; fill(); };
+  $('mirrored').onclick = () => { mirrored = !mirrored; $('mirrored').setAttribute('aria-pressed', mirrored); fill(); };
   $('finer').onclick = () => { level++; fill(); };
   $('bolder').onclick = () => { level--; fill(); };
   $('again').onclick = () => { seed++; fill(); };

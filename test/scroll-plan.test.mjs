@@ -2,7 +2,7 @@
 // build/english-scroll.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisOf } from '../build/scroll-plan.mjs';
+import { axisOf, turnsOf } from '../build/scroll-plan.mjs';
 import { scrollwork } from '../build/english-scroll.mjs';
 import { review, SHAPES } from '../build/scroll-review.mjs';
 
@@ -44,4 +44,28 @@ test('a shape without an axis gets a line of great scrolls, and one with a hole 
   const lock = scrollwork([SHAPES.lockplate[0]], { composed: true, seed: 1 });
   clean('lockplate', lock); assert.ok(lock.forms.filter(f => f.lead).length > 1);
   clean('holed', scrollwork([heart(), round(500, 480, 60)], { composed: true, seed: 1 }));
+});
+
+const EVEN = [[500, 40], [960, 836], [40, 836]], UNEVEN = [[250, 60], [950, 700], [60, 860]], PANEL = [[0, 0], [800, 0], [800, 560], [0, 560]];
+test('how often a shape comes round to itself is found, and any triangle is three', () => {
+  for (const [name, ring, n] of [['triangle', EVEN, 3], ['uneven triangle', UNEVEN, 3], ['square', [[0, 0], [800, 0], [800, 800], [0, 800]], 4], ['star', SHAPES.star[0], 5], ['disc', Array.from({ length: 120 }, (_, i) => [500 + 400 * cos((i / 60) * PI), 500 + 400 * sin((i / 60) * PI)]), 6], ['panel', PANEL, 2]]) { const t = turnsOf([ring]); assert.equal(t?.turns, n, name); }
+  assert.equal(turnsOf([heart()]), null); assert.equal(turnsOf([SHAPES.lockplate[0]]), null);
+});
+
+test('a triangle is three great scrolls, one the other turned, about a flower in the middle', () => {
+  const out = scrollwork([EVEN], { composed: true, seed: 1 }), lead = out.forms.filter(f => f.lead);
+  clean('triangle', out);
+  assert.equal(lead.length, 3); assert.ok(lead.every(f => f.dir === lead[0].dir), 'all turning one way');
+  const c = [500, (40 + 836 * 2) / 3], a = (2 * PI) / 3, spun = ([x, y]) => [c[0] + (x - c[0]) * cos(a) - (y - c[1]) * sin(a), c[1] + (x - c[0]) * sin(a) + (y - c[1]) * cos(a)];
+  // Its sides are within a thousandth of even, and so are its scrolls.
+  lead[0].line.forEach((p, i) => { const q = spun(p), r = lead[1].line[i]; assert.ok(hypot(q[0] - r[0], q[1] - r[1]) < 2, `${q} ${r}`); });
+  const middle = out.forms.filter(f => f.axial); assert.equal(middle.length, 1); assert.ok(hypot(middle[0].at[0] - c[0], middle[0].at[1] - c[1]) < 2);
+});
+
+test('so are an uneven one, a star and one with a hole; a panel turns, or is mirrored if asked', () => {
+  clean('uneven', scrollwork([UNEVEN], { composed: true, seed: 1 }));
+  clean('star', scrollwork([SHAPES.star[0]], { composed: true, seed: 1 }));
+  clean('holed', scrollwork([EVEN, round(500, 571, 90)], { composed: true, seed: 1 }));
+  const panel = symmetry => scrollwork([PANEL], { composed: true, seed: 1, symmetry }).forms.filter(f => f.lead).map(f => f.dir);
+  const [a, b] = panel('any'), [c, d] = panel('mirror'); assert.equal(a, b); assert.equal(c, -d);
 });

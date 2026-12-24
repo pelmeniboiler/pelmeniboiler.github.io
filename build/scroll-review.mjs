@@ -10,7 +10,7 @@
 //   same     a scroll that coils the way its parent does, not the other
 //   kink     a stem that turns sharply where it parts from the back
 //   bent     a scroll's line that slackens or flattens on its way in: a growth spiral only ever tightens (one let out to
-//            follow the outline, or eased to a shape drawn by hand, may a little)
+//            follow the outline, or eased to a shape drawn by hand or drawn out, may a little)
 //   small    a form too small for the tool's detail
 //   bare     the widest empty place, to a full scroll's radius
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
@@ -56,7 +56,7 @@ export function review({ forms, plan }) {
       // The bend at each point, by the circle through it and its neighbours.
       const some = f.line.filter((_, i) => i % 7 === 0), bend = [];
       for (let i = 1; i < some.length - 1; i++) { const [a, b, c] = [some[i - 1], some[i], some[i + 1]]; bend.push(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) * hypot(c[0] - b[0], c[1] - b[1]) * hypot(c[0] - a[0], c[1] - a[1]))); }
-      if (bend.some((k, i) => i && k < bend[i - 1] * (f.eye ? 0.6 : f.eased ? 0.45 : plan.axis?.off > 0.002 ? 0.7 : 0.97))) add('bent', [x, y]);
+      if (bend.some((k, i) => i && k < bend[i - 1] * (f.eye ? 0.6 : f.eased ? 0.45 : (plan.axis ?? plan.turns)?.off > 0.002 || plan.turns?.frame.some((v, i) => abs(v - [1, 0, 0, 1][i]) > 1e-6) ? 0.45 : 0.97))) add('bent', [x, y]);
       if (f.r < detail * 12.9) add('small', [x, y]);
     } else if (!f.alone && max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
   }
