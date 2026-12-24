@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="la">
+<head>
+<meta charset="utf-8">
+<title>Article in a scroll frame</title>
+<meta name="claude:search" content="A sample page showing how an article looks inside a border of black and white English firearm scrollwork. The text is lorem ipsum; the frame is grown afresh to fit the article's exact width and height on any screen, with larger scrolls turning at the corners.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Selyodka; src: url(HEADING) format('woff2'); }
+:root { color-scheme: only light; --ink: #000; --paper: #fff; --band: clamp(40px, 10.6vw, 92px); --step: calc(var(--band) * 0.65); scrollbar-color: var(--ink) var(--paper); CURSORS }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 19px/1.55 Frank, Garamond, serif; cursor: var(--cur-default, default); }
+::selection { background: var(--ink); color: var(--paper); }
+#page { position: relative; max-width: 880px; margin: 0 auto; }
+#frame { position: absolute; left: 0; top: 0; overflow: visible; display: block; }
+article { position: relative; padding: calc(var(--band) + var(--step) + 6px) calc(var(--band) + clamp(14px, 5vw, 52px)); }
+h1 { font: 400 clamp(30px, 6.6vw, 56px)/1.1 Selyodka, Frank, serif; text-align: center; text-wrap: balance; margin: 0 0 12px; }
+.by { text-align: center; text-indent: 0; margin: 0 0 1.6em; font-style: italic; }
+h2 { font: 400 clamp(23px, 3.6vw, 31px)/1.2 Selyodka, Frank, serif; margin: 1.3em 0 0.4em; text-wrap: balance; }
+p { margin: 0; text-indent: 1.6em; hyphens: auto; -webkit-hyphens: auto; }
+article p, article h1, article h2, blockquote { cursor: var(--cur-text, text); }
+blockquote { margin: 1.3em 0; padding: 0.7em 0; border-block: 2px solid var(--ink); font-size: 1.22em; line-height: 1.4; text-align: center; text-wrap: balance; }
+@media (min-width: 700px) { article { text-align: justify; } }
+</style>
+</head>
+<body>
+<div id="page">
+<svg id="frame" aria-hidden="true"></svg>
+<article>
+<h1>Lorem ipsum dolor sit amet</h1>
+<p class="by">Consectetur adipiscing elit</p>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+<p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam.</p>
+<h2>Nemo enim ipsam voluptatem</h2>
+<p>Quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.</p>
+<blockquote>Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit</blockquote>
+<p>Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur? At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint.</p>
+<h2>Temporibus autem quibusdam</h2>
+<p>Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus.</p>
+<p>Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.</p>
+</article>
+</div>
+<script type="text/plain" id="engine">ENGINE</script>
+<script>
+{
+  const $ = id => document.getElementById(id), page = $('page'), frame = $('frame');
+  const w = new Worker(URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' })));
+  let n = 0, last = '', wait;
+  // The page's edge, and inside it one whose corners step back in a quarter round, to give the corner scrolls room.
+  const shape = (W, H) => {
+    const band = (parseFloat(getComputedStyle(page.querySelector('article')).paddingTop) - 6) / 1.65;
+    const edges = (out, gap) => { // out: how far in from the page's edge; gap: how far the inner edge is moved into the frame
+      const b = band - gap, c = band * 0.65 - gap, round = (x, y, a) => Array.from({ length: 13 }, (_, i) => { const t = (a - i * 7.5) * Math.PI / 180; return [x + c * Math.cos(t), y + c * Math.sin(t)]; });
+      return [[[out, out], [W - out, out], [W - out, H - out], [out, H - out]], [...round(b, b, 90), ...round(W - b, b, 180), ...round(W - b, H - b, 270), ...round(b, H - b, 360)]];
+    };
+    return { band, lines: edges(band * 0.06, 0), rings: edges(band * 0.1, band * 0.04) };
+  };
+  const draw = () => {
+    const W = page.clientWidth, H = page.clientHeight, key = `${W} ${H}`;
+    if (key === last) return;
+    last = key;
+    const { band, lines, rings } = shape(W, H), d = lines.map(r => 'M' + r.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z').join('');
+    frame.setAttribute('width', W); frame.setAttribute('height', H);
+    const ground = `<path fill="var(--ink)" fill-rule="evenodd" d="${d}"/><path fill="none" stroke="var(--ink)" stroke-width="${band * 0.11}" d="${d}"/><path fill="none" stroke="var(--paper)" stroke-width="${band * 0.05}" d="${d}"/>`;
+    frame.innerHTML = ground;
+    w.onmessage = ({ data: m }) => { if (m.n === n && !m.error) { frame.innerHTML = `${ground}<g fill="var(--ink)" transform="translate(${m.from}) scale(${m.unit})">${m.pieces.join('')}</g>`; frame.dataset.ms = Math.round(m.ms); } };
+    w.postMessage({ n: ++n, fill: { rings, seed: 3, size: band * (band < 60 ? 0.75 : 0.62), least: 1.1 } });
+  };
+  document.fonts.ready.then(() => new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(draw, last ? 250 : 0); }).observe(page));
+}
+</script>
+</body>
+</html>
