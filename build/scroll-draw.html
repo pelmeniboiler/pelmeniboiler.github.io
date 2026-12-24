@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Draw a shape for scroll</title>
+<meta name="claude:search" content="An interactive black and white drawing demo. Draw any outline by hand, or tap out the corners of a polygon, and it fills with English firearm scrollwork. Hide the border to see how well the scrolls alone hold the shape, drag its corners, cut holes in it, or make the scroll finer or bolder.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
+:root { color-scheme: only light; --ink: #000; --paper: #fff; CURSORS }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--ink); font: 17px/1.4 Frank, Garamond, serif; cursor: var(--cur-default, default); }
+body { display: flex; flex-direction: column; }
+#sheet { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: var(--cur-crosshair, crosshair); }
+#lines path { fill: none; stroke: var(--paper); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#lines path.open { stroke-dasharray: 6 5; }
+#lines rect { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+#lines rect.grip { cursor: var(--cur-grab, grab); }
+#lines .reach { fill: transparent; stroke: none; }
+#lines g:focus { outline: none; }
+#lines g:focus-visible rect.grip, #lines rect.first { fill: var(--paper); }
+#bar { background: var(--paper); border-top: 2px solid var(--ink); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+#row { display: flex; flex-wrap: wrap; gap: 6px; }
+#told { margin: 0; flex: 1 1 300px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+button { font: inherit; height: 44px; padding: 0 11px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); cursor: var(--cur-pointer, pointer); }
+button[aria-pressed=true], button:active:not(:disabled) { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allowed); }
+[aria-busy=true] #sheet { cursor: var(--cur-progress, progress); }
+@media (max-width: 700px) { button { padding: 0 9px; } #told { flex-basis: 100%; min-height: 2.8em; } }
+</style>
+</head>
+<body>
+<svg id="sheet" role="application" aria-label="Draw an outline here"><g id="scroll" fill="var(--ink)"></g><g id="lines"></g></svg>
+<div id="bar">
+  <div id="row"><button id="border" aria-pressed="true">Border</button><button id="finer">Finer</button><button id="bolder">Bolder</button><button id="again">New scroll</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
+  <p id="told" role="status"></p>
+</div>
+<script type="text/plain" id="engine">ENGINE</script>
+<script>
+{
+  const $ = id => document.getElementById(id), sheet = $('sheet'), lines = $('lines'), scroll = $('scroll'), told = $('told');
+  const url = URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }));
+  const crew = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) }, () => ({ w: new Worker(url), busy: false }));
+  const LEVELS = [14, 26, 49, 100, 200], HOW = 'Draw an outline, or tap out its corners. A shape inside a shape is a hole.';
+  // A shape is { pts, corners }: corners if it was tapped out, and so can be pulled about by them.
+  let shapes = [], corners = [], stroke = null, down = null, border = true, level = 2, seed = 1, asked = 0, shown = 0, wanted = false, example = true;
+
+  const area = pts => Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0) / 2);
+  const d = (pts, shut = true) => pts.length ? 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + (shut ? 'Z' : '') : '';
+  // The points a hand-drawn line can do without.
+  const light = (pts, off) => {
+    if (pts.length < 3) return pts;
+    const [ax, ay] = pts[0], [bx, by] = pts.at(-1), l = Math.hypot(bx - ax, by - ay);
+    let far = 0, at = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i], e = l < 1e-6 ? Math.hypot(x - ax, y - ay) : Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / l; if (e > far) { far = e; at = i; } }
+    return far > off ? [...light(pts.slice(0, at + 1), off).slice(0, -1), ...light(pts.slice(at), off)] : [pts[0], pts.at(-1)];
+  };
+
+  const draw = () => {
+    let s = '';
+    if (border) shapes.forEach((q, i) => {
+      s += `<path d="${d(q.pts)}"/>`;
+      if (q.corners) q.pts.forEach(([x, y], j) => { s += `<g tabindex="0" role="button" aria-label="Corner ${j + 1}: move it with the arrow keys" data-i="${i}" data-j="${j}"><rect class="reach" x="${x - 20}" y="${y - 20}" width="40" height="40"/><rect class="grip" x="${x - 5}" y="${y - 5}" width="10" height="10"/></g>`; });
+    });
+    if (stroke) s += `<path class="open" d="${d(stroke, false)}"/>`;
+    if (corners.length) s += `<path class="open" d="${d(corners, false)}"/>` + corners.map(([x, y], i) => `<rect${i ? '' : ' class="first"'} x="${x - 5}" y="${y - 5}" width="10" height="10"/>`).join('');
+    lines.innerHTML = s;
+    $('border').setAttribute('aria-pressed', border);
+    $('undo').disabled = $('clear').disabled = !shapes.length && !corners.length;
+    $('again').disabled = !shapes.length; $('finer').disabled = level === LEVELS.length - 1; $('bolder').disabled = level === 0;
+  };
+
+  const send = () => {
+    const c = wanted && crew.find(c => !c.busy);
+    if (!c) return;
+    wanted = false; c.busy = true;
+    const rings = shapes.map(q => q.pts), whole = Math.max(...rings.map(area)), size = Math.max(14, Math.sqrt(whole / LEVELS[level]));
+    c.w.postMessage({ n: ++asked, fill: { rings, seed, size } });
+  };
+  const fill = () => {
+    draw();
+    if (!shapes.length) { shown = ++asked; wanted = false; scroll.innerHTML = ''; document.body.removeAttribute('aria-busy'); told.textContent = HOW; return; }
+    document.body.setAttribute('aria-busy', 'true'); wanted = true; send();
+  };
+  for (const c of crew) {
+    c.w.onmessage = ({ data: m }) => {
+      c.busy = false;
+      if (m.n > shown) {
+        shown = m.n;
+        scroll.innerHTML = m.error ? '' : `<g transform="translate(${m.from}) scale(${m.unit})">${m.pieces.join('')}</g>`;
+        told.textContent = m.error ? 'That one is too small to fill.' : example ? HOW : `${m.pieces.length} forms in ${(m.ms / 1000).toFixed(1)} s.`;
+      }
+      if (shown === asked && !wanted) document.body.removeAttribute('aria-busy');
+      send();
+    };
+    c.w.onerror = e => { told.textContent = `Something went wrong: ${e.message}`; };
+  }
+
+  const add = shape => {
+    if (area(shape.pts) < 400) { told.textContent = 'That one is too small to fill.'; return draw(); }
+    if (example) { shapes = []; example = false; scroll.innerHTML = ''; }
+    shapes.push(shape); fill();
+  };
+  const close = () => { const pts = corners; corners = []; if (pts.length > 2) add({ pts, corners: true }); else draw(); };
+  const place = e => { const b = sheet.getBoundingClientRect(); return [Math.max(4, Math.min(b.width - 4, e.clientX - b.left)), Math.max(4, Math.min(b.height - 4, e.clientY - b.top))]; };
+  sheet.addEventListener('pointerdown', e => {
+    if (down || e.button) return;
+    const p = place(e), g = corners.length ? null : e.target.closest('g[data-i]');
+    down = { id: e.pointerId, p, grip: g && [+g.dataset.i, +g.dataset.j] }; sheet.setPointerCapture(e.pointerId);
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const p = place(e);
+    if (down.grip) { example = false; shapes[down.grip[0]].pts[down.grip[1]] = p; return fill(); }
+    if (!stroke && !corners.length && Math.hypot(p[0] - down.p[0], p[1] - down.p[1]) > 8) stroke = [down.p];
+    if (stroke) { for (const q of e.getCoalescedEvents?.() ?? []) stroke.push(place(q)); stroke.push(p); draw(); }
+  });
+  sheet.addEventListener('pointerup', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const { grip } = down; down = null;
+    if (grip) return;
+    if (stroke) { const pts = light(stroke, 0.4); stroke = null; return add({ pts }); }
+    const p = place(e), near = q => q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 18;
+    if (corners.length > 2 && (near(corners[0]) || near(corners.at(-1)))) return close();
+    if (!near(corners.at(-1))) corners.push(p);
+    told.textContent = corners.length > 2 ? 'Tap the first corner again to close it.' : 'Tap the next corner.';
+    draw();
+  });
+  sheet.addEventListener('pointercancel', () => { down = stroke = null; draw(); });
+  lines.addEventListener('keydown', e => {
+    const g = e.target.closest('g[data-i]'), by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!g || !by) return;
+    e.preventDefault(); example = false;
+    const { i, j } = g.dataset, p = shapes[i].pts[j]; shapes[i].pts[j] = [p[0] + by[0] * 8, p[1] + by[1] * 8];
+    fill(); lines.querySelector(`g[data-i="${i}"][data-j="${j}"]`).focus();
+  });
+  const undo = () => { if (corners.length) { corners.pop(); draw(); } else if (shapes.length) { shapes.pop(); example = false; fill(); } };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && (corners.length || stroke)) { corners = []; stroke = down = null; draw(); }
+    else if (e.key === 'Enter' && corners.length > 2 && e.target.tagName !== 'BUTTON') close();
+    else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+  });
+  $('border').onclick = () => { border = !border; draw(); };
+  $('finer').onclick = () => { level++; fill(); };
+  $('bolder').onclick = () => { level--; fill(); };
+  $('again').onclick = () => { seed++; fill(); };
+  $('undo').onclick = undo;
+  $('clear').onclick = () => { shapes = []; corners = []; example = false; fill(); };
+
+  // Something to begin with, which the first thing drawn takes the place of.
+  const { width: W, height: H } = sheet.getBoundingClientRect(), r = Math.min(W * 0.46, H * 0.46);
+  shapes = [{ corners: true, pts: [[-0.95, -0.35], [-0.2, -0.95], [0.25, -0.4], [0.95, -0.6], [0.7, 0.75], [0, 0.35], [-0.6, 0.9]].map(([x, y]) => [W / 2 + x * r, H / 2 + y * r]) }];
+  told.textContent = HOW; fill();
+}
+</script>
+</body>
+</html>
