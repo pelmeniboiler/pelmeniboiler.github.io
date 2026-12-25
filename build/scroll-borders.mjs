@@ -11,7 +11,7 @@
 // inside), both in widths of the band, and the strip is then bent along the shape.
 import { stroke } from './scroll-fitted.mjs';
 
-const { PI, sin, cos, tan, min, max, hypot, ceil, floor, round, abs, atan2 } = Math;
+const { PI, sin, cos, tan, min, max, hypot, ceil, floor, round, abs, atan2, sqrt } = Math;
 const lerp = (a, b, t) => a + (b - a) * t, many = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 export const LACES = ['vine', 'laurel', 'rope', 'wave', 'braid'];
 
@@ -150,8 +150,12 @@ const spread = (ring, step) => { // evenly, but keeping what corners there are
 // spines: rings half the band in from the outline, rails: its inner edge, all with the inside on their left; free: how far it is from a
 // point to the nearest thing there; axis: { c, angle }, the line both sides are the same from, if there is one, and then so is the border. → { paper, ink: polygons, plots: the ground it takes, rails: lines that scrolls can spring from }.
 export function laced(name, spines, rails, wide, fine, gap, free, axis = null) {
-  const paper = [], ink = [], plots = [], lines = [], thin = fine / wide, step = wide / 14, Q = 28, K = 10;
+  const paper = [], ink = [], plots = [], beds = [], lines = [], thin = fine / wide, step = wide / 14, Q = 28, K = 10;
   const side = p => (axis ? (p[0] - axis.c[0]) * sin(axis.angle) - (p[1] - axis.c[1]) * cos(axis.angle) : 0), across = p => { const d = 2 * side(p); return [p[0] - d * sin(axis.angle), p[1] + d * cos(axis.angle)]; };
+  // Where the shape is too thin for a border down both its sides it has none, and the scrolls have it all.
+  const all = spines.map(ring => spread(ring, wide / 4)).flatMap(p => p.map((q, i) => { const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length], d = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [...q, -(b[1] - a[1]) / d, (b[0] - a[0]) / d]; }));
+  const tight = all.filter(([x, y, u, v]) => all.some(([p, q, s, t]) => { const a = p - x, b = q - y, d = a * a + b * b; return d < (wide * 1.45) ** 2 && u * s + v * t < -0.8 && a * u + b * v > 0.8 * sqrt(d); }));
+  const narrow = (p, far = wide * 0.3) => tight.some(([x, y]) => abs(x - p[0]) < far && abs(y - p[1]) < far && hypot(x - p[0], y - p[1]) < far);
   for (const ring of spines) {
     const pts = spread(ring, wide / Q), n = pts.length, at = i => pts[((i % n) + n) % n], head = (i, j) => { const [a, b] = [at(i), at(j)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
     const turns = pts.map((_, i) => { const [a, b] = head(i - K, i), [c, d] = head(i, i + K); return atan2(a * d - b * c, a * c + b * d); });
@@ -165,14 +169,19 @@ export function laced(name, spines, rails, wide, fine, gap, free, axis = null) {
     const bent = new Set(corners.map(c => c.i % n)), normal = i => { let a = i, b = i; while (a > i - K && !bent.has(((a % n) + n) % n)) a--; while (b < i + K && !bent.has(((b % n) + n) % n)) b++; const [u, v] = head(a, b); return [-v, u]; };
     const off = pts.map(() => false);
     for (const { i, turn } of corners) { const m = ceil(max(0.62, turn > 0 ? 0.5 * tan(min(1.45, turn / 2)) + 0.12 : 0.62) * Q); for (let k = -m; k <= m; k++) off[(i + k + 2 * n) % n] = true; }
-    pts.forEach((p, i) => { if (off[i]) return; const [x, y] = normal(i); off[i] = free(p[0] + x * wide * 0.5, p[1] + y * wide * 0.5) < gap || free(...p) < wide * 0.4; });
-    for (const { i } of corners) { // a flower, if there is still room, looking the way the corner does
+    pts.forEach((p, i) => { if (off[i]) return; const [x, y] = normal(i); off[i] = narrow(p) || free(p[0] + x * wide * 0.5, p[1] + y * wide * 0.5) < gap || free(...p) < wide * 0.4; });
+    const flowers = [];
+    for (const { i, turn } of corners) { // a flower, if there is still room, looking the way the corner does
       let c = at(i), [[a, b], [u, v]] = [head(i - K, i), head(i, i + K)], look = atan2(v - b, u - a);
       if (axis && abs(side(c)) < wide * 0.3) { const d = side(c); c = [c[0] - d * sin(axis.angle), c[1] + d * cos(axis.angle)]; look = axis.angle; }
-      if (free(...c) < wide * 0.42) continue;
+      if (free(...c) < wide * 0.42 || (turn < 1.2 && narrow(at(i)))) continue;
+      if (!flowers.some(f => hypot(f.c[0] - c[0], f.c[1] - c[1]) < wide * 0.92) && !beds.some(b => b.c && hypot(b.c[0] - c[0], b.c[1] - c[1]) < wide * 0.92)) flowers.push({ c, look });
+    }
+    for (const { c, look } of flowers) {
+      if (axis && !flowers.some(f => { const [x, y] = across(c); return hypot(f.c[0] - x, f.c[1] - y) < wide * 0.4; })) continue; // both of a pair or neither
       const put = ([x, y]) => [c[0] + x * wide, c[1] + y * wide];
       bloom({ paper: p => paper.push(p.map(put)), ink: p => ink.push(p.map(put)), line: (p, w = 1) => { if (thin < 0.1) ink.push(stroke(p, () => max(thin, 0.02) * 0.5 * w).map(put)); } }, [0, 0], 0.4, 8, look, thin);
-      plots.push(dot(c, wide * 0.45));
+      plots.push(dot(c, wide * 0.45)); beds.push({ c, ring: plots.at(-1) });
     }
     const start = off.indexOf(true), open = start >= 0, runs = open ? [] : [{ from: 0, to: n }];
     if (open) for (let k = 1, from = null; k <= n; k++) { const i = start + k, gone = off[i % n]; if (!gone && from === null) from = i; if (gone && from !== null) { runs.push({ from, to: i - 1 }); from = null; } }
@@ -201,12 +210,12 @@ export function laced(name, spines, rails, wide, fine, gap, free, axis = null) {
         line: (p, w = 1) => { if (thin < 0.1) ink.push(stroke(p, t => max(thin, 0.02) * 0.5 * cut(w)(t)).map(place)); },
       };
       if (open && long < LEAST[name]) sprig(add, long, thin); else PATTERNS[name](add, long, open, thin, amid);
-      for (let i = from; i < to; i += 48) { const part = Array.from({ length: min(27, ((to - i) >> 1) + 1) }, (_, k) => i + 2 * k), edge = h => part.map(j => { const [x, y] = normal(j), p = at(j); return [p[0] + x * h * wide, p[1] + y * h * wide]; }); if (part.length > 1) plots.push([...edge(-0.5), ...edge(0.5).reverse()]); }
+      for (let i = from; i < to; i += 48) { const part = Array.from({ length: min(27, ((to - i) >> 1) + 1) }, (_, k) => i + 2 * k), edge = h => part.map(j => { const [x, y] = normal(j), p = at(j); return [p[0] + x * h * wide, p[1] + y * h * wide]; }); if (part.length > 1) { plots.push([...edge(-0.5), ...edge(0.5).reverse()]); beds.push({ run: far, ring: plots.at(-1) }); } }
     }
   }
   // The line along its inner edge runs on until a scroll stands in its way.
   for (const ring of rails) {
-    const pts = spread(ring, step), n = pts.length, off = pts.map(p => free(...p) < gap * 0.9), start = off.indexOf(true), h = max(fine * 0.45, wide * 0.022);
+    const pts = spread(ring, step), n = pts.length, off = pts.map(p => free(...p) < gap * 0.9 || narrow(p, wide * 0.62)), start = off.indexOf(true), h = max(fine * 0.45, wide * 0.022);
     const lay = (run, shut) => { if (run.length * step < wide * 0.9) return; paper.push(mitred(run, h, shut)); lines.push(shut ? [...run, run[0]] : run); for (let i = 0; i < run.length - 1; i += 40) plots.push(mitred(run.slice(i, i + 42), h, false)); };
     if (start < 0) { lay(pts, true); continue; }
     let run = [];
@@ -214,5 +223,5 @@ export function laced(name, spines, rails, wide, fine, gap, free, axis = null) {
   }
   // All one way round, so that where two overlap neither undoes the other.
   const one = p => (p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0) < 0 ? p.slice().reverse() : p);
-  return { paper: paper.map(one), ink: ink.map(one), plots, lines };
+  return { paper: paper.map(one), ink: ink.map(one), plots, beds, lines };
 }

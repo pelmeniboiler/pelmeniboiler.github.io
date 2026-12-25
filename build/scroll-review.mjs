@@ -40,6 +40,9 @@ export function review({ forms, plan }) {
   });
   const near = (x, y, n = 1) => { const out = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) out.push(...(grid.get(key(x + i * cell, y + j * cell)) ?? [])); return out; };
   const boxes = new Map(forms.map(f => [f, f.body.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [Infinity, Infinity, -Infinity, -Infinity])]));
+  // Nor may one stretch of a border lie on another, as in an arm too thin for one down each side.
+  const beds = (plan.lace?.beds ?? []).map(b => { const c = [0, 1].map(o => b.ring.reduce((a, p) => a + p[o], 0) / b.ring.length); return { ...b, at: c, has: bands([b.ring]), few: b.ring.map(p => p.map((v, o) => c[o] + (v - c[o]) * 0.75)) }; });
+  beds.forEach((a, i) => { if (beds.some((b, j) => i !== j && !(a.run && a.run === b.run) && a.few.some(p => b.has(...p)))) { faults.band++; notes.push(`border on border at ${a.at.map(v => v.toFixed(1)).join(', ')}`); } });
   const free = bands(rings), into = new Map(forms.map(f => [f, bands([f.body])]));
   const within = (f, x, y) => { const [a, b, c, d] = boxes.get(f); return x > a && x < c && y > b && y < d && into.get(f)(x, y); };
   for (const f of forms) {

@@ -10,6 +10,7 @@ const spread = (ring, many) => { // points evenly along a ring
   return out;
 };
 const holds = (r, [x, y]) => r.reduce((n, [a, b], i) => { const [c, d] = r[(i + 1) % r.length]; return n !== (b > y !== d > y && x < a + ((c - a) * (y - b)) / (d - b)); }, false);
+const ringArea = r => r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + (x - r[0][0]) * (v - r[0][1]) - (u - r[0][0]) * (y - r[0][1]); }, 0) / 2;
 const middle = rings => { // the middle of the ground, and how much there is
   let a = 0, x = 0, y = 0;
   const [ox, oy] = rings[0][0];
@@ -20,6 +21,18 @@ const middle = rings => { // the middle of the ground, and how much there is
     a += s * way; x += p * way; y += q * way;
   });
   return { c: [ox + x / a, oy + y / a], area: abs(a) };
+};
+
+// Whether every ring lies where another does, once it is put there: the whole of it, not only most of it, and to its own measure. One large
+// even outline must not speak for the holes in it, nor most of an outline for the hook at its end;
+// and what is thin must lie closer, or one coil of a spiral passes for the next.
+const agrees = (rings, put, breadth, most) => {
+  const some = rings.map(r => ({ pts: spread(r, 90), fine: spread(r, 220), wide: sqrt(abs(ringArea(r))), thin: (2 * abs(ringArea(r))) / r.reduce((n, [x, y], i) => n + hypot(r[(i + 1) % r.length][0] - x, r[(i + 1) % r.length][1] - y), 0) }));
+  return some.every(({ pts, wide, thin }, i) => some.some(o => {
+    if (abs(o.wide - wide) > (wide + o.wide) * 0.08 || (i === 0) !== (o === some[0])) return false;
+    const far = pts.map(p => { const [u, v] = put(p); let least = Infinity; for (const [p, q] of o.fine) { const d = (p - u) ** 2 + (q - v) ** 2; if (d < least) least = d; } return sqrt(least); }).sort((a, b) => a - b), mean = far.reduce((a, b) => a + b, 0) / far.length;
+    return mean < (i ? min(most * breadth, wide * 0.1) : most * breadth) && far.at(-3) < min(i ? wide * 0.22 : breadth * 0.115, thin * 0.35);
+  }));
 };
 
 // The line a shape is the same on both sides of: { c, angle, off }, a point on it, the way it runs and how far the two sides
@@ -43,7 +56,9 @@ export function axisOf(rings, most = 0.045) {
     for (let step = PI / 180; step > 1e-4; step /= 2) for (const a of [l.a - step, l.a + step]) { const d = differ(a); if (d < l.d) l = { a, d }; }
     return l;
   }).sort((p, q) => p.d - q.d);
-  if (!best.length || best[0].d > most) return null;
+  const same = ({ a }) => { const co = cos(2 * a), si = sin(2 * a); return agrees(rings, ([x, y]) => [c[0] + (x - c[0]) * co + (y - c[1]) * si, c[1] + (x - c[0]) * si - (y - c[1]) * co], breadth, most * 1.3); };
+  best.splice(0, best.length, ...best.filter(l => l.d < most && same(l)));
+  if (!best.length) return null;
   const l = best.filter(q => q.d < best[0].d + 0.006).sort((p, q) => upright(p.a) - upright(q.a))[0], a = ((l.a % PI) + PI) % PI;
   // Upright or level, if that is as good: the points looked at are never quite the same on both sides themselves.
   const plain = [PI / 2, 0].find(p => min(abs(a - p), PI - abs(a - p)) < 0.02 && differ(p) < l.d + 0.003);
@@ -66,7 +81,6 @@ export function blooms(rings, spun) {
   for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const p = [c[0] + (i * sqrt(area)) / 24, c[1] + (j * sqrt(area)) / 24]; room = max(room, min(...ring.map(q => hypot(q[0] - p[0], q[1] - p[1])))); }
   return area > hull * 0.955 && (PI * room * room) / area > 0.42;
 }
-const ringArea = r => r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + (x - r[0][0]) * (v - r[0][1]) - (u - r[0][0]) * (y - r[0][1]); }, 0) / 2;
 export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.2, arms = 0 } = {}) {
   const { c, area } = middle(rings), breadth = sqrt(area), all = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)), hard = rings.flat().length < 40 ? rings.flat() : [];
   const differ = (n, [a, b, d, e], o) => {
@@ -75,15 +89,18 @@ export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.2, arms =
     for (const [x, y] of pts) { const u = x * co - y * si, v = x * si + y * co; let least = Infinity; for (const [p, q] of pts) { const k = (p - u) ** 2 + (q - v) ** 2; if (k < least) least = k; } sum += sqrt(least); }
     return sum / pts.length / breadth;
   };
-  const same = [1, 0, 0, 1];
+  const same = [1, 0, 0, 1], fair = (n, [a, b, d, e], o) => { // the same, ring by ring
+    const det = a * e - b * d, co = cos((2 * PI) / n), si = sin((2 * PI) / n);
+    return agrees(rings, ([x, y]) => { const p = (e * (x - o[0]) - b * (y - o[1])) / det, q = (a * (y - o[1]) - d * (x - o[0])) / det, u = p * co - q * si, v = p * si + q * co; return [o[0] + a * u + b * v, o[1] + d * u + e * v]; }, breadth, most * 1.6);
+  };
   // So many arms asked for: as many parts, if it has them, as a disc has any number; or as many as go into them.
-  if (arms > 1) for (let n = arms; n > 1; n--) if (arms % n === 0) { const off = differ(n, same, c); if (off < most * (n > 6 ? 0.4 : 1)) return { turns: n, c, frame: same, off }; }
-  for (let n = arms ? 0 : highest; n > 2; n--) { const off = differ(n, same, c); if (off < most) return { turns: n, c, frame: same, off }; }
+  if (arms > 1) for (let n = arms; n > 1; n--) if (arms % n === 0) { const off = differ(n, same, c); if (off < most * (n > 6 ? 0.4 : 1) && fair(n, same, c)) return { turns: n, c, frame: same, off }; }
+  for (let n = arms ? 0 : highest; n > 2; n--) { const off = differ(n, same, c); if (off < most && fair(n, same, c)) return { turns: n, c, frame: same, off }; }
   const t = arms % 3 === 0 && rings.length < 3 && triangleOf(rings[0], area);
-  if (t && t.stretch < stretch) { const off = differ(3, t.frame, t.c); if (off < most) return { turns: 3, c: t.c, frame: t.frame, off }; }
+  if (t && t.stretch < stretch) { const off = differ(3, t.frame, t.c); if (off < most && fair(3, t.frame, t.c)) return { turns: 3, c: t.c, frame: t.frame, off }; }
   if (arms % 2) return null;
   const off = differ(2, same, c);
-  return off < most ? { turns: 2, c, frame: same, off } : null;
+  return off < most && fair(2, same, c) ? { turns: 2, c, frame: same, off } : null;
 }
 // The three corners of a shape that is all but a triangle, and how an even-sided one is drawn out to it.
 function triangleOf(ring, area) {

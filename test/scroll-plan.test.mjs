@@ -124,3 +124,21 @@ test('an uneven triangle has three true scrolls, not stretched ones, and one wit
   const holed = scrollwork([EVEN, round(500, 310, 62), round(726, 702, 62), round(274, 702, 62)], { composed: true, border: 'vine', seed: 1 });
   clean('holed', holed); assert.equal(holed.forms.filter(f => f.name === 'flower').length, 3); assert.equal(holed.forms.filter(f => f.name === 'rosette' && f.axial).length, 1);
 });
+
+test('holes that do not match are not taken to, and leave no ground bare', () => {
+  const disc = Array.from({ length: 90 }, (_, i) => [500 + 460 * Math.cos((i * Math.PI) / 45), 500 + 460 * Math.sin((i * Math.PI) / 45)]);
+  const star = Array.from({ length: 10 }, (_, i) => [300 + (i % 2 ? 45 : 110) * Math.sin((i * Math.PI) / 5), 330 - (i % 2 ? 45 : 110) * Math.cos((i * Math.PI) / 5)]);
+  const ell = [[600, 420], [680, 420], [680, 640], [820, 640], [820, 720], [600, 720]];
+  const out = scrollwork([disc, star, ell], { composed: true, seed: 1 }), { faults } = review(out);
+  assert.ok(!out.plan.axis && !out.plan.turns);
+  assert.ok(faults.bare < 0.25, `bare ${faults.bare}`);
+  assert.equal(faults.border + faults.over + faults.loose, 0);
+});
+
+test('a border gives way in an arm too thin for one down each side, and the scrolls have it', () => {
+  const comb = [[0, 0], [1000, 0], [1000, 200], [820, 200], [820, 480], [755, 480], [755, 200], [500, 200], [500, 520], [440, 520], [440, 200], [0, 200]];
+  const out = scrollwork([comb], { composed: true, seed: 1, border: 'vine' }), { faults, notes } = review(out);
+  assert.equal(faults.band + faults.border + faults.over + faults.loose, 0, notes.join('; '));
+  assert.ok(out.forms.some(f => f.body.some(([x, y]) => x > 755 && x < 820 && y > 300)));
+  assert.ok(out.plan.lace.beds.length && !out.plan.lace.beds.some(b => b.run && b.ring.every(([, y]) => y > 300)));
+});
