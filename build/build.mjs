@@ -27,6 +27,7 @@ import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
+import { writeCacheManifest } from './cache-manifest.mjs';
 import { bakeInitials, bakeDividers, bakeFrame, plainScroll } from './scroll.mjs';
 import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
 
@@ -430,7 +431,6 @@ async function main() {
     await ariaSourceFiles(ROOT_DIR);
 
     await versionHubAssets(ROOT_DIR, assetVersion);
-    await stampServiceWorker(ROOT_DIR, assetVersion);
 
     console.log('Generating per-language article pages...');
     const { builtUrls: pageUrls, zineArticles } =
@@ -492,14 +492,15 @@ async function main() {
     console.log('Inlining the theme loader into every page...');
     await inlineThemeLoader(ROOT_DIR);
 
-    console.log('Stamping the build id into Settings → Information...');
-    await stampBuildId(ROOT_DIR, assetVersion);
-
     console.log('Minifying the scripts and stylesheets...');
     await minifyAssets(ROOT_DIR);
 
     // Last: a frame fits the page as it is finally laid out.
     await drawFrames(ROOT_DIR);
+
+    // After everything that writes a file: each file's hash, the deploy's name, and the worker's list of both.
+    console.log('Hashing every file for the browser\'s cache and the service worker...');
+    await writeCacheManifest(ROOT_DIR, path.join(SRC_DIR, 'build', 'cache-epochs.json'));
 
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }
@@ -1036,37 +1037,7 @@ async function bakeAppLibrary(rootDir, manifestItems) {
     console.log(`  → baked app library: ${APP_LIBRARY.tools.length} tools, ${APP_LIBRARY.folders.length} folder(s), ${demoItems.length} demos.`);
 }
 
-/**
- * Stamp the service worker's cache version with the asset hash, in place
- * (idempotent). A deploy that changes any CSS/JS therefore also retires the old
- * offline cache — the SW and the ?v= cache-buster share one version.
- */
-async function stampServiceWorker(rootDir, version) {
-    const swPath = path.join(rootDir, 'sw.js');
-    try {
-        const src = await fs.readFile(swPath, 'utf-8');
-        await fs.writeFile(swPath, src.replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`));
-    } catch { /* no sw.js */ }
-}
-
-/** Apply the asset version to the hub's own CSS/JS references, in place. */
-// Settings → Information says which build this is (Version 8): the same id the assets are versioned by.
-// The settings window is baked into every page as well as served as a module, so every page gets it.
-async function stampBuildId(rootDir, version) {
-    const from = '<span class="info-build">dev</span>', to = `<span class="info-build">${version}</span>`;
-    const walk = async (dir) => {
-        for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
-            const full = path.join(dir, ent.name);
-            if (ent.isDirectory()) await walk(full);
-            else if (ent.name.endsWith('.html')) {
-                const html = await fs.readFile(full, 'utf-8');
-                if (html.includes(from)) await fs.writeFile(full, html.split(from).join(to));
-            }
-        }
-    };
-    await walk(rootDir);
-}
-
+/** Apply the asset version to the hub's own CSS/JS references, in place (build/cache-manifest.mjs gives each its own at the end). */
 async function versionHubAssets(rootDir, version) {
     const hubPath = path.join(rootDir, 'index.html');
     try {

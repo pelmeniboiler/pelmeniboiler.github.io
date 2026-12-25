@@ -1466,6 +1466,82 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         ok(cards >= 6, `Offline: hub renders from cache (${cards} cards)`);
         await ctx.close();
     });
+    // ============ THE WORKER ACROSS DEPLOYS (build/cache-manifest.mjs, sw.js) ============
+    // A second deploy, served from memory: one script changed. The worker installs from what the page already
+    // downloaded, keeps every file the new manifest lists unchanged, takes the changed one, and never keeps a copy
+    // whose bytes aren't the deploy's (a stale copy from the network), nor anything under a prefix whose epoch moved.
+    test(async () => {
+        const crypto = await import('node:crypto');
+        const h8 = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 8);
+        const M1 = JSON.parse(await fs.readFile(path.join(ROOT, 'sw-manifest.json'), 'utf-8'));
+        const changed = '/scripts/emoji.js';
+        const newJs = Buffer.concat([await fs.readFile(path.join(ROOT, changed)), Buffer.from('\n/* deploy 2 */')]);
+        let deploy = null, asked = [];
+        const make = (id, { stale = false, epochs = null } = {}) => {
+            const m = JSON.parse(JSON.stringify(M1)); m.deploy = id; if (epochs) m.epochs = epochs;
+            m.files['/scripts/']['emoji.js'] = h8(newJs);
+            return { id, m, js: stale ? null : newJs };
+        };
+        const server = http.createServer(async (q, r) => {
+            let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+            asked.push(q.url);
+            let body;
+            try { body = deploy && deploy.js && p === changed ? deploy.js : await fs.readFile(path.join(ROOT, path.normalize(p))); } catch { r.writeHead(404); return r.end(); }
+            if (deploy && p === '/sw-manifest.json') body = Buffer.from(JSON.stringify(deploy.m));
+            else if (deploy && p === '/sw.js') body = Buffer.from(body.toString().replace(`'${M1.deploy}'`, `'${deploy.id}'`));
+            else if (deploy && p.endsWith('.html')) {
+                body = Buffer.from(body.toString().split(M1.deploy).join(deploy.id));
+                const i = p.lastIndexOf('/'); deploy.m.files[p.slice(0, i + 1)][p.slice(i + 1)] = h8(body);
+            }
+            const tag = `"${h8(body)}"`;
+            if (q.headers['if-none-match'] === tag) { r.writeHead(304, { etag: tag }); return r.end(); }
+            r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': 'max-age=600', etag: tag });
+            r.end(body);
+        });
+        await new Promise((res) => server.listen(0, '127.0.0.1', res));
+        const base = `http://localhost:${server.address().port}`;
+        const kept = (page) => page.evaluate(async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).map((q) => new URL(q.url).pathname); return o; });
+        const until = async (page, fn) => { for (let i = 0; i < 60; i++) { if (fn(await kept(page))) return true; await page.waitForTimeout(250); } return false; };
+        try {
+            for (const mode of ['plain', 'stale', 'epoch']) {
+                deploy = null;
+                const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+                const page = await ctx.newPage();
+                await page.goto(`${base}/`, { waitUntil: 'load' });
+                asked = [];
+                await page.evaluate(() => navigator.serviceWorker.ready);
+                await until(page, (c) => c[`pelmeniboiler-${M1.deploy}`]?.includes('/sw-manifest.json'));
+                if (mode === 'plain') {
+                    // The precache's stylesheets and scripts that the hub itself loads (share-tools and eink-dither it doesn't).
+                    const pre = new Set([...(await fs.readFile(path.join(ROOT, 'sw.js'), 'utf-8')).match(/const PRECACHE = \[([^\]]*)\]/)[1].matchAll(/'([^'?]+)/g)].map((x) => x[1]));
+                    const again = asked.map((u) => u.split('?')[0]).filter((u) => pre.has(u) && /^\/(scripts|styles)\//.test(u) && !/share-tools|eink-dither/.test(u));
+                    ok(again.length === 0, `Worker: installing takes the hub's own downloads, not fresh copies (asked again: ${again.join(' ') || 'nothing'})`);
+                }
+                await page.goto(`${base}/blog/dixie_and_vegas/en/`, { waitUntil: 'load' }); await page.waitForTimeout(800);
+                const before = await kept(page);
+                deploy = make('d2d2d2d2', { stale: mode === 'stale', epochs: mode === 'epoch' ? { ...M1.epochs, '/img/': 99 } : null });
+                asked = [];
+                await page.goto(`${base}/`, { waitUntil: 'load' });
+                const moved = await until(page, (c) => c['pelmeniboiler-d2d2d2d2']?.includes('/sw-manifest.json') && !c[`pelmeniboiler-${M1.deploy}`]);
+                const after = (await kept(page))['pelmeniboiler-d2d2d2d2'] || [];
+                if (mode === 'plain') {
+                    const img = (before[`pelmeniboiler-${M1.deploy}`] || []).filter((u) => u.startsWith('/img/'));
+                    ok(moved && after.includes(changed) && after.includes('/scripts/settings.js') && img.length > 0 && img.every((u) => after.includes(u)),
+                        `Worker: a deploy keeps what it didn't change (${img.length} photos, settings.js) and takes the changed script (${JSON.stringify({ moved, n: after.length })})`);
+                    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500);
+                    const tail = await page.evaluate(async (u) => (await (await fetch(u)).text()).slice(-15), changed);
+                    ok(tail.includes('deploy 2'), `Worker: the next load gets the new deploy's script (${JSON.stringify(tail)})`);
+                } else if (mode === 'stale') {
+                    ok(!moved && !after.includes(changed), `Worker: a copy that isn't the deploy's (a stale server) is never kept; the old deploy stays (${JSON.stringify({ moved, has: after.includes(changed) })})`);
+                } else {
+                    ok(moved && !after.some((u) => u.startsWith('/img/')) && after.includes('/scripts/settings.js'),
+                        `Worker: moving an epoch (cache-epochs.json) throws away what is kept under it, and only that (${after.filter((u) => u.startsWith('/img/')).length} photos left)`);
+                }
+                await ctx.close();
+            }
+        } finally { server.close(); }
+    }, { slow: true });
+
     // --- ARIA stamped by build/aria.mjs, kept live by the runtime ---
     test(async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
