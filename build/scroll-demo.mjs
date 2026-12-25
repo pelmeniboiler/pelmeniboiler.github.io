@@ -9,8 +9,19 @@ import { fileURLToPath } from 'node:url';
 const here = f => fileURLToPath(new URL(f, import.meta.url));
 const worker = `
   import { live, scrollwork } from './english-scroll.mjs';
+  import { readDrawing, flatten, writeSvg, writeDxf, writeStl, reliefOf, zipped } from './scroll-files.mjs';
   let engine = null, set = 0;
   onmessage = ({ data: d }) => {
+    if (d.read !== undefined) { try { return postMessage({ drawing: readDrawing(d.read) }); } catch (e) { return postMessage({ error: e.message }); } }
+    if (d.save) {
+      try {
+        const { kind, fill, k, o, from, more, inches, tool, plate, name, bare } = d.save, put = ([x, y]) => [(x - o[0]) / k, (y - o[1]) / k];
+        const design = scrollwork(fill.rings, { composed: fill.composed, symmetry: fill.symmetry, bloom: fill.bloom, arms: fill.arms, border: fill.border, seed: fill.seed, size: fill.size, detail: Math.max(fill.size / 42, fill.least ?? 0.6), ink: '#000', paper: '#fff' });
+        const flat = flatten(design, { put, tool: kind === 'stl' ? plate.wall : tool, hairs: kind !== 'stl' }), rings = from?.rings ?? design.plan.rings.map(r => r.map(put)), dxf = () => writeDxf(flat, { from, rings, more: more.map(r => r.map(put)), inches });
+        const data = kind === 'svg' ? writeSvg(flat, { from, rings, more: more.map(r => r.map(put)) }) : kind === 'stl' ? writeStl(reliefOf(flat, plate)) : bare ? dxf() : zipped(name + '.dxf', dxf());
+        return postMessage({ data, name: name + '.' + (kind === 'dxf' && !bare ? 'zip' : kind) });
+      } catch (e) { return postMessage({ error: e.message }); }
+    }
     if (d.fill) {
       const t = performance.now(), { rings, seed, size, least = 0.6, composed, symmetry, bloom, arms, border } = d.fill;
       try { const { pieces, plan, frame } = scrollwork(rings, { composed, symmetry, bloom, arms, border, seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, frame, bloom: plan.bloom, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...plan.rings.flat().map(p => p[k]))), rings: plan.rings, ms: performance.now() - t }); }

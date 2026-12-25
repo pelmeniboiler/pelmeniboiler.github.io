@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node test/comments.test.mjs && node test/site.test.mjs && node test/scroll-anatomy.test.mjs && node test/english-scroll.test.mjs && node test/american-scroll.test.mjs && node test/scroll-plan.test.mjs",
+    "test": "node test/comments.test.mjs && node test/site.test.mjs && node test/scroll-anatomy.test.mjs && node test/english-scroll.test.mjs && node test/american-scroll.test.mjs && node test/scroll-plan.test.mjs && node test/scroll-files.test.mjs",
     "lint:gt": "node build/validate-gt.mjs",
     "check:links": "node build/check-links.mjs",
     "tl:status": "node build/tl.mjs status",
@@ -36,6 +36,8 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "clipper2-ts": "3.0.0",
+    "earcut": "3.3.0",
     "playwright": "^1.49.0",
     "svgo": "^4.1.0"
   }

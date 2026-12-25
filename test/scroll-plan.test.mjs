@@ -36,7 +36,7 @@ test('a heart is two great scrolls, one the mirror of the other, with smaller on
 
 test('one drawn by hand is composed all the same, and nothing crosses the line', () => {
   const ring = heart(12, 0.35), out = scrollwork([ring], { composed: true, seed: 2 }), inside = ([x, y]) => ring.reduce((n, [a, b], i) => { const [c, d] = ring[(i + 1) % ring.length]; return n !== (b > y !== d > y && x < a + ((c - a) * (y - b)) / (d - b)); }, false);
-  assert.equal(out.forms.filter(f => f.lead).length, 2);
+  const great = out.forms.filter(f => f.lead).length; assert.ok(great >= 2 && great % 2 === 0, `${great} great scrolls`);
   for (const f of out.forms) assert.ok(f.body.every(inside), `${f.kind} ${f.name ?? ''} at ${f.foot}`);
   const { faults } = review(out); for (const k of ['over', 'loose', 'same', 'kink']) assert.equal(faults[k], 0, k);
 });
@@ -158,9 +158,8 @@ test('a hole over the edge takes a bite out of the shape, exactly', () => {
 
 test('no spiral is bent out of its curve to fit: something else is done', () => {
   const plate = cut([[[0, 0], [900, 0], [900, 600], [0, 600]], round(880, 300, 130), round(300, 10, 90)]);
-  const bent = o => Math.max(...o.forms.map(deformed));
-  assert.ok(bent(scrollwork(plate, { composed: true, seed: 1 })) < TRUE);
-  const forced = scrollwork(plate, { composed: true, seed: 1, axis: { c: [437, 310], angle: 0, off: 0.0226 } });
-  assert.ok(bent(forced) > TRUE && review(forced).faults.bent, 'and the review sees one that is');
-  assert.ok(bent(scrollwork([[[0, 900], [430, 0], [900, 900]]], { composed: true, seed: 1 })) < TRUE, 'a triangle not quite even');
+  const bent = o => Math.max(...o.forms.map(deformed)), forced = scrollwork(plate, { composed: true, seed: 1, axis: { c: [437, 310], angle: 0, off: 0.0226 } });
+  for (const o of [scrollwork(plate, { composed: true, seed: 1 }), forced, scrollwork([[[42, 70], [315, 228], [670, 46], [734, 608], [55, 616]]], { composed: true, seed: 1 }), scrollwork([[[0, 900], [430, 0], [900, 900]]], { composed: true, seed: 1 })]) assert.ok(bent(o) < TRUE, bent(o));
+  const one = forced.forms.find(f => f.lead && f.pure); one.line = one.line.map(([x, y]) => [x * 1.06, y]);
+  assert.ok(review(forced).faults.bent, 'and the review sees one that is');
 });

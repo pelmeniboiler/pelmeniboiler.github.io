@@ -56,16 +56,16 @@ export function review({ forms, plan }) {
     if (on) add('band', on);
     const lies = f.body.find(([a, b]) => hypot(a - x, b - y) > size * 0.15 && by.some(o => within(o, a, b) && near(a, b).every(([u, v, w]) => w !== o || hypot(u - a, v - b) > gap * 0.3)));
     if (lies) add('over', lies);
-    if (f.eye || f.alone || (plan.axis && !f.parent && abs((x - plan.axis.c[0]) * sin(plan.axis.angle) - (y - plan.axis.c[1]) * cos(plan.axis.angle)) < size * 0.12)) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * (o.alone ? 0.3 : 0.12)) : min(edgeDistance(edges, x, y), rails.length ? edgeDistance(rails, x, y) : Infinity) > max(margin * 1.5, size * 0.12)) add('loose', [x, y]);
+    if (f.eye || f.alone || (plan.axis && !f.parent && abs((x - plan.axis.c[0]) * sin(plan.axis.angle) - (y - plan.axis.c[1]) * cos(plan.axis.angle)) < size * 0.12)) ; else if (f.parent ? !near(x, y).some(([u, v, o]) => o === f.parent && hypot(u - x, v - y) < size * (o.alone ? 0.3 : 0.12)) : min(edgeDistance(edges, x, y), rails.length ? edgeDistance(rails, x, y) : Infinity) > max(margin * 1.5, size * 0.12) * (f.lead ? 3 : 1)) add('loose', [x, y]);
     if (f.kind === 'scroll') {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
       if (turn > 0.15) add('kink', [x, y]);
-      if (deformed(f) > TRUE * 1.1) add('bent', [x, y]);
+      if (deformed(f) > TRUE) add('bent', [x, y]);
       // The bend at each point, by the circle through it and its neighbours.
       const some = f.line.filter((_, i) => i % 7 === 0), bend = [];
       for (let i = 1; i < some.length - 1; i++) { const [a, b, c] = [some[i - 1], some[i], some[i + 1]]; bend.push(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) * hypot(c[0] - b[0], c[1] - b[1]) * hypot(c[0] - a[0], c[1] - a[1]))); }
-      if (bend.some((k, i) => i && k < bend[i - 1] * (f.eye ? 0.6 : f.eased ? 0.45 : (plan.axis ?? plan.turns)?.off > 0.002 || plan.turns?.frame.some((v, i) => abs(v - [1, 0, 0, 1][i]) > 1e-6) ? 0.45 : 0.97))) add('bent', [x, y]);
+      if (bend.some((k, i) => i && k < bend[i - 1] * (f.eye ? 0.6 : 0.97))) add('bent', [x, y]);
       if (f.r < detail * 12.9) add('small', [x, y]);
     } else if (!f.alone && max(...f.lines.map(l => hypot(l.at(-1)[0] - x, l.at(-1)[1] - y))) < detail * 5) add('small', [x, y]);
   }

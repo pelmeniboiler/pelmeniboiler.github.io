@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Draw a shape for scroll</title>
-<meta name="claude:search" content="An interactive black and white drawing demo. Draw any outline by hand, or tap out the corners of a polygon, and it fills with English firearm scrollwork. Hide the border to see how well the scrolls alone hold the shape, drag its corners, cut holes in it, or make the scroll finer or bolder.">
+<meta name="claude:search" content="An interactive black and white drawing demo. Draw any outline by hand, or tap out the corners of a polygon, and it fills with English firearm scrollwork. Hide the border to see how well the scrolls alone hold the shape, drag its corners, cut holes in it, or make the scroll finer or bolder. Opens an SVG or DXF outline at its true size, and saves the design as an SVG, a DXF or an STL plate for a 3D printer.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
@@ -28,6 +28,21 @@ output { height: 44px; line-height: 44px; min-width: 4.6em; text-align: center; 
 output.off { visibility: hidden; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allowed); }
+#files { position: fixed; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 30px)); max-height: calc(100vh - 24px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper); background: var(--paper); border: 2px solid var(--ink); outline: 2px solid var(--paper); box-shadow: 8px 8px 0 var(--ink), 10px 10px 0 var(--paper); }
+#files[hidden] { display: none; }
+#files header { display: flex; align-items: center; background: var(--ink); color: var(--paper); height: 44px; padding-left: 12px; position: sticky; top: 0; }
+#files h2 { flex: 1; margin: 0; font-size: 19px; }
+#files header button { width: 44px; border-color: var(--ink); }
+#files section { padding: 10px 12px; border-top: 2px solid var(--ink); }
+#files header + section { border-top: 0; }
+#files p { margin: 0 0 8px; } #files p:last-child { margin: 0; }
+#foot { position: sticky; bottom: 0; background: var(--paper); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.line:last-child { margin-bottom: 0; }
+.line label { display: flex; align-items: center; gap: 6px; }
+input { font: inherit; font-variant-numeric: tabular-nums; width: 4.6em; height: 44px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); cursor: var(--cur-text, text); appearance: none; }
+input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#sheet.over { outline: 4px dashed var(--paper); outline-offset: -12px; }
 [aria-busy=true] #sheet { cursor: var(--cur-progress, progress); }
 @media (max-width: 700px) { button { padding: 0 9px; } #told { flex-basis: 100%; min-height: 2.8em; } }
 </style>
@@ -35,8 +50,27 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
 <body>
 <svg id="sheet" role="application" aria-label="Draw an outline here"><g id="scroll" fill="var(--ink)"></g><g id="lines"></g></svg>
 <div id="bar">
-  <div id="row"><button id="border" aria-pressed="true">Outline</button><button id="planned" aria-pressed="true">Planned</button><button id="mirrored" aria-pressed="false">Mirrored</button><button id="bloom">Bloom: auto</button><button id="fewer" aria-label="Fewer arms" disabled>−</button><output id="arms" aria-live="polite">arms</output><button id="more" aria-label="More arms" disabled>+</button><button id="edging">Edge: none</button><button id="finer">Finer</button><button id="bolder">Bolder</button><button id="again">New scroll</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
+  <div id="row"><button id="border" aria-pressed="true">Outline</button><button id="planned" aria-pressed="true">Planned</button><button id="mirrored" aria-pressed="false">Mirrored</button><button id="bloom">Bloom: auto</button><button id="fewer" aria-label="Fewer arms" disabled>−</button><output id="arms" aria-live="polite">arms</output><button id="more" aria-label="More arms" disabled>+</button><button id="edging">Edge: none</button><button id="finer">Finer</button><button id="bolder">Bolder</button><button id="again">New scroll</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="panel" aria-expanded="false" aria-controls="files">Size and files</button></div>
   <p id="told" role="status"></p>
+</div>
+<div id="files" role="dialog" aria-labelledby="files-name" hidden>
+  <header><h2 id="files-name">Size and files</h2><button id="shut" aria-label="Close">✕</button></header>
+  <section>
+    <div class="line"><button id="open">Open an SVG or DXF</button><input type="file" id="file" hidden></div>
+    <p id="asks"></p>
+    <div class="line"><label>Width <input id="wide" inputmode="decimal" autocomplete="off"></label><span id="tall"></span><button id="mm" aria-pressed="true">mm</button><button id="inch" aria-pressed="false">in</button></div>
+    <div class="line"><label>Finest line <input id="tool" inputmode="decimal" autocomplete="off"></label><span class="unit">mm</span></div>
+  </section>
+  <section>
+    <p>For cutting, engraving or drawing: the outline, background, shading, edges, border and center lines, each on a layer of its own.</p>
+    <div class="line"><button id="svg">Save SVG</button><button id="dxf">Save DXF</button></div>
+  </section>
+  <section>
+    <p>For a 3D printer or a model: a flat plate with the scroll standing up from it, or sunk into it. An STL is always in mm.</p>
+    <div class="line"><label>Thick <input id="thick" inputmode="decimal" autocomplete="off"></label><label>Deep <input id="deep" inputmode="decimal" autocomplete="off"></label><label>Thinnest wall <input id="wall" inputmode="decimal" autocomplete="off"></label><span class="unit">mm</span></div>
+    <div class="line"><button id="raised" aria-pressed="true">Raised</button><button id="sunk" aria-pressed="false">Sunk</button><button id="stl">Save STL</button></div>
+  </section>
+  <section id="foot"><p id="said" role="status">Nothing leaves this page: files are read and made right here.</p></section>
 </div>
 <script type="text/plain" id="engine">ENGINE</script>
 <script>
@@ -47,6 +81,10 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
   const EDGES = ['none', 'vine', 'laurel', 'rope', 'wave', 'braid'], LEVELS = [14, 26, 49, 100, 200], HOW = 'Draw an outline, or tap out its corners. A shape inside a shape is a hole.';
   // A shape is { pts, corners }: corners if it was tapped out, and so can be pulled about by them.
   let shapes = [], corners = [], stroke = null, down = null, border = true, planned = true, mirrored = false, bloom = 'auto', edging = 'none', arms = 0, level = 2, seed = 1, asked = 0, shown = 0, wanted = false, example = true;
+
+  // Sizes. scale is how many of the sheet's points make a millimetre, and origin where the file's 0, 0 lies on it. drawing is the file that was opened, if one was.
+  const MM = 25.4, sizes = { tool: 0.1, thick: 3, deep: 0.8, wall: 0.4 };
+  let scale = 0, origin = [0, 0], drawing = null, filename = 'scroll', inches = false, sunk = false;
 
   const area = pts => Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0) / 2);
   const d = (pts, shut = true) => pts.length ? 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + (shut ? 'Z' : '') : '';
@@ -72,15 +110,33 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
     $('undo').disabled = $('clear').disabled = !shapes.length && !corners.length;
     $('mirrored').disabled = $('bloom').disabled = !planned; $('bloom').textContent = `Bloom: ${bloom}`; $('edging').textContent = `Edge: ${edging}`;
     const still = !planned || bloom === 'no'; $('fewer').disabled = still || !arms; $('more').disabled = still || arms === 12; $('arms').textContent = !still && arms ? `${arms} arms` : 'any arms'; $('arms').classList.toggle('off', still);
+    measure();
     $('again').disabled = !shapes.length; $('finer').disabled = level === LEVELS.length - 1; $('bolder').disabled = level === 0;
   };
 
+  const extent = () => { const p = shapes.flatMap(q => q.pts); return [0, 1].map(k => p.reduce((a, q) => Math.max(a, q[k]), -Infinity) - p.reduce((a, q) => Math.min(a, q[k]), Infinity)); };
+  const shows = mm => String(+(inches ? mm / MM : mm).toFixed(inches ? 3 : 2)), unit = () => (inches ? 'in' : 'mm');
+  function measure() {
+    const any = shapes.length > 0;
+    if (any && !scale) scale = extent()[0] / 100;
+    const [w, h] = any ? extent().map(v => v / scale) : [0, 0], put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
+    put('wide', any ? shows(w) : ''); $('tall').textContent = any ? `by ${shows(h)} high` : ''; $('wide').disabled = !any;
+    for (const id in sizes) put(id, shows(sizes[id]));
+    for (const e of document.querySelectorAll('.unit')) e.textContent = unit();
+    $('mm').setAttribute('aria-pressed', !inches); $('inch').setAttribute('aria-pressed', inches); $('raised').setAttribute('aria-pressed', !sunk); $('sunk').setAttribute('aria-pressed', sunk);
+    $('asks').textContent = !any ? 'Nothing is drawn yet.' : drawing ? `${filename} measures ${shows(w)} × ${shows(h)} ${unit()}${drawing.sure ? '' : ', at a guess: it does not say its units'}. Is that right? If not, type its true width.` : 'How big should this be? Type its width.';
+    for (const id of ['svg', 'dxf', 'stl']) $(id).disabled = !any || saving || canSave === false;
+  }
+
+  const request = () => {
+    const rings = shapes.map(q => q.pts), whole = Math.max(...rings.map(area)), size = Math.max(14, Math.sqrt(whole / LEVELS[level]));
+    return { rings, seed, size, least: Math.min(size / 16, Math.max(0.6, sizes.tool * (scale || 1) * 1.7)), composed: planned, symmetry: mirrored ? 'mirror' : 'any', bloom: { auto: undefined, yes: true, no: false }[bloom], arms: bloom === 'no' ? 0 : arms, border: edging };
+  };
   const send = () => {
     const c = wanted && crew.find(c => !c.busy);
     if (!c) return;
     wanted = false; c.busy = true;
-    const rings = shapes.map(q => q.pts), whole = Math.max(...rings.map(area)), size = Math.max(14, Math.sqrt(whole / LEVELS[level]));
-    c.w.postMessage({ n: ++asked, fill: { rings, seed, size, composed: planned, symmetry: mirrored ? 'mirror' : 'any', bloom: { auto: undefined, yes: true, no: false }[bloom], arms: bloom === 'no' ? 0 : arms, border: edging } });
+    c.w.postMessage({ n: ++asked, fill: request() });
   };
   const fill = () => {
     draw();
@@ -95,7 +151,7 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
         scroll.innerHTML = m.error ? '' : `<g transform="translate(${m.from}) scale(${m.unit})">${m.frame}${m.pieces.join('')}</g>`;
         // Where shapes cross, the line runs round what is left of them.
         const edges = lines.querySelector('.edges'); if (edges && m.rings && m.n === asked && !wanted) edges.innerHTML = m.rings.map(r => `<path d="${d(r)}"/>`).join('');
-        told.textContent = m.error ? 'That one is too small to fill.' : example ? HOW : `${m.pieces.length} forms in ${(m.ms / 1000).toFixed(1)} s.`;
+        told.textContent = m.error ? (/area|size|room/.test(m.error) ? 'That one is too small to fill.' : `That one could not be filled: ${m.error}`) : example ? HOW : `${m.pieces.length} forms in ${(m.ms / 1000).toFixed(1)} s.`;
       }
       if (shown === asked && !wanted) document.body.removeAttribute('aria-busy');
       send();
@@ -106,6 +162,7 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
   const add = shape => {
     if (area(shape.pts) < 400) { told.textContent = 'That one is too small to fill.'; return draw(); }
     if (example) { shapes = []; example = false; scroll.innerHTML = ''; }
+    if (!shapes.length) { drawing = null; origin = [0, 0]; filename = 'scroll'; }
     shapes.push(shape); fill();
   };
   const close = () => { const pts = corners; corners = []; if (pts.length > 2) add({ pts, corners: true }); else draw(); };
@@ -141,9 +198,11 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
     const { i, j } = g.dataset, p = shapes[i].pts[j]; shapes[i].pts[j] = [p[0] + by[0] * 8, p[1] + by[1] * 8];
     fill(); lines.querySelector(`g[data-i="${i}"][data-j="${j}"]`).focus();
   });
-  const undo = () => { if (corners.length) { corners.pop(); draw(); } else if (shapes.length) { shapes.pop(); example = false; fill(); } };
+  const undo = () => { if (corners.length) { corners.pop(); draw(); } else if (shapes.length) { if (shapes.at(-1).file) { shapes = []; drawing = null; } else shapes.pop(); example = false; fill(); } };
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && (corners.length || stroke)) { corners = []; stroke = down = null; draw(); }
+    if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; }
+    if (e.key === 'Escape' && !$('files').hidden) toggle(false);
+    else if (e.key === 'Escape' && (corners.length || stroke)) { corners = []; stroke = down = null; draw(); }
     else if (e.key === 'Enter' && corners.length > 2 && e.target.tagName !== 'BUTTON') close();
     else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
   });
@@ -160,7 +219,70 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
   $('bolder').onclick = () => { level--; fill(); };
   $('again').onclick = () => { seed++; fill(); };
   $('undo').onclick = undo;
-  $('clear').onclick = () => { shapes = []; corners = []; example = false; fill(); };
+  $('clear').onclick = () => { drawing = null; shapes = []; corners = []; example = false; fill(); };
+
+  // ---- Files ----
+  let saving = false, canSave = window.claude?.use ? null : true, downloads = null; // null: not known yet
+  const said = t => { $('said').textContent = t; };
+  if (window.claude?.use) window.claude.use('downloads').then(d => { downloads = d; canSave = !!d; if (!d) said('Files can’t be saved from this view. Open the page on claude.ai, signed in.'); measure(); });
+  const toggle = (show = $('files').hidden) => { $('files').hidden = !show; $('panel').setAttribute('aria-expanded', show); $('panel').setAttribute('aria-pressed', show); if (!show) $('panel').focus(); };
+  $('panel').onclick = () => toggle(); $('shut').onclick = () => toggle(false);
+  const clerk = new Worker(url), ask = m => new Promise((yes, no) => { clerk.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : yes(data)); clerk.onerror = e => no(new Error(e.message)); clerk.postMessage(m); });
+
+  const lay = () => { // the drawing on the sheet, as large as it goes
+    const { width: W, height: H } = sheet.getBoundingClientRect(), p = drawing.rings.flat(), lo = k => p.reduce((a, q) => Math.min(a, q[k]), Infinity), hi = k => p.reduce((a, q) => Math.max(a, q[k]), -Infinity), [x, y, w, h] = [lo(0), lo(1), hi(0) - lo(0), hi(1) - lo(1)];
+    scale = Math.min((W * 0.92) / w, (H * 0.92) / h); origin = [W / 2 - (x + w / 2) * scale, H / 2 - (y + h / 2) * scale];
+    shapes = drawing.rings.map(r => { const q = r.map(([u, v]) => [u * scale + origin[0], v * scale + origin[1]]); return { pts: light([...q, q[0]], 0.05).slice(0, -1), file: true }; }).filter(q => q.pts.length > 2);
+  };
+  const take = async file => {
+    if (!file) return;
+    if (saving) return said('One moment: a file is still being made.');
+    toggle(true); saving = true; said(`Reading ${file.name}…`); measure();
+    try {
+      drawing = (await ask({ read: await file.text() })).drawing; filename = file.name.replace(/\.\w+$/, '') || 'scroll'; example = false; corners = []; stroke = null; lay();
+      said(drawing.notes.length ? drawing.notes.join(' ') : `${drawing.rings.length} outline${drawing.rings.length > 1 ? 's' : ''} read. The original goes back out untouched, on its own layer.`);
+    } catch (e) { said(e.message); }
+    saving = false; fill();
+  };
+  $('open').onclick = () => $('file').click();
+  $('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+  addEventListener('dragover', e => { e.preventDefault(); sheet.classList.add('over'); });
+  addEventListener('dragleave', e => { if (!e.relatedTarget) sheet.classList.remove('over'); });
+  addEventListener('drop', e => { e.preventDefault(); sheet.classList.remove('over'); take(e.dataTransfer.files[0]); });
+
+  const typed = id => { const v = parseFloat($(id).value.replace(',', '.')); return v > 0 ? (inches ? v * MM : v) : null; };
+  $('wide').onchange = () => {
+    const w = typed('wide'), now = extent()[0] / scale;
+    if (w && Math.abs(w / now - 1) > 1e-4) {
+      scale *= now / w;
+      if (drawing) { const f = w / now; drawing.mm *= f; drawing.sure = true; drawing.rings = drawing.rings.map(r => r.map(p => p.map(v => v * f))); }
+    }
+    $('wide').blur(); fill();
+  };
+  for (const id in sizes) $(id).onchange = () => { const v = typed(id); if (v) sizes[id] = v; $(id).blur(); if (id === 'tool') fill(); else measure(); };
+  $('mm').onclick = () => { inches = false; measure(); }; $('inch').onclick = () => { inches = true; measure(); };
+  $('raised').onclick = () => { sunk = false; measure(); }; $('sunk').onclick = () => { sunk = true; measure(); };
+
+  const save = async kind => {
+    if (saving || !shapes.length) return;
+    saving = true; measure(); said(`Making the ${kind.toUpperCase()}…`); document.body.setAttribute('aria-busy', 'true');
+    try {
+      // A wall can stand no thinner than the printer makes it: what is printed is drawn as boldly as that takes.
+      const fill = request(), wall = sizes.wall * scale, bolder = kind === 'stl' && fill.size < wall * 30;
+      if (kind === 'stl') { fill.size = Math.max(fill.size, wall * 30); fill.least = Math.max(fill.least, Math.min(fill.size / 16, wall * 1.2)); }
+      const { data, name } = await ask({ save: { kind, fill, k: scale, o: origin, from: drawing, more: drawing ? shapes.filter(q => !q.file).map(q => q.pts) : [], inches, tool: sizes.tool, plate: { ...sizes, rim: Math.max(1, sizes.wall), sunk }, name: filename, bare: !downloads } });
+      if (downloads) await downloads.save({ filename: name, data });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+      const [w, h] = extent().map(v => shows(v / scale)); said(`${name}: ${w} × ${h} ${unit()}.${name.endsWith('.zip') ? ' The DXF is inside the zip.' : bolder ? ` Its scroll is bolder than on the sheet, so that walls of ${shows(sizes.wall)} ${unit()} can hold it.` : ''}`);
+    } catch (e) { said(e.code === 'declined' ? 'Not saved.' : e.code ? 'It could not be saved here. Try again, or open the page in a browser.' : `It could not be made: ${e.message}`); }
+    saving = false; if (shown === asked && !wanted) document.body.removeAttribute('aria-busy'); measure();
+  };
+  for (const kind of ['svg', 'dxf', 'stl']) $(kind).onclick = () => save(kind);
+
+  // Kept when the page is renewed under whoever has it open.
+  const hot = window.claude?.hot, keep = () => ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk, sizes: { ...sizes } });
+  hot?.snapshot?.(keep);
+  hot?.ready?.(was => { if (!was?.shapes || was.example) return; ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk } = was); Object.assign(sizes, was.sizes); $('planned').setAttribute('aria-pressed', planned); $('mirrored').setAttribute('aria-pressed', mirrored); fill(); });
 
   // Something to begin with, which the first thing drawn takes the place of.
   const { width: W, height: H } = sheet.getBoundingClientRect(), r = Math.min(W * 0.46, H * 0.46);
