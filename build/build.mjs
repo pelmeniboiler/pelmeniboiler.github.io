@@ -26,7 +26,7 @@ import { fillReviewMarks, shzhPathFrom } from '../scripts/review-marks.js';
 import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
-import { minifyAssets, minifyJs } from './minify.mjs';
+import { minifyAssets, minifyJs, minifyPages } from './minify.mjs';
 import { writeCacheManifest, dateByContent } from './cache-manifest.mjs';
 import { bakeInitials, bakeDividers, bakeFrame, plainScroll } from './scroll.mjs';
 import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
@@ -497,6 +497,9 @@ async function main() {
 
     // Last: a frame fits the page as it is finally laid out.
     await drawFrames(ROOT_DIR);
+
+    console.log('Taking the comments out of the pages...');
+    await minifyPages(ROOT_DIR);
 
     // After everything that writes a file: each file's hash, the deploy's name, and the worker's list of both.
     console.log('Hashing every file for the browser\'s cache and the service worker...');
