@@ -3,7 +3,7 @@
 //   npm run images        (also runs as part of `npm run build`)
 //
 // For each PNG/JPEG under /photos/ this writes, into the gitignored /img/ tree:
-//   <name>-<w>.avif / <name>-<w>.webp   at 800 px and 1600 px wide (never upscaled)
+//   <name>-<w>.avif / <name>-<w>.webp   at 800, 1000 and 1600 px wide (never upscaled)
 //   <name>-eink.png                     1-bit ordered (Bayer) dither, ≤1400 px wide
 //
 // The e-ink dither is the same algorithm (same luminance weights, same error
@@ -21,7 +21,9 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import sharp from 'sharp';
 
-export const WIDTHS = [800, 1600];
+// 1000: a phone's article column (the screen less 66 px, 294–346 px) at 3 device pixels to the CSS pixel is 880–1040
+// px, which used to fetch the 1600 px copy (or the original, up to 1600): this one is a third to two thirds the bytes.
+export const WIDTHS = [800, 1000, 1600];
 export const EINK_MAX_W = 1400;
 // A gallery's photos (those in a "Photos" post) are 800px tall, like the first galleries' (Wendy, Dec 2026): a
 // taller one is brought down to that before anything is made from it, so it shows, and is dithered, at that size.
@@ -113,22 +115,31 @@ export async function processImages(rootDir, { log = console.log, gallery = new 
             }
             return true;
         };
-        if (prev && prev.stamp === stamp && await outputsExist(prev)) { manifest[url] = prev; return; }
+        const widthsFor = (w) => [...new Set(WIDTHS.map((x) => Math.min(x, w)))];
+        const same = prev && prev.stamp === stamp ? prev : null;
+        if (same && widthsFor(same.width).every((w) => same.avif.some((a) => a[1] === w)) && await outputsExist(same)) { manifest[url] = same; return; }
 
         // A gallery's tall photo: brought to GALLERY_H first (losslessly kept), and everything made from that.
         const input = tall ? await sharp(bytes).resize({ height: GALLERY_H }).png().toBuffer() : src;
         const meta = await sharp(input).metadata();
-        const widths = [...new Set(WIDTHS.map((w) => Math.min(w, meta.width)))];
+        const widths = widthsFor(meta.width);
         await fs.mkdir(path.dirname(base), { recursive: true });
         const entry = { stamp, width: meta.width, height: meta.height, avif: [], webp: [], eink: '' };
         for (const w of widths) {
+            // A size the last build made from these same bytes (a width added to WIDTHS): kept, not made again.
+            const had = same && [same.avif.find((a) => a[1] === w), same.webp.find((a) => a[1] === w)];
+            if (had && had[0] && had[1] && await outputsExist({ avif: [had[0]], webp: [had[1]], eink: same.eink })) {
+                entry.avif.push(had[0]); entry.webp.push(had[1]);
+                continue;
+            }
             const resized = sharp(input).resize({ width: w });
             await resized.clone().avif({ quality: 55, effort: 4 }).toFile(`${base}-${w}.avif`);
             await resized.clone().webp({ quality: 80 }).toFile(`${base}-${w}.webp`);
             entry.avif.push([urlOf(rootDir, `${base}-${w}.avif`), w]);
             entry.webp.push([urlOf(rootDir, `${base}-${w}.webp`), w]);
         }
-        await writeEink(input, `${base}-eink.png`, meta.width);
+        const einkKept = same && await outputsExist({ avif: [], webp: [], eink: same.eink });
+        if (!einkKept) await writeEink(input, `${base}-eink.png`, meta.width);
         entry.eink = urlOf(rootDir, `${base}-eink.png`);
         manifest[url] = entry;
         encoded++;
@@ -153,7 +164,9 @@ export async function processImages(rootDir, { log = console.log, gallery = new 
  * AVIF/WebP sources, intrinsic size, lazy loading and an e-ink variant.
  * The original PNG stays as the <img src> fallback.
  */
-export function pictureize(doc, manifest, { sizes = '(max-width: 768px) 100vw, 800px' } = {}) {
+// How wide a photo is drawn, for the browser to pick a size by: a phone's article column is the screen less 66 px
+// (it used to say the whole screen, a fifth more than it is).
+export function pictureize(doc, manifest, { sizes = '(max-width: 768px) calc(100vw - 66px), 800px' } = {}) {
     const enc = (u) => encodeURI(u);
     let n = 0;
     for (const img of doc.querySelectorAll('img[src]')) {
