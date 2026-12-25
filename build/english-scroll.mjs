@@ -453,7 +453,7 @@ export function scrollwork(input, options = {}) {
     lace.held = !!plan && !plan.bloom;
     // How much of it scrolls have crossed. When it is as much as it can bear, whatever comes next keeps inside.
     const stations = lace.spines.flatMap(r => along([...r, r[0]], lace.wide / 2)), free = ground.free ?? at;
-    lace.full = () => (lace.held = stations.filter(([x, y]) => (mirror ? free(abs(x), y) : free(x, y)) < lace.wide * 0.4).length > stations.length * 0.3);
+    lace.full = () => { const n = stations.filter(([x, y]) => (mirror ? free(abs(x), y) : free(x, y)) < lace.wide * 0.4).length; lace.broken = n > 1; return (lace.held = n > stations.length * 0.3); };
   }
   if (turns) { const take = ground.take; if (lace) lace.take = take; ground.take = (pts, ...rest) => { take(pts, ...rest); for (const spin of spins) take(pts.map(spin), ...rest); }; }
   const least = max(size * style.least, detail * 13); // the smallest scroll whose cuts are still wider than the detail
@@ -512,7 +512,7 @@ export function scrollwork(input, options = {}) {
   };
   const edging = () => {
     lace.held = false;
-    Object.assign(lace, laced(options.border, lace.spines, lace.rails, lace.wide, detail, gap, ground.free ?? ground.at));
+    Object.assign(lace, laced(options.border, lace.spines, lace.rails, lace.wide, detail, gap, ground.free ?? ground.at, mirror ? { c: [0, 0], angle: PI / 2 } : turns ? null : axisOf(full)));
     const take = lace.take ?? ground.take;
     for (const p of lace.plots) take(p, reach, ground.step * 0.2);
     for (const l of lace.lines) { addBack(null, l, 1, nudge * 0.8); addBack(null, l.slice().reverse(), -1, nudge * 0.8); }
@@ -797,7 +797,9 @@ export function scrollwork(input, options = {}) {
         if (!o.best || o.best.r < great) continue;
         const { kind, r } = o.best, pose = poseOf(kind, o.x, o.y, o.ux, o.uy, r, o.dir), hug = kind.line.reduce((n, p) => { const [x, y] = pose.put(p); return n + (ground.at(x, y) < size * 0.16); }, 0) / kind.line.length;
         const eye = pose.put([0, 0]), j = max(0, o.i - stemOf(o, r, Infinity, eye)) * 4, far = hypot(o.line[j] - eye[0], o.line[j + 1] - eye[1]) / r; // its tail reaching well away, into a point
-        const worth = r * (1 + 0.7 * hug + 0.22 * min(far, 3) + (o.own ? 0.3 : 0));
+        // A border that nothing has crossed yet is asking for it.
+        const cross = lace && !plan.bloom && leads.length && !lace.held && !lace.broken && kind.line.some(p => { const [x, y] = pose.put(p); return edgeDistance(nearest(x, y), x, y) < lace.wide * 0.7; });
+        const worth = (cross ? 2 : 1) * r * (1 + 0.7 * hug + 0.22 * min(far, 3) + (o.own ? 0.3 : 0));
         if (!best || worth > best.worth) best = { o, worth };
       }
       if (!best) break;
@@ -842,7 +844,7 @@ export function scrollwork(input, options = {}) {
       const form = forms.length > was ? forms.at(-1) : null;
       centres.push({ c, r: form?.kind === 'motif' && hole ? form.r : hole ? hole.r : sqrt(abs(signedArea(ring)) / PI), form, ring: hole?.ring, central, crossed });
     }
-    if (!centres.length || (turns && plan.arms && !centres.some(o => o.central) && ground.at(0, 0) > size * 0.6)) {
+    if (!centres.length || (turns && !centres.some(o => o.central) && ground.at(0, 0) > size * (plan.arms ? 0.6 : 0.75))) {
       let c = [0, 0], far = 0;
       const free = ground.free ?? ground.at;
       if (mirror) { for (let y = box.y0; y < box.y1; y += size * 0.03) { const v = free(0, y); if (v > far + size * 0.01) { far = v; c = [0, y]; } } }
@@ -1300,9 +1302,11 @@ function composed(input, options) {
   const rings = readRings(input), { symmetry = 'any', arms = 0 } = options, given = options.axis !== undefined;
   const spun = options.inner || given || !/^(any|turn)$/.test(symmetry) ? null : turnsOf(rings, { arms });
   // So many arms that a shape that turns can't share them out: they spring from its middle as they can, and it is the same on no two sides.
-  const bloom = arms > 0 || (options.bloom ?? blooms(rings, spun)), loose = !spun && arms && !given && !options.inner && symmetry !== 'mirror' ? turnsOf(rings) : null;
+  const bloom = arms > 0 || (options.bloom ?? blooms(rings, spun)), free = !spun && !given && !options.inner && /^(any|turn)$/.test(symmetry);
+  // A triangle too uneven to be drawn out of an even one: three arms from the middle of it, each as large as its own corner lets it be.
+  const uneven = free && bloom && !arms && rings.length === 1 && turnsOf(rings, { stretch: 4 })?.turns === 3, loose = free && arms ? turnsOf(rings) : uneven ? {} : null;
   const axis = spun || loose || options.inner || !/^(any|mirror)$/.test(symmetry) ? null : given ? options.axis : axisOf(rings);
-  if (!axis && !spun) return scrollwork(rings, { ...options, plan: { bloom, arms, middle: loose?.c } });
+  if (!axis && !spun) return scrollwork(rings, { ...options, plan: { bloom, arms: uneven ? 3 : arms, middle: loose?.c } });
   const { c, off } = spun ?? axis, breadth = sqrt(rings.reduce((a, r, i) => a + abs(signedArea(r)) * (i ? -1 : 1), 0));
   // From the page it is composed on, where the axis stands upright at 0, or the middle is at 0, 0, to the shape, and back.
   const [ma, mb, mc, md] = spun ? spun.frame : [sin(axis.angle), cos(axis.angle), -cos(axis.angle), sin(axis.angle)], det = ma * md - mb * mc;

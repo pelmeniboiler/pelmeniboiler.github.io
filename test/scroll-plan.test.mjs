@@ -109,3 +109,18 @@ test('scrolls break through a border, and nothing lies on it', () => {
   const plain = scrollwork(shapes.square, { border: 'vine', seed: 1 }); clean('not composed', plain); assert.equal(plain.plan.lace.lines.length, 1);
   assert.throws(() => scrollwork(shapes.square, { border: 'vine', borderWidth: 900 }), /no room/);
 });
+
+test('a border is the same on both sides of its shape, whatever the scrolls do', () => {
+  for (const border of ['vine', 'laurel', 'rope', 'wave', 'braid']) for (const [name, ring, x0] of [['heart', heart(), 500], ['panel', [[0, 0], [800, 0], [800, 560], [0, 560]], 400]]) {
+    const { size, lace } = scrollwork([ring], { border, seed: 1 }).plan, middle = p => [0, 1].map(k => p.reduce((a, q) => a + q[k], 0) / p.length), at = lace.paper.map(middle);
+    const worst = Math.max(...at.map(([x, y]) => Math.min(...at.map(([u, v]) => hypot(2 * x0 - x - u, y - v)))));
+    assert.ok(worst < size * 0.04, `${name}, ${border}: ${(worst / size).toFixed(3)} of a scroll out`);
+  }
+});
+
+test('an uneven triangle has three true scrolls, not stretched ones, and one with holes a flower in the middle', () => {
+  const tall = scrollwork([[[500, 40], [820, 900], [180, 900]]], { composed: true, seed: 1 });
+  clean('tall', tall); assert.equal(tall.plan.turns ?? null, null); assert.equal(tall.forms.filter(f => f.arm).length, 3);
+  const holed = scrollwork([EVEN, round(500, 310, 62), round(726, 702, 62), round(274, 702, 62)], { composed: true, border: 'vine', seed: 1 });
+  clean('holed', holed); assert.equal(holed.forms.filter(f => f.name === 'flower').length, 3); assert.equal(holed.forms.filter(f => f.name === 'rosette' && f.axial).length, 1);
+});

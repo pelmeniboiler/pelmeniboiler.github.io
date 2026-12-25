@@ -67,7 +67,7 @@ export function blooms(rings, spun) {
   return area > hull * 0.955 && (PI * room * room) / area > 0.42;
 }
 const ringArea = r => r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + (x - r[0][0]) * (v - r[0][1]) - (u - r[0][0]) * (y - r[0][1]); }, 0) / 2;
-export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.6, arms = 0 } = {}) {
+export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.2, arms = 0 } = {}) {
   const { c, area } = middle(rings), breadth = sqrt(area), all = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)), hard = rings.flat().length < 40 ? rings.flat() : [];
   const differ = (n, [a, b, d, e], o) => {
     const det = a * e - b * d, pts = [...all, ...hard].map(([x, y]) => [(e * (x - o[0]) - b * (y - o[1])) / det, (a * (y - o[1]) - d * (x - o[0])) / det]), co = cos((2 * PI) / n), si = sin((2 * PI) / n);
