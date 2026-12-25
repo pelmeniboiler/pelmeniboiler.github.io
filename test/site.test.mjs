@@ -21,7 +21,7 @@ const PORT = 8123;
 const BASE = `http://localhost:${PORT}`;
 
 const MIME = {
-    '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+    '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
     '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
     '.xml': 'application/xml', '.ogg': 'audio/ogg', '.woff2': 'font/woff2',
@@ -3271,6 +3271,43 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         ok(r.mark === 86 && r.rtl === 86 && r.drawn === 84 && r.zhe === 86 && r.apart > 140 && r.bold === '700' && errs.length === 0,
             `ShZh: Ш ZWJ Ж in .shzh is the mark, one glyph, in LTR and RTL text, bold unless set otherwise (${JSON.stringify({ ...r, errs })})`);
     });
+
+    // The ACANTHUS post: its shapes are drawn, bright on dark in both kinds of theme; its demo fills what is drawn, cuts a hole
+    // where a shape lies in another, and saves it; and nothing in it is in the zine, which can't run it.
+    test(async () => {
+        const c = await browser.newContext({ viewport: { width: 1180, height: 900 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('response', (q) => { if (q.status() >= 400) errs.push(q.url()); });
+        await p.goto(`${BASE}/blog/acanthus/en/`, { waitUntil: 'load' });
+        const r = await p.evaluate(async () => {
+            const all = [...document.querySelectorAll('.scroll-shape')], files = [];
+            for (const e of all) for (const v of ['--ink', '--ink-edge']) files.push((await fetch(getComputedStyle(e).getPropertyValue(v).slice(4, -1).replace(/["']/g, ''))).ok);
+            const root = document.documentElement, box = document.querySelector('.scroll-draw'), tone = () => { const l = (v) => { const i = document.createElement('i'); i.style.color = `var(${v})`; box.append(i); const n = getComputedStyle(i).color.match(/\d+/g).reduce((a, b) => a + +b, 0); i.remove(); return n; }; return l('--light') > l('--dark'); };
+            const was = root.classList.contains('dark-mode'), bright = [false, true].map((d) => { root.classList.toggle('dark-mode', d); return tone(); }); root.classList.toggle('dark-mode', was);
+            box.scrollIntoView({ block: 'center' });
+            return { shapes: all.length, sized: all.every((e) => e.offsetWidth > 60 && e.offsetHeight > 60), files: files.length && files.every(Boolean), bright, notes: /note for Claude/.test(root.outerHTML) };
+        });
+        const forms = () => p.waitForFunction(() => { const d = document.querySelector('.scroll-draw'); return !d.hasAttribute('aria-busy') && d.querySelectorAll('[data-is="scroll"] path').length > 20; }, null, { timeout: 30000 });
+        await forms();
+        const b = await p.locator('.scroll-draw [data-is="sheet"]').boundingBox(), tap = (x, y) => p.mouse.click(b.x + b.width * x, b.y + b.height * y);
+        const four = async (l, t, rr, bb) => { for (const [x, y] of [[l, t], [rr, t], [rr, bb], [l, bb], [l, t]]) await tap(x, y); };
+        await four(0.1, 0.1, 0.9, 0.9); await forms(); await four(0.4, 0.4, 0.6, 0.6); await p.waitForTimeout(100); await forms();
+        r.edges = await p.locator('.scroll-draw .edges path').count();
+        await p.click('.scroll-draw [data-is="panel"]');
+        r.saved = {};
+        for (const kind of ['svg', 'dxf', 'stl']) {
+            const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click(`.scroll-draw [data-is="${kind}"]`)]);
+            r.saved[d.suggestedFilename()] = (await fs.stat(await d.path())).size;
+            if (kind === 'svg') r.svg = (await fs.readFile(await d.path(), 'utf8')).slice(0, 400).includes('<svg');
+            await p.waitForFunction(() => !document.querySelector('.scroll-draw [data-is="svg"]').disabled);
+        }
+        await p.setInputFiles('.scroll-draw [data-is="file"]', { name: 'plate.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40"><path d="M0 0H80V40H0Z"/></svg>') });
+        await p.waitForFunction(() => document.querySelector('.scroll-draw [data-is="wide"]').value === '80', null, { timeout: 20000 }).catch(() => {});
+        r.wide = await p.inputValue('.scroll-draw [data-is="wide"]');
+        r.zine = /scroll-draw/.test(await (await p.request.get(`${BASE}/zine/en/`)).text());
+        await c.close();
+        ok(r.shapes === 7 && r.sized && r.files && r.bright.every(Boolean) && !r.notes && r.edges === 2 && r.svg && Object.keys(r.saved).join() === 'scroll.svg,scroll.dxf,scroll.stl' && Object.values(r.saved).every((n) => n > 5000) && r.wide === '80' && !r.zine && errs.length === 0,
+            `ACANTHUS post: shapes and logo drawn; the demo fills a shape with a hole, saves SVG, DXF and STL, and reads an SVG at its size (${JSON.stringify({ ...r, errs })})`);
+    }, { slow: true });
 
     // The versions' logos (build/version-logos.py): Ш ZWJ Ж ZWJ 1 … 8 in .shzh is version N's logo, one glyph, narrower
     // than Ш, Ж and the digit set apart; the history post sets them before each version's heading and over its pie.

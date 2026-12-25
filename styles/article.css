@@ -44,9 +44,16 @@
 .scroll-frame { --w: 100cqi; --h: 0px; --band: clamp(40px, calc(var(--w) * 0.106), 92px); --side: clamp(14px, calc(var(--w) * 0.05), 52px);
     position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: var(--w); min-height: var(--h); margin: 0 auto; padding: calc(var(--band) * 1.65 + 6px) calc(var(--band) + var(--side)); }
 .scroll-frame::before { content: ''; position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); pointer-events: none; --ink: var(--frame, linear-gradient(transparent, transparent)); --ink-edge: var(--frame-edge, linear-gradient(transparent, transparent)); }
-.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail, .scroll-frame::before { background-color: var(--text-color); -webkit-mask: var(--ink) center / 100% 100% no-repeat; mask: var(--ink) center / 100% 100% no-repeat; }
+.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail, .scroll-shape, .scroll-frame::before { background-color: var(--text-color); -webkit-mask: var(--ink) center / 100% 100% no-repeat; mask: var(--ink) center / 100% 100% no-repeat; }
 /* With light text, the outline less the ink: the leaves stay bright and the ground dark. */
-:root:is(.dark-mode, .flag-inv) :is(.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail), :root:is(.dark-mode, .flag-inv) .scroll-frame::before { -webkit-mask-image: var(--ink-edge), var(--ink); mask-image: var(--ink-edge), var(--ink); -webkit-mask-composite: source-out; mask-composite: subtract; }
+:root:is(.dark-mode, .flag-inv) :is(.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail, .scroll-shape), :root:is(.dark-mode, .flag-inv) .scroll-frame::before { -webkit-mask-image: var(--ink-edge), var(--ink); mask-image: var(--ink-edge), var(--ink); -webkit-mask-composite: source-out; mask-composite: subtract; }
+.scroll-shape { display: block; width: 100%; }
+/* Drawings, or photos, side by side: a row's photos are one height. */
+#gallery-window .content .scroll-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 24px; align-items: center; margin: 1.5em 0; }
+#gallery-window .content .photo-row { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+#gallery-window .content .photo-row > span { flex: var(--wide) 1 0; min-width: 0; max-width: calc(260px * var(--wide)); aspect-ratio: var(--wide); }
+#gallery-window .content .photo-row :is(picture, img) { display: block; box-sizing: border-box; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; }
+@media (max-width: 500px) { #gallery-window .content .photo-row { flex-direction: column; align-items: center; } #gallery-window .content .photo-row > span { flex: none; width: 100%; } }
 /* Until the windows are arranged the width isn't the page's yet: no frame is fetched for it. */
 html.js:not(.pb-arranged) .scroll-frame::before, html.js:not(.pb-arranged) .scroll-head { -webkit-mask: none !important; mask: none !important; background: none; }
 .scroll-text { min-width: 0; display: flow-root; overflow-wrap: break-word; }
@@ -650,3 +657,40 @@ figure.sketch text { font-family: var(--font-body); }
 }
 #gallery-window .content .onestep-prompt { margin: 0.6em 0 0; padding-left: 0.9em; border-left: 4px solid var(--text-color); }
 #gallery-window .content .onestep-prompt ol { margin: 0.4em 0 0; padding-left: 1.4em; }
+
+/* The drawing demo in the ACANTHUS post (scripts/blog/demos/scroll-draw.js): bright leaves on a dark ground in every theme.
+   Its height is set, so the frame round the post fits whatever is drawn. */
+#scroll-draw-module-placeholder { height: 700px; margin: 1.5em 0; }
+.scroll-draw { box-sizing: border-box; --dark: var(--text-color); --light: var(--win-bg-color); position: relative; display: flex; flex-direction: column; height: 700px; margin: 1.5em 0; border: 2px solid var(--border-color); font-size: 14px; }
+:root:is(.dark-mode, .flag-inv) .scroll-draw { --dark: var(--win-bg-color); --light: var(--text-color); }
+.scroll-draw [data-is="sheet"] { flex: 1; min-height: 0; width: 100%; display: block; background: var(--dark); touch-action: none; user-select: none; -webkit-user-select: none; cursor: var(--cur-crosshair, crosshair); }
+.scroll-draw[aria-busy="true"] [data-is="sheet"] { cursor: var(--cur-progress, progress); }
+.scroll-draw .over { outline: 4px dashed var(--light); outline-offset: -12px; }
+.scroll-draw [data-is="lines"] path { fill: none; stroke: var(--light); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.scroll-draw [data-is="lines"] path.open { stroke-dasharray: 6 5; }
+.scroll-draw [data-is="lines"] rect { fill: var(--dark); stroke: var(--light); stroke-width: 2; }
+.scroll-draw [data-is="lines"] rect.grip { cursor: var(--cur-grab, grab); }
+.scroll-draw [data-is="lines"] rect.reach { fill: transparent; stroke: none; }
+.scroll-draw [data-is="lines"] g:focus { outline: none; }
+.scroll-draw [data-is="lines"] g:focus-visible rect.grip, .scroll-draw [data-is="lines"] rect.first { fill: var(--light); }
+.scroll-draw .grown { fill: var(--light); fill-rule: evenodd; }
+.scroll-draw .cut { fill: var(--dark); }
+.scroll-draw-bar { border-top: 2px solid var(--border-color); padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.scroll-draw :is(button, input) { font: inherit; box-sizing: border-box; height: 40px; border: 2px solid var(--border-color); border-radius: 0; background: var(--win-bg-color); color: var(--text-color); margin: 0; }
+.scroll-draw button { padding: 0 9px; cursor: var(--cur-pointer, pointer); }
+.scroll-draw input { width: 4.6em; padding: 0 6px; cursor: var(--cur-text, text); appearance: none; }
+.scroll-draw :is(button[aria-pressed="true"], button:active:not(:disabled), button:focus-visible) { background: var(--text-color); color: var(--win-bg-color); }
+@media (hover: hover) { .scroll-draw button:hover:not(:disabled) { background: var(--text-color); color: var(--win-bg-color); } }
+.scroll-draw button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allowed); }
+.scroll-draw :is(button, input):focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+.scroll-draw output { display: flex; align-items: center; justify-content: center; min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.scroll-draw-arms { display: flex; align-items: center; gap: 4px; }
+#gallery-window .content .scroll-draw p { margin: 0; text-indent: 0; min-height: 1.4em; line-height: 1.4; }
+#gallery-window .content .scroll-draw-bar p { flex: 1 1 8em; text-align: end; font-variant-numeric: tabular-nums; }
+.scroll-draw-files { position: absolute; inset-inline: 8px; bottom: 8px; max-height: calc(100% - 16px); overflow: auto; background: var(--win-bg-color); border: 2px solid var(--border-color); }
+.scroll-draw-files[hidden] { display: none; }
+.scroll-draw-files > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px; border-bottom: 2px solid var(--border-color); }
+.scroll-draw-files > p { padding: 8px; }
+.scroll-draw-files label { display: flex; align-items: center; gap: 6px; }
+.scroll-draw-files [data-is="shut"] { margin-inline-start: auto; }
+@media (max-width: 500px) { #scroll-draw-module-placeholder, .scroll-draw { height: 640px; } }
