@@ -24,10 +24,12 @@ const WIDTHS = [296, 320, 336, 351, 360, 366, 378, 388, 404, 416, ...Array.from(
 const STEP = 40, SPARE = 44;
 const PAGES_AT_ONCE = 4;
 
+const edgeOf = (name) => name.replace(/\.svg$/, '-edge.svg');
 if (!isMainThread && workerData?.scrollFrames) {
     const { scrollwork } = await import(workerData.engine);
     parentPort.on('message', async ({ file, kind, W, H }) => {
-        await fs.writeFile(file, kind === 'frame' ? frame(scrollwork, W, H) : ornament(scrollwork, kind, W));
+        const { ink, edge } = kind === 'frame' ? frame(scrollwork, W, H) : ornament(scrollwork, kind, W);
+        await fs.writeFile(edgeOf(file), edge); await fs.writeFile(file, ink);   // (the ink last: a drawing is there once it is)
         parentPort.postMessage(file);
     });
 }
@@ -100,14 +102,14 @@ export async function drawFrames(root, only, widths = WIDTHS) {
         }));
     } finally { await browser.close(); server.close(); }
 
-    const files = new Map(), want = (name, job) => { files.set(name, { ...job, file: path.join(dir, name) }); return `/${FRAME_DIR}/${name}`; };
+    const files = new Map(), want = (name, job) => { files.set(name, { ...job, file: path.join(dir, name) }); return (as) => `--${as}:url(/${FRAME_DIR}/${name});--${as}-edge:url(/${FRAME_DIR}/${edgeOf(name)})`; };
     for (const p of pages) {
-        const rules = p.sizes.map(([W, H]) => `@container scroll-page (min-width:${W}px){.scroll-frame{--w:${W}px;--h:${H}px;--frame:url(${want(`${W}x${H}-${by}.svg`, { kind: 'frame', W, H })});--head:url(${want(`head-${inside(W)}-${by}.svg`, { kind: 'head', W: inside(W) })})}}`).join('');
+        const rules = p.sizes.map(([W, H]) => `@container scroll-page (min-width:${W}px){.scroll-frame{--w:${W}px;--h:${H}px;${want(`${W}x${H}-${by}.svg`, { kind: 'frame', W, H })('frame')};${want(`head-${inside(W)}-${by}.svg`, { kind: 'head', W: inside(W) })('head')}}}`).join('');
         await fs.writeFile(p.file, p.html.replace('<div class="scroll-page">', `<style>${rules}</style><div class="scroll-page drawn">`));
     }
     const have = new Set(await fs.readdir(dir)), todo = [...files].filter(([name]) => !have.has(name)).map(([, job]) => job);
     await drawAll(todo.sort((a, b) => (b.H || 0) - (a.H || 0)), pathToFileURL(engine).href);
-    if (!only) for (const name of have) if (!files.has(name)) await fs.rm(path.join(dir, name));
+    if (!only) for (const name of have) if (!files.has(name.replace(/-edge\.svg$/, '.svg'))) await fs.rm(path.join(dir, name));
     console.log(`  → scroll frames for ${pages.length} pages: ${files.size} drawings, ${todo.length} of them new.`);
     return pages;
 }

@@ -14,7 +14,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openSync } from 'fontkit';
-import { lighter, ornament } from '../scripts/scroll-draw.mjs';
+import { lighter, ornament, edge } from '../scripts/scroll-draw.mjs';
 
 const FONTS = [['FrankRuhl.ttf', 900], ['EBGaramond.ttf', 800], ['Garaflect.ttf']];
 const DIR = 'styles/scroll';
@@ -40,7 +40,9 @@ function outline(letter, fontsDir) {
     return null;
 }
 
-const drawn = new Map();   // letter → its file's address, or null
+// A drawing and its outline (scripts/scroll-draw.mjs), as the properties article.css takes them by.
+const look = (as, file) => `--${as}:url(/${file});--${as}-edge:url(/${file.replace(/\.svg$/, '-edge.svg')})`;
+const drawn = new Map();   // letter → its file, as look() gives it, or null
 async function letterFile(letter, outDir) {
     if (!drawn.has(letter)) drawn.set(letter, (async () => {
         const d = outline(letter, path.join(outDir, 'styles', 'fonts'));
@@ -54,7 +56,8 @@ async function letterFile(letter, outDir) {
         const name = [...letter].map((c) => c.codePointAt(0).toString(16)).join('-');
         await fs.mkdir(path.join(outDir, DIR), { recursive: true });
         await fs.writeFile(path.join(outDir, DIR, `${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box.join(' ')}"><mask id="m" maskUnits="userSpaceOnUse" ${all}>${inner}</mask><rect ${all} mask="url(#m)"/></svg>`);
-        return `/${DIR}/${name}.svg`;
+        await fs.writeFile(path.join(outDir, DIR, `${name}-edge.svg`), edge(box, `M0 0h${w + 2 * x}v${h + 2 * y}H0z`, (w + 2 * x) * 0.0205));
+        return look('ink', `${DIR}/${name}.svg`);
     })());
     return drawn.get(letter);
 }
@@ -73,7 +76,7 @@ export async function bakeInitials(doc, lang, outDir) {
         const real = doc.createElement('span'), box = doc.createElement('span');
         real.className = 'initial-letter'; real.textContent = before + letter;
         box.className = 'initial-scroll'; box.setAttribute('aria-hidden', 'true');
-        box.setAttribute('style', `-webkit-mask-image:url(${file});mask-image:url(${file})`);
+        box.setAttribute('style', file);
         t.data = rest.slice(letter.length); t.before(real);
         p.prepend(box); p.classList.add('drawn');
     }
@@ -85,12 +88,13 @@ async function ornamentFile(kind, W, outDir) {
     if (!drawn.has(file)) drawn.set(file, (async () => {
         const { scrollwork } = await import(pathToFileURL(path.join(outDir, 'scripts', 'acanthus.mjs')).href);
         await fs.mkdir(path.join(outDir, DIR), { recursive: true });
-        await fs.writeFile(path.join(outDir, file), ornament(scrollwork, kind, W));
-        return `/${file}`;
+        const o = ornament(scrollwork, kind, W);
+        await fs.writeFile(path.join(outDir, file), o.ink); await fs.writeFile(path.join(outDir, file.replace(/\.svg$/, '-edge.svg')), o.edge);
+        return file;
     })());
     return drawn.get(file);
 }
-const bothSizes = async (kind, outDir) => `--wide:url(${await ornamentFile(kind, WIDE[kind], outDir)});--narrow:url(${await ornamentFile(kind, NARROW, outDir)})`;
+const bothSizes = async (kind, outDir) => `${look('wide', await ornamentFile(kind, WIDE[kind], outDir))};${look('narrow', await ornamentFile(kind, NARROW, outDir))}`;
 
 /** Draws every hr.scroll. */
 export async function bakeDividers(doc, outDir) {

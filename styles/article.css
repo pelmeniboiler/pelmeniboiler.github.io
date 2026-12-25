@@ -23,8 +23,7 @@
    a big plain one. */
 #gallery-window .content p:is(.initial, [data-initial]) { text-indent: 0; }
 #gallery-window .content p.initial + :not(p), #gallery-window .content p.initial ~ :is(h2, h3, h4) { clear: both; }
-.initial-scroll { float: left; width: 118px; height: 118px; margin: 7px 14px 4px 0; background-color: var(--text-color);
-    -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.initial-scroll { float: left; width: 118px; height: 118px; margin: 7px 14px 4px 0; }
 [dir="rtl"] .initial-scroll { float: right; margin: 7px 0 4px 14px; }
 .initial-letter { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 #gallery-window .content p:is(.initial:not(.drawn), [data-initial])::first-letter { float: left; font-size: 80px; line-height: 0.9; font-weight: 900; padding: 6px 14px 0 0; }
@@ -37,25 +36,28 @@
 /* Scroll round a post (build/scroll.mjs, build/scroll-frames.mjs): masks in the text's colour. Each frame is drawn for one
    width and height, never stretched: the page takes the widest that fits (its rules, --w, --h, --frame and --head, come with
    the page), and what height is left over goes round the tailpiece. --band and --side: scripts/scroll-draw.mjs. */
-#gallery-window .content hr.scroll, .scroll-tail { width: 420px; max-width: 100%; aspect-ratio: 5; margin: 1.5em auto 1.3em; background-color: var(--text-color); -webkit-mask: var(--wide) center / contain no-repeat; mask: var(--wide) center / contain no-repeat; }
+#gallery-window .content hr.scroll, .scroll-tail { width: 420px; max-width: 100%; aspect-ratio: 5; margin: 1.5em auto 1.3em; --ink: var(--wide); --ink-edge: var(--wide-edge); }
 #gallery-window .content hr.scroll { height: auto; clear: both; }
 #gallery-window .content.framed { padding-left: 0; padding-right: 0; }
 #gallery-window .content.framed > nav.related { margin-left: 1rem; margin-right: 1rem; }
 .scroll-page { container: scroll-page / inline-size; }
 .scroll-frame { --w: 100cqi; --h: 0px; --band: clamp(40px, calc(var(--w) * 0.106), 92px); --side: clamp(14px, calc(var(--w) * 0.05), 52px);
     position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: var(--w); min-height: var(--h); margin: 0 auto; padding: calc(var(--band) * 1.65 + 6px) calc(var(--band) + var(--side)); }
-.scroll-frame::before { content: ''; position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); pointer-events: none; background-color: var(--text-color); -webkit-mask: var(--frame, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat; mask: var(--frame, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat; }
+.scroll-frame::before { content: ''; position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); pointer-events: none; --ink: var(--frame, linear-gradient(transparent, transparent)); --ink-edge: var(--frame-edge, linear-gradient(transparent, transparent)); }
+.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail, .scroll-frame::before { background-color: var(--text-color); -webkit-mask: var(--ink) center / 100% 100% no-repeat; mask: var(--ink) center / 100% 100% no-repeat; }
+/* With light text, the outline less the ink: the leaves stay bright and the ground dark. */
+:root:is(.dark-mode, .flag-inv) :is(.initial-scroll, #gallery-window .content hr.scroll, .scroll-head, .scroll-tail), :root:is(.dark-mode, .flag-inv) .scroll-frame::before { -webkit-mask-image: var(--ink-edge), var(--ink); mask-image: var(--ink-edge), var(--ink); -webkit-mask-composite: source-out; mask-composite: subtract; }
 /* Until the windows are arranged the width isn't the page's yet: no frame is fetched for it. */
-html.js:not(.pb-arranged) .scroll-frame::before, html.js:not(.pb-arranged) .scroll-head { -webkit-mask: none; mask: none; background: none; }
+html.js:not(.pb-arranged) .scroll-frame::before, html.js:not(.pb-arranged) .scroll-head { -webkit-mask: none !important; mask: none !important; background: none; }
 .scroll-text { min-width: 0; display: flow-root; overflow-wrap: break-word; }
 .scroll-text::after { content: ''; display: block; clear: both; }
-.scroll-head { aspect-ratio: 4; margin-bottom: 22px; background-color: var(--text-color); -webkit-mask: var(--head) center / contain no-repeat; mask: var(--head) center / contain no-repeat; }
+.scroll-head { aspect-ratio: 4; margin-bottom: 22px; --ink: var(--head); --ink-edge: var(--head-edge); }
 .scroll-page:not(.drawn) .scroll-head { display: none; }
 .scroll-tail { width: 400px; aspect-ratio: 1.6; margin: auto; padding: 0; flex: none; }
 #gallery-window .content .scroll-text h1 { text-align: center; text-wrap: balance; overflow-wrap: break-word; }
 #gallery-window .content .scroll-text aside { margin-left: 0; margin-right: 0; }
 @media (max-width: 500px) {
-    #gallery-window .content hr.scroll, .scroll-tail { width: 180px; -webkit-mask-image: var(--narrow); mask-image: var(--narrow); }
+    #gallery-window .content hr.scroll, .scroll-tail { width: 180px; --ink: var(--narrow); --ink-edge: var(--narrow-edge); }
 }
 
 /* Allow asides to break out of the container's padding for a full-width effect */

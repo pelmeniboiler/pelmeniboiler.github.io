@@ -2500,6 +2500,11 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             const phone = await see(), one = got.length;
             await q.setViewportSize({ width: 1024, height: 800 }); await q.waitForTimeout(700); const wide = await see(), two = [...got];
             ok(fit(phone) && phone.w === 366 && one === 1 && fit(wide) && wide.w === 760 && two.length === 2 && !two.some((u) => /acanthus/.test(u)), `Scroll frame: one drawing a page, exactly its size, phone and desktop, nothing drawn there (${JSON.stringify({ phone, wide, two })})`);
+            // Light or dark theme, the leaves are the bright part: inside its outline the drawing is the same.
+            const sharp = (await import('sharp')).default, shot = async (dark) => { await q.evaluate((d) => { document.documentElement.classList.toggle('dark-mode', d); document.documentElement.classList.toggle('light-mode', !d); document.querySelector('hr.scroll').scrollIntoView({ block: 'center' }); }, dark); await q.waitForTimeout(400); const b = await q.locator('hr.scroll').boundingBox(); return sharp(await q.screenshot({ clip: { x: b.x + b.width * 0.3, y: b.y + b.height * 0.25, width: b.width * 0.4, height: b.height * 0.5 } })).greyscale().raw().toBuffer(); };
+            const ink = () => q.evaluate(() => getComputedStyle(document.querySelector('.scroll-text p')).color), day = await shot(false), dayInk = await ink(), night = await shot(true), nightInk = await ink(), mean = (b) => b.reduce((x, y) => x + y, 0) / b.length, apart = day.reduce((x, v, i) => x + Math.abs(v - night[i]), 0) / day.length;
+            ok(dayInk !== nightInk && apart < 12 && mean(day) > 50 && mean(day) < 205, `Scroll: bright leaves on a dark ground in light and dark themes alike (text ${dayInk} and ${nightInk}, ${apart.toFixed(1)} of 255 apart, ${mean(day).toFixed(0)} bright)`);
+            await shot(false);
             await q.evaluate(() => { document.querySelector('.scroll-text').insertAdjacentHTML('beforeend', '<p style="height:300px">more</p>'); });
             await q.waitForFunction(() => getComputedStyle(document.querySelector('.scroll-frame')).getPropertyValue('--frame').startsWith('url(blob:'), null, { timeout: 30000 }).catch(() => {});
             const grown = await see();

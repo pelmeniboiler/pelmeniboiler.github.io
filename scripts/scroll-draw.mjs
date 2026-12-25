@@ -1,10 +1,15 @@
-// /scripts/scroll-draw.mjs — the scroll around and inside a post, as masks: white where the theme's text colour shows.
+// /scripts/scroll-draw.mjs — the scroll around and inside a post, as masks. Each drawing is two: { ink, edge }, what is
+// dark in it (the ground and the cuts), and its whole outline. A theme with dark text paints the ink; one with light text
+// paints the outline less the ink, so the leaves are bright on a dark ground in both (article.css).
 // The build draws with it (build/scroll.mjs, build/scroll-frames.mjs), and so does a reader's browser when the build has
 // no frame that fits (scripts/scroll-live.mjs), so the two are the same drawing. scrollwork comes from acanthus.mjs.
 
 const { sin, cos, min, max, PI } = Math;
 const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 const outline = (rings) => rings.map((r) => 'M' + r.map((p) => p.map((v) => +v.toFixed(2)).join(' ')).join('L') + 'Z').join('');
+
+/** A drawing's outline: d (in a box), drawn out by half the width of a line. The line hides under the ink's own edge. */
+export const edge = (box, d, line) => `<svg xmlns="http://www.w3.org/2000/svg" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}"><path fill-rule="evenodd" stroke="#000" stroke-linejoin="round" stroke-width="${+line.toFixed(2)}" d="${d}"/></svg>`;
 
 /** Paths (M, then L or l and whole numbers, then z) on a grid step of their units wide, less the points that then add nothing. */
 export function lighter(svg, step) {
@@ -56,7 +61,7 @@ export function frame(scrollwork, W, H) {
     };
     const d = outline(edges(w * 0.06, 0)), size = w * (w < 60 ? 0.75 : 0.62);
     const ground = `<path fill="#fff" fill-rule="evenodd" d="${d}"/><path fill="none" stroke="#fff" stroke-width="${+(w * 0.11).toFixed(2)}" d="${d}"/><path fill="none" stroke="#000" stroke-width="${+(w * 0.05).toFixed(2)}" d="${d}"/>`;
-    return mirrored(scrollwork, W, H, ground, edges(w * 0.1, w * 0.04), { size, seed: 3, detail: max(size / 42, 1.1) }, 0.08);
+    return { ink: mirrored(scrollwork, W, H, ground, edges(w * 0.1, w * 0.04), { size, seed: 3, detail: max(size / 42, 1.1) }, 0.08), edge: edge([0, 0, W, H], d, w * 0.08) };
 }
 
 const KINDS = {
@@ -70,7 +75,7 @@ export function ornament(scrollwork, kind, W) {
     const k = KINDS[kind], H = Math.round(W * k.tall), size = H * k.size;
     const rings = k.rings(W, H).map((r) => r.map(([x, y]) => [3 + (x * (W - 6)) / W, 3 + (y * (H - 6)) / H])), d = outline(rings);
     const ground = `<path fill="#fff" d="${d}"/><g fill="none" stroke-linejoin="round"><path stroke="#fff" stroke-width="5" d="${d}"/><path stroke="#000" stroke-width="2.2" d="${d}"/></g>`;
-    return mirrored(scrollwork, W, H, ground, rings, { size, seed: k.seed, detail: max(size / 42, 0.8), ...(k.border && { border: k.border }) }, 0.05);
+    return { ink: mirrored(scrollwork, W, H, ground, rings, { size, seed: k.seed, detail: max(size / 42, 0.8), ...(k.border && { border: k.border }) }, 0.05), edge: edge([0, 0, W, H], d, 3.6) };
 }
 
 /** The width inside the frame, where the words and the headpiece go (article.css: the same). */

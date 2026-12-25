@@ -11,7 +11,7 @@
         return Math.ceil(frame.querySelector('.scroll-text').offsetHeight + frame.querySelector('.scroll-tail').offsetHeight + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom));
     };
     const fits = () => { const h = parseFloat(getComputedStyle(frame).getPropertyValue('--h')) || 0, n = words(); return h >= n && h - n <= SPARE; };
-    const set = (o) => { for (const k of ['--w', '--h', '--frame', '--head']) if (o && o[k]) frame.style.setProperty(k, o[k]); else frame.style.removeProperty(k); };
+    const set = (o) => { for (const k of ['--w', '--h', '--frame', '--frame-edge', '--head', '--head-edge']) if (o && o[k]) frame.style.setProperty(k, o[k]); else frame.style.removeProperty(k); };
     const drop = () => { if (live) live.urls.forEach((u) => URL.revokeObjectURL(u)); live = null; };
     const check = () => {
         if (busy) { again = true; return; }
@@ -21,7 +21,7 @@
         const W = Math.min(880, page.clientWidth), room = page.clientWidth;
         if (W < 200) return;
         page.classList.add('drawn');
-        set({ '--w': `${W}px`, '--h': '0px', '--frame': 'none' });
+        set({ '--w': `${W}px`, '--h': '0px', '--frame': 'none', '--frame-edge': 'none' });
         const H = words() + 24;
         busy = true;
         worker = worker || new Worker('/scripts/scroll-live.mjs', { type: 'module' });
@@ -29,9 +29,9 @@
         worker.onerror = done;
         worker.onmessage = ({ data }) => {
             drop();
-            const urls = [data.frame, data.head].map((svg) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
+            const urls = [data.frame.ink, data.frame.edge, data.head.ink, data.head.edge].map((svg) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
             live = { room, urls };
-            set({ '--w': `${W}px`, '--h': `${H}px`, '--frame': `url(${urls[0]})`, '--head': `url(${urls[1]})` });
+            set({ '--w': `${W}px`, '--h': `${H}px`, '--frame': `url(${urls[0]})`, '--frame-edge': `url(${urls[1]})`, '--head': `url(${urls[2]})`, '--head-edge': `url(${urls[3]})` });
             done();
         };
         worker.postMessage({ W, H });
