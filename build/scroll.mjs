@@ -40,19 +40,27 @@ function outline(letter, fontsDir) {
     return null;
 }
 
+/** A letter in a square of scroll, from the site built in outDir: { box, inner, all }, or null where no font here has it. */
+export async function letterDrawing(letter, outDir) {
+    const d = outline(letter, path.join(outDir, 'styles', 'fonts'));
+    if (!d) return null;
+    const { scrollwork, readSvg } = await import(pathToFileURL(path.join(outDir, 'scripts', 'acanthus.mjs')).href);
+    const rings = [[[0, 0], [SIDE, 0], [SIDE, SIDE], [0, SIDE]], ...readSvg(`<svg viewBox="0 0 ${SIDE} ${SIDE}"><path d="${d}"/></svg>`)];
+    // White is what shows of a mask, so the ink is white.
+    const { svg } = scrollwork(rings, { composed: true, symmetry: 'none', holes: 'plain', bloom: false, size: SIDE * 0.3, detail: 0.75, seed: 5, ink: '#fff', paper: '#000' });
+    const at = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), step = (FINE * at[2]) / (SIDE * 1.096), box = at.map((v) => Math.round(v / step));
+    const inner = lighter(svg.trim().replace(/^<svg[^>]*>|<\/svg>$/g, ''), step), [x, y, w, h] = box, all = `x="${x}" y="${y}" width="${w}" height="${h}"`;
+    return { box, inner, all };
+}
+
 // A drawing and its outline (scripts/scroll-draw.mjs), as the properties article.css takes them by.
 const look = (as, file) => `--${as}:url(/${file});--${as}-edge:url(/${file.replace(/\.svg$/, '-edge.svg')})`;
 const drawn = new Map();   // letter → its file, as look() gives it, or null
 async function letterFile(letter, outDir) {
     if (!drawn.has(letter)) drawn.set(letter, (async () => {
-        const d = outline(letter, path.join(outDir, 'styles', 'fonts'));
-        if (!d) return null;
-        const { scrollwork, readSvg } = await import(pathToFileURL(path.join(outDir, 'scripts', 'acanthus.mjs')).href);
-        const rings = [[[0, 0], [SIDE, 0], [SIDE, SIDE], [0, SIDE]], ...readSvg(`<svg viewBox="0 0 ${SIDE} ${SIDE}"><path d="${d}"/></svg>`)];
-        // White is what shows of a mask, so the ink is white.
-        const { svg } = scrollwork(rings, { composed: true, symmetry: 'none', holes: 'plain', bloom: false, size: SIDE * 0.3, detail: 0.75, seed: 5, ink: '#fff', paper: '#000' });
-        const at = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), step = (FINE * at[2]) / (SIDE * 1.096), box = at.map((v) => Math.round(v / step));
-        const inner = lighter(svg.trim().replace(/^<svg[^>]*>|<\/svg>$/g, ''), step), [x, y, w, h] = box, all = `x="${x}" y="${y}" width="${w}" height="${h}"`;
+        const got = await letterDrawing(letter, outDir);
+        if (!got) return null;
+        const { box, inner, all } = got, [x, y, w, h] = box;
         const name = [...letter].map((c) => c.codePointAt(0).toString(16)).join('-');
         await fs.mkdir(path.join(outDir, DIR), { recursive: true });
         await fs.writeFile(path.join(outDir, DIR, `${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box.join(' ')}"><mask id="m" maskUnits="userSpaceOnUse" ${all}>${inner}</mask><rect ${all} mask="url(#m)"/></svg>`);

@@ -273,6 +273,7 @@
   font-display: block;
 }
 .shzh { font-family: 'ShZh'; font-weight: bold; }
+:root:is(.dark-mode, .flag-inv) .shzh { font-feature-settings: 'ss01'; }   /* version 5's leaves stay bright */
 @font-face {
   font-family: 'SymbolaNoRI';
   src: url('fonts/Symbola-ModifiedNoRI.woff2') format('woff2'), url('fonts/Symbola-ModifiedNoRI.ttf') format('truetype');

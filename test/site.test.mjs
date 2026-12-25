@@ -3286,11 +3286,13 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             const letters = await w('ШЖ'), logos = [];
             for (let n = 1; n <= 8; n++) logos.push({ n, lig: await w(`Ш‍Ж‍${n}`), apart: letters + await w(String(n)) });
             const want = (n) => `Ш‍Ж‍${n}`;
-            return { logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
+            const five = document.querySelector('h2#v5 > .shzh.tl-logo'), theme = document.documentElement.classList, was = theme.contains('dark-mode');
+            const look = (dark) => { theme.toggle('dark-mode', dark); return getComputedStyle(five).fontFeatureSettings; }, light = [look(false), look(true)]; theme.toggle('dark-mode', was);
+            return { light, logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
                 pies: [...document.querySelectorAll('svg text.tl-n.shzh')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length };
         });
         await c.close();
-        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && errs.length === 0,
+        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && r.light[0] === "normal" && /ss01/.test(r.light[1]) && errs.length === 0,
             `ShZh: Ш ZWJ Ж ZWJ 1…8 is each version's logo, one glyph, before its heading and over its pie (${JSON.stringify({ ...r, errs })})`);
     });
 
