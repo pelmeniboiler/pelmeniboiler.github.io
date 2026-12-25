@@ -591,6 +591,16 @@ figure.sketch text { font-family: var(--font-body); }
     cursor: var(--cur-text, text);
 }
 
+/* The ACANTHUS post's flowchart, and the time each step of it takes: side by side where there is room for both. */
+#gallery-window .content .flow-fig { display: inline-block; vertical-align: top; }
+#gallery-window .content .flow-fig + .flow-fig { margin-left: 24px; }
+#gallery-window .content .flow-fig text { font-family: var(--font-body); font-size: 14px; }
+#gallery-window .content .flow-fig .flow-name { font-size: 16px; font-weight: bold; }
+#gallery-window .content .flow-fig .flow-n { font-weight: bold; }
+#gallery-window .content .flow-fig .flow-paper { fill: var(--win-bg-color, var(--bg-color)); }
+#gallery-window .content .flow-fig .flow-line { fill: none; stroke: currentColor; stroke-width: 2; }
+@media (max-width: 768px) { #gallery-window .content .flow-fig + .flow-fig { margin: 1.5em 0 0; } }
+
 /* The Garaflect post. Its drafts are set in their own fonts (styles/fonts/garaflect-drafts/, the drafts as they were
    sent to Wendy), Garaflect in the release the site takes, all in the text's colour. */
 @font-face { font-family: 'Garaflect garamond-v2'; src: url('/styles/fonts/garaflect-drafts/garamond-v2.woff2') format('woff2'); unicode-range: U+ECBF-ECED; font-display: swap; }
