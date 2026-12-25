@@ -5,10 +5,16 @@
 // language's own (so this runs once its words are in), in the first font below that has it; a letter none of them has
 // stays a big plain one (article.css, .initial:not(.drawn)). The drawing is a mask in the theme's text colour, one file
 // a letter in /styles/scroll/, and the real letter stays in the text for screen readers, search and copying.
+//
+// Dividers: <hr class="scroll">, drawn at two sizes, for wide pages and for phones.
+//
+// The frame: a post whose head says <meta name="scroll" content="frame"> gets one round it, with a headpiece and a
+// tailpiece. bakeFrame wraps the words; build/scroll-frames.mjs draws the frames once every page is finished.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openSync } from 'fontkit';
+import { lighter, ornament } from '../scripts/scroll-draw.mjs';
 
 const FONTS = [['FrankRuhl.ttf', 900], ['EBGaramond.ttf', 800], ['Garaflect.ttf']];
 const DIR = 'styles/scroll';
@@ -34,37 +40,6 @@ function outline(letter, fontsDir) {
     return null;
 }
 
-// ACANTHUS writes for any size; here the size is known, so its points go on a coarser grid, and those that then add
-// nothing go. (Its paths are M, then L or l and whole numbers, then z.)
-function lighter(svg) {
-    const [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), step = (FINE * w) / (SIDE * 1.096);
-    const path = (d) => d.replace(/M(-?[\d.]+)[ ,]?(-?[\d.]+)([^M]*)/g, (all, mx, my, rest) => {
-        let at = [+mx, +my]; const pts = [at];
-        for (const [, op, nums] of rest.matchAll(/([lL])([^a-zA-Z]*)/g)) {
-            const n = (nums.match(/-?\d*\.?\d+/g) || []).map(Number);
-            for (let i = 0; i < n.length; i += 2) pts.push(at = op === 'l' ? [at[0] + n[i], at[1] + n[i + 1]] : [n[i], n[i + 1]]);
-        }
-        if (/[^lLzZ\d\s.,-]/.test(rest)) throw new Error(`scroll: a path with ${rest.match(/[^lLzZ\d\s.,-]/)[0]} in it`);
-        const g = [];
-        for (const p of pts) {
-            const q = [Math.round(p[0] / step), Math.round(p[1] / step)], a = g[g.length - 1], b = g[g.length - 2];
-            if (a && a[0] === q[0] && a[1] === q[1]) continue;
-            if (b && (a[0] - b[0]) * (q[1] - a[1]) === (a[1] - b[1]) * (q[0] - a[0]) && (a[0] - b[0]) * (q[0] - a[0]) + (a[1] - b[1]) * (q[1] - a[1]) > 0) g.pop();
-            g.push(q);
-        }
-        if (g.length < 2) return '';
-        let out = `M${g[0][0]} ${g[0][1]}l`;
-        for (let i = 1; i < g.length; i++) { const dx = g[i][0] - g[i - 1][0], dy = g[i][1] - g[i - 1][1]; out += `${i > 1 && dx >= 0 ? ' ' : ''}${dx}${dy >= 0 ? ' ' : ''}${dy}`; }
-        return out + (/z\s*$/i.test(rest) ? 'z' : '');
-    });
-    const inner = svg.trim().replace(/^<svg[^>]*>|<\/svg>$/g, '')
-        .replace(/ d="([^"]*)"/g, (_m, d) => ` d="${path(d)}"`)
-        .replace(/stroke-width="([\d.]+)"/g, (_m, v) => `stroke-width="${+(v / step).toFixed(2)}"`)
-        .replace(/<path[^>]* d=""[^>]*\/>/g, '');
-    if (/transform=/.test(inner)) throw new Error('scroll: a transform in the drawing');
-    return { box: [x, y, w, h].map((v) => Math.round(v / step)), inner };
-}
-
 const drawn = new Map();   // letter → its file's address, or null
 async function letterFile(letter, outDir) {
     if (!drawn.has(letter)) drawn.set(letter, (async () => {
@@ -74,7 +49,8 @@ async function letterFile(letter, outDir) {
         const rings = [[[0, 0], [SIDE, 0], [SIDE, SIDE], [0, SIDE]], ...readSvg(`<svg viewBox="0 0 ${SIDE} ${SIDE}"><path d="${d}"/></svg>`)];
         // White is what shows of a mask, so the ink is white.
         const { svg } = scrollwork(rings, { composed: true, symmetry: 'none', holes: 'plain', bloom: false, size: SIDE * 0.3, detail: 0.75, seed: 5, ink: '#fff', paper: '#000' });
-        const { box, inner } = lighter(svg), [x, y, w, h] = box, all = `x="${x}" y="${y}" width="${w}" height="${h}"`;
+        const at = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), step = (FINE * at[2]) / (SIDE * 1.096), box = at.map((v) => Math.round(v / step));
+        const inner = lighter(svg.trim().replace(/^<svg[^>]*>|<\/svg>$/g, ''), step), [x, y, w, h] = box, all = `x="${x}" y="${y}" width="${w}" height="${h}"`;
         const name = [...letter].map((c) => c.codePointAt(0).toString(16)).join('-');
         await fs.mkdir(path.join(outDir, DIR), { recursive: true });
         await fs.writeFile(path.join(outDir, DIR, `${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box.join(' ')}"><mask id="m" maskUnits="userSpaceOnUse" ${all}>${inner}</mask><rect ${all} mask="url(#m)"/></svg>`);
@@ -103,8 +79,46 @@ export async function bakeInitials(doc, lang, outDir) {
     }
 }
 
-/** The same paragraphs as plain ones (the zine, which hasn't the article's stylesheet). */
-export function plainInitials(root) {
+const WIDE = { rule: 420, tail: 400 }, NARROW = 180;
+async function ornamentFile(kind, W, outDir) {
+    const file = `${DIR}/${kind}-${W}.svg`;
+    if (!drawn.has(file)) drawn.set(file, (async () => {
+        const { scrollwork } = await import(pathToFileURL(path.join(outDir, 'scripts', 'acanthus.mjs')).href);
+        await fs.mkdir(path.join(outDir, DIR), { recursive: true });
+        await fs.writeFile(path.join(outDir, file), ornament(scrollwork, kind, W));
+        return `/${file}`;
+    })());
+    return drawn.get(file);
+}
+const bothSizes = async (kind, outDir) => `--wide:url(${await ornamentFile(kind, WIDE[kind], outDir)});--narrow:url(${await ornamentFile(kind, NARROW, outDir)})`;
+
+/** Draws every hr.scroll. */
+export async function bakeDividers(doc, outDir) {
+    for (const hr of doc.querySelectorAll('hr.scroll')) hr.setAttribute('style', await bothSizes('rule', outDir));
+}
+
+/** The article's words in a frame, if its head asks; the strip of related posts stays outside it. */
+export async function bakeFrame(doc, outDir) {
+    const article = doc.querySelector('meta[name="scroll"][content="frame"]') && doc.querySelector('article.content');
+    if (!article) return;
+    const div = (cls) => { const d = doc.createElement('div'); d.className = cls; return d; };
+    const page = div('scroll-page'), frame = div('scroll-frame'), text = div('scroll-text'), head = div('scroll-head'), tail = div('scroll-tail');
+    for (const e of [head, tail]) e.setAttribute('aria-hidden', 'true');
+    tail.setAttribute('style', await bothSizes('tail', outDir));
+    text.append(head, ...[...article.childNodes].filter((n) => !(n.nodeType === 1 && n.matches('nav.related'))));
+    frame.append(text, tail); page.append(frame); article.prepend(page); article.classList.add('framed');
+}
+
+/** The article's words again without the scroll (the zine, which hasn't the article's stylesheet). */
+export function plainScroll(root) {
+    root.querySelectorAll('.scroll-head, .scroll-tail').forEach((e) => e.remove());
+    root.querySelectorAll('.scroll-page').forEach((e) => { e.replaceWith(...e.querySelector('.scroll-text').childNodes); });
+    root.querySelectorAll('hr.scroll').forEach((e) => { e.removeAttribute('class'); e.removeAttribute('style'); });
+    plainInitials(root);
+}
+
+/** The same paragraphs as plain ones. */
+function plainInitials(root) {
     root.querySelectorAll('.initial-scroll').forEach((e) => e.remove());
     root.querySelectorAll('.initial-letter').forEach((e) => { e.replaceWith(...e.childNodes); });
     root.querySelectorAll('p.initial').forEach((p) => { p.removeAttribute('class'); p.normalize(); });
