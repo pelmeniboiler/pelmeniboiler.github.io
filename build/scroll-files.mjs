@@ -10,7 +10,9 @@
 
 import { ClipType, FillRule, EndType, JoinType, PathType, Clipper64, PolyTree64, booleanOp, inflatePaths, simplifyPaths, area } from 'clipper2-ts';
 import earcut from 'earcut';
-import { readPath } from './svg-shape.mjs';
+import Delaunator from 'delaunator';
+import Constrainautor from '@kninnug/constrainautor';
+import { locator, readPath } from './svg-shape.mjs';
 
 const { PI, abs, min, max, hypot, cos, sin, tan, atan2, atan, sqrt, ceil, round, acos } = Math;
 const boxOf = rings => rings.flat().reduce((b, [x, y]) => [min(b[0], x), min(b[1], y), max(b[2], x), max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -203,8 +205,8 @@ export const readDrawing = text => (/<(\w+:)?svg[\s>]/i.test(text.slice(0, 20000
 // What is painted over what, worked out: areas that don't overlap. In millimetres, by put, which takes the design's points there.
 //   ground    the dark behind everything      shading   the cuts in the scrolls and leaves
 //   scroll    the outer edge of every form    border    what is light in a border
-//   tool      nothing dark comes out narrower than this; hairs: false leaves out what would, rather than widen it
-export function flatten(design, { put = p => p, tool = 0, hairs = true } = {}) {
+//   tool      nothing dark comes out narrower than this
+export function flatten(design, { put = p => p, tool = 0 } = {}) {
   const { plan, pieces, frame, routes } = design, unit = plan.size / 2500, S = 8, b = boxOf(plan.rings), [o, q] = [put([b[0], b[1]]), put([b[0] + unit, b[1]])], mm = hypot(q[0] - o[0], q[1] - o[1]) / S; // millimetres in one of its whole numbers
   const { Union: OR, Difference: NOT, Intersection: AND } = ClipType, WIND = FillRule.NonZero, ODD = FillRule.EvenOdd;
   const fine = max(0.5, min(0.004, tool ? tool / 40 : 0.004) / mm); // what no tool can tell
@@ -238,7 +240,7 @@ export function flatten(design, { put = p => p, tool = 0, hairs = true } = {}) {
   if (half > 0.5) {
     const every = does(OR, simplifyPaths([...ground, ...shading], fine)), wide = broad(every), thin = does(NOT, every, wide).flatMap(p => {
       const long = p.reduce((a, q, i) => { const o = p[(i + 1) % p.length]; return a + hypot(o.x - q.x, o.y - q.y); }, 0) / 2, w = abs(area(p)) / long;
-      return hairs && area(p) > 0 && long > half * 6 && w < half * 2 ? grown([p], half - w / 2) : [];
+      return area(p) > 0 && long > half * 6 && w < half * 2 ? grown([p], half - w / 2) : [];
     });
     const cut = does(AND, does(OR, wide, broad(does(OR, thin))), region); shading = does(AND, cut, scroll); ground = does(NOT, cut, scroll); border = does(NOT, border, cut);
   }
@@ -296,32 +298,56 @@ export function writeDxf(flat, { from, rings, more = [], inches = false }) {
   return out.join('\r\n') + '\r\n';
 }
 
-// A plate for a printer or a model: the dark sunk into it, or, sunk: true, the light. thick is the whole plate, deep how far down
-// the pattern goes, rim what stands round the edge, wall the least that may stand or be cut. All one closed skin.
-export function reliefOf(flat, { thick = 3, deep = 0.8, rim = 1, wall = 0.4, sunk = false } = {}) {
+// A plate for a printer or a model, cut as an engraver would: the dark goes down from its edges at a slope, so that a line too
+// narrow to reach the bottom is a shallower groove, and nothing fine is lost. thick is the whole plate, deep how far down the
+// pattern goes, edge how wide its slopes are, rim what stands round the outside; round: true turns every edge and swells the
+// leaves a little, false cuts them flat, as a chamfer; sunk: true cuts the light in place of the dark. All one closed skin.
+export function reliefOf(flat, { thick = 3, deep = 0.8, edge = 0.4, rim = 0, round: soft = true, sunk = false } = {}) {
   if (!(thick > deep && deep > 0)) bad('The plate has to be thicker than the pattern is deep.');
-  const { region, dark, mm, S, unit, b, put, does, grown, NOT, AND, OR } = flat.raw, half = wall / mm / 2, open = p => (half >= 1 ? grown(grown(p, -half), half) : p), neat = p => does(OR, simplifyPaths(p, 0.006 / mm)).filter(q => abs(area(q)) > half * half * 4 + 9);
-  const bed = grown(region, -max(rim, wall) / mm), whole = neat(region); // the outline's corners are kept
-  let pit = open(does(AND, sunk ? does(NOT, bed, dark) : dark, bed)); // holes to be cut
-  pit = does(NOT, bed, open(does(NOT, bed, pit))); // and what is left standing between them no thinner either
-  pit = neat(open(pit));
-  const levels = { top: does(NOT, whole, pit), pit: does(OR, pit), base: whole }, faces = [], xy = p => put([b[0] + (p.x / S) * unit, b[1] + (p.y / S) * unit]);
-  const key = p => `${p.x},${p.y}`;
-  // Every level cut into triangles by its own outlines, no point of which may be lost: the walls stand on them.
-  const triangles = paths => {
+  if (!(edge > 0)) bad('The edges need some width.');
+  const { region, dark, mm, S, unit, b, put, does, grown, NOT, AND, OR } = flat.raw, xy = p => put([b[0] + (p.x / S) * unit, b[1] + (p.y / S) * unit]), key = p => `${p.x},${p.y}`;
+  const lip = min(edge, thick / 3), whole = does(OR, simplifyPaths(region, 0.004 / mm)).filter(q => abs(area(q)) * mm * mm > 0.05), bed = grown(whole, -max(rim, lip * 1.4) / mm), pit = does(OR, simplifyPaths(does(AND, sunk ? does(NOT, bed, dark) : dark, bed), 0.004 / mm)).filter(q => abs(area(q)) * mm * mm > 0.002);
+  // How far down the skin is, so far into the dark (less than nothing: into the light), and so far in from the outline.
+  const swell = max(1.2, edge * 3), belly = soft ? 0.22 : 0, lead = 0.35;
+  const down = (into, off) => {
+    const t = max(0, min(1, soft ? (into / edge + lead) / (1 + lead) : into / edge)), low = soft ? t * t * (3 - 2 * t) : t, dome = belly * (1 - max(0, min(1, -into / swell))) ** 2;
+    const k = max(0, 1 - off / lip), turn = k && (soft ? 1 - sqrt(max(0, 1 - k * k)) : k);
+    return min(thick * 0.9, deep * (dome + (1 - belly) * low) + turn * lip);
+  };
+  // Points where the slope changes: lines at so many distances from every edge, the outline first.
+  const under = triangles(whole), pts = [], had = new Map(), at = p => { const k = key(p); let i = had.get(k); if (i === undefined) { had.set(k, i = pts.length); pts.push(p); } return i; }, lines = [];
+  const rail = under.edges.map(([p, q]) => [at(p), at(q)]), sides = rings => rings.flatMap(r => r.map((p, i) => { const q = r[(i + 1) % r.length], d = hypot(q.x - p.x, q.y - p.y); return { ax: p.x, ay: p.y, ux: (q.x - p.x) / d, uy: (q.y - p.y) / d, len: d }; })).filter(e => e.len > 0);
+  const far = (find, { x, y }) => { let least = Infinity; for (const e of find(x, y)) { const t = max(0, min(e.len, (x - e.ax) * e.ux + (y - e.ay) * e.uy)); least = min(least, hypot(x - e.ax - e.ux * t, y - e.ay - e.uy * t)); } return least * mm; };
+  const shore = locator(sides(whole), 2 / mm), cliff = pit.length ? locator(sides(pit), 1 / mm) : null, known = pts.map(() => null);
+  const lay = (rings, into) => { for (const r of rings) { const mine = r.map(p => { if (!had.has(key(p)) && far(shore, p) < 3 * mm) return -1; const i = at(p); if (i === known.length) known.push(into); return i; }); mine.forEach((i, n) => { const j = mine[(n + 1) % mine.length]; if (i >= 0 && j >= 0 && i !== j) lines.push([i, j]); }); } };
+  const sloped = k => simplifyPaths(grown(pit, (-k * edge) / mm), 0.005 / mm);
+  lay(pit, 0);
+  for (const k of soft ? [0.07, 0.15, 0.3, 0.45, 0.65, 0.85, 1, -0.15, -0.35] : [0.06, 0.13, 0.25, 0.4, 0.6, 0.8, 1]) lay(k < 0 ? does(AND, sloped(k), bed) : sloped(k), k * edge);
+  if (soft) for (const k of [0.3, 0.6, 1]) lay(does(AND, grown(simplifyPaths(pit, 0.015 / mm), (k * swell) / mm), bed).map(r => simplifyPaths([r], 0.01 / mm)[0]), -k * swell); // so gentle that it needs few points
+  for (const k of soft ? [0.08, 0.25, 0.5, 0.75, 1] : [1]) lay(grown(whole, (-k * lip) / mm), null);
+  // All of them joined into one net, the outline's sides and as many of the lines as can be kept as they are.
+  const [x0, y0, x1, y1] = boxOf(whole.map(r => r.map(p => [p.x, p.y]))), pad = (x1 - x0 + y1 - y0) / 4, n = pts.length, net = new Delaunator(Float64Array.from([...pts.flatMap(p => [p.x, p.y]), x0 - pad, y0 - pad, x1 + pad, y0 - pad, x1 + pad, y1 + pad, x0 - pad, y1 + pad])), hold = new Constrainautor(net);
+  // It looks through a whole list of flags after every line; only those that are up are kept here, which is many times faster.
+  const up = new Set(); hold.flips = { add: e => up.add(e), delete: e => up.delete(e), has: e => up.has(e), set: (e, v) => { if (v) up.add(e); else up.delete(e); return v; }, forEach: f => up.forEach(e => f(e)) };
+  for (const [i, j] of rail) hold.constrainOne(i, j);
+  for (const [i, j] of lines) try { hold.constrainOne(i, j); } catch { /* it crosses another: the net does without it */ }
+  const { triangles: T, halfedges: H } = net, wall = new Set(rail.flatMap(([i, j]) => [i * (n + 4) + j, j * (n + 4) + i])), side = new Int8Array(T.length / 3), todo = [T.findIndex(i => i >= n) / 3 | 0]; side[todo[0]] = 1;
+  while (todo.length) { const t = todo.pop(); for (let e = t * 3; e < t * 3 + 3; e++) { if (H[e] < 0) continue; const o = (H[e] / 3) | 0; if (side[o]) continue; side[o] = wall.has(T[e] * (n + 4) + T[e % 3 === 2 ? e - 2 : e + 1]) ? -side[t] : side[t]; todo.push(o); } }
+  const inPit = p => { let odd = false; for (const r of pit) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], c = r[j]; if (a.y > p.y !== c.y > p.y && p.x < ((c.x - a.x) * (p.y - a.y)) / (c.y - a.y) + a.x) odd = !odd; } return odd; };
+  const z = pts.map((p, i) => { const off = i < rail.length ? 0 : far(shore, p); let into = known[i] ?? null; if (into === null) into = cliff ? far(cliff, p) * (off > lip * 1.3 && inPit(p) ? 1 : -1) : -Infinity; return thick - down(into, off); });
+  const faces = [], box = boxOf(whole.map(r => r.map(xy))), spot = pts.map(p => { const [x, y] = xy(p); return [x - box[0], box[3] - y]; }), low = p => [...spot[had.get(key(p))], 0], high = i => [...spot[i], z[i]]; // the corner is 0, 0
+  const put3 = (p, q, r, up) => { const c = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); faces.push(c > 0 === up ? [p, q, r] : [p, r, q]); };
+  for (let t = 0; t < side.length; t++) if (side[t] < 0) put3(high(T[t * 3]), high(T[t * 3 + 1]), high(T[t * 3 + 2]), true);
+  for (const t of under.out) put3(...t.map(low), false);
+  for (const [p, q] of under.edges) { const [i, j] = [had.get(key(p)), had.get(key(q))]; faces.push([low(p), high(j), low(q)], [low(p), high(i), high(j)]); }
+  return faces;
+  // A flat face cut into triangles by its outlines, no point of which may be lost: the walls stand on them.
+  function triangles(paths) {
     const c = new Clipper64(), tree = new PolyTree64(), out = [], sons = n => Array.from({ length: n.count }, (_, i) => n.child(i));
     c.addPaths(paths, PathType.Subject); c.execute(OR, FillRule.NonZero, tree);
     const edges = [], visit = node => { for (const n of sons(node)) { if (!n.isHole) { const rings = [n.poly, ...sons(n).map(h => h.poly)], pts = rings.flat(), at = []; let i = 0; for (const r of rings) { if (i) at.push(i); i += r.length; } cutUp(rings, pts, at, out, edges); } visit(n); } };
     visit(tree); return { out, edges };
-  };
-  const top = triangles(levels.top), floor = triangles(levels.pit), under = triangles(levels.base);
-  const flatOn = (tris, z, up) => { for (const t of tris) faces.push((up ? t : [t[0], t[2], t[1]]).map(p => [p, z])); };
-  flatOn(top.out, thick, true); flatOn(floor.out, thick - deep, true); flatOn(under.out, 0, false);
-  const wallOn = ([p, q], lo, hi) => faces.push([[p, lo], [q, lo], [q, hi]], [[p, lo], [q, hi], [p, hi]]);
-  for (const e of under.edges) wallOn(e, 0, thick);
-  for (const [p, q] of floor.edges) wallOn([q, p], thick - deep, thick);
-  const box = boxOf(whole.map(r => r.map(xy)));
-  return faces.map(([p, q, r]) => [p, r, q].map(([p, z]) => { const [x, y] = p.at ??= xy(p); return [x - box[0], box[3] - y, z]; })); // the corner is 0, 0; the page's y runs down, so all is turned over
+  }
   function cutUp(rings, pts, holes, out, edges) {
     const index = earcut(pts.flatMap(p => [p.x, p.y]), holes), tris = [], need = new Map(), cross = (a, p, q) => (p.x - a.x) * (q.y - a.y) - (p.y - a.y) * (q.x - a.x);
     for (let i = 0; i < index.length; i += 3) { const t = [pts[index[i]], pts[index[i + 1]], pts[index[i + 2]]], c = cross(...t); tris.push(c < 0 ? [t[0], t[2], t[1]] : t); }

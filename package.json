@@ -36,7 +36,9 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@kninnug/constrainautor": "4.1.0",
     "clipper2-ts": "3.0.0",
+    "delaunator": "5.1.0",
     "earcut": "3.3.0",
     "playwright": "^1.49.0",
     "svgo": "^4.1.0"

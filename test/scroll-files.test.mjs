@@ -52,14 +52,18 @@ test('what goes out comes back the same size, in the same place, its arcs still 
   const own = readDrawing('<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="20mm" viewBox="0 0 600 200"><g transform="translate(5)"><path d="M0 0C100 0 200 9 590 0V200H0z"/></g></svg>'), out = writeSvg(flat, { from: own, rings: own.rings });
   assert.match(out, /width="60mm" height="20mm" viewBox="0 0 600 200"/); assert.ok(out.includes('d="M0 0C100 0 200 9 590 0V200H0z" transform="matrix(1 0 0 1 5 0)"'), 'its own path, as it was');
 });
-test('the plate for a printer is one closed skin, raised or sunk, as thick as it should be', () => {
-  for (const sunk of [false, true]) {
-    const faces = reliefOf(flat, { thick: 3, deep: 0.8, rim: 1, wall: 0.3, sunk }), had = new Map(), key = p => p.map(v => v.toFixed(5)).join();
+test('the plate for a printer is one closed skin, raised or sunk, its edges rounded or chamfered', () => {
+  for (const [sunk, round] of [[false, true], [false, false], [true, true]]) {
+    const faces = reliefOf(flat, { thick: 3, deep: 0.8, edge: 0.4, round, sunk }), had = new Map(), key = p => p.map(v => v.toFixed(5)).join();
     for (const t of faces) t.forEach((p, i) => { const e = `${key(p)}|${key(t[(i + 1) % 3])}`; assert.ok(key(p) !== key(t[(i + 1) % 3])); had.set(e, (had.get(e) ?? 0) + 1); });
     for (const [e, n] of had) { const [a, b] = e.split('|'); assert.equal(had.get(`${b}|${a}`), n, 'every side has its other'); }
     const full = faces.reduce((s, [a, b, c]) => s + (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6, 0), plate = area(flat.region) * 3;
     assert.ok(full < plate * 0.97 && full > plate * 0.73, `${full} of ${plate}`);
-    const p = faces.flat(); near(max(...p.slice(0, 50000).map(q => q[2])), 3, 1e-6); assert.equal(writeStl(faces).length, 84 + faces.length * 50);
+    const p = faces.flat(); near(p.reduce((a, q) => max(a, q[2]), 0), 3, round ? 0.06 : 0.02); near(p.reduce((a, q) => min(a, q[2]), 9), 0, 1e-9);
+    // Edges slope: no wall stands upright but the plate's own sides, and every depth between top and bottom is there.
+    const deep = new Set(p.map(q => Math.round((3 - q[2]) * 10))); for (const d of [0, 1, 2, 3, 5, 8]) assert.ok([d - 1, d, d + 1].some(v => deep.has(v)), `something about ${d / 10} mm down`);
+    assert.ok(deep.size >= 6, 'its slopes go down by degrees');
+    for (const [a, b, c] of faces) if (min(a[2], b[2], c[2]) > 0) assert.ok(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) > 0, 'nothing upright in the carving'); assert.equal(writeStl(faces).length, 84 + faces.length * 50);
   }
   assert.throws(() => reliefOf(flat, { thick: 1, deep: 1 }), /thicker/);
 });

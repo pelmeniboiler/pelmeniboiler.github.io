@@ -17,7 +17,7 @@ const worker = `
       try {
         const { kind, fill, k, o, from, more, inches, tool, plate, name, bare } = d.save, put = ([x, y]) => [(x - o[0]) / k, (y - o[1]) / k];
         const design = scrollwork(fill.rings, { composed: fill.composed, symmetry: fill.symmetry, bloom: fill.bloom, arms: fill.arms, border: fill.border, seed: fill.seed, size: fill.size, detail: Math.max(fill.size / 42, fill.least ?? 0.6), ink: '#000', paper: '#fff' });
-        const flat = flatten(design, { put, tool: kind === 'stl' ? plate.wall : tool, hairs: kind !== 'stl' }), rings = from?.rings ?? design.plan.rings.map(r => r.map(put)), dxf = () => writeDxf(flat, { from, rings, more: more.map(r => r.map(put)), inches });
+        const flat = flatten(design, { put, tool: kind === 'stl' ? 0 : tool }), rings = from?.rings ?? design.plan.rings.map(r => r.map(put)), dxf = () => writeDxf(flat, { from, rings, more: more.map(r => r.map(put)), inches });
         const data = kind === 'svg' ? writeSvg(flat, { from, rings, more: more.map(r => r.map(put)) }) : kind === 'stl' ? writeStl(reliefOf(flat, plate)) : bare ? dxf() : zipped(name + '.dxf', dxf());
         return postMessage({ data, name: name + '.' + (kind === 'dxf' && !bare ? 'zip' : kind) });
       } catch (e) { return postMessage({ error: e.message }); }

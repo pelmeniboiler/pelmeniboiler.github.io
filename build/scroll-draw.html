@@ -66,8 +66,9 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
     <div class="line"><button id="svg">Save SVG</button><button id="dxf">Save DXF</button></div>
   </section>
   <section>
-    <p>For a 3D printer or a model: a flat plate with the scroll standing up from it, or sunk into it. An STL is always in mm.</p>
-    <div class="line"><label>Thick <input id="thick" inputmode="decimal" autocomplete="off"></label><label>Deep <input id="deep" inputmode="decimal" autocomplete="off"></label><label>Thinnest wall <input id="wall" inputmode="decimal" autocomplete="off"></label><span class="unit">mm</span></div>
+    <p>For a 3D printer or a model: a plate carved with the scroll, standing up from it or sunk into it. Fine lines are cut shallower. An STL is always in mm.</p>
+    <div class="line"><label>Thick <input id="thick" inputmode="decimal" autocomplete="off"></label><label>Deep <input id="deep" inputmode="decimal" autocomplete="off"></label><label>Edges <input id="edge" inputmode="decimal" autocomplete="off"></label><span class="unit">mm</span></div>
+    <div class="line"><button id="rounded" aria-pressed="true">Rounded</button><button id="chamfered" aria-pressed="false">Chamfered</button></div>
     <div class="line"><button id="raised" aria-pressed="true">Raised</button><button id="sunk" aria-pressed="false">Sunk</button><button id="stl">Save STL</button></div>
   </section>
   <section id="foot"><p id="said" role="status">Nothing leaves this page: files are read and made right here.</p></section>
@@ -83,8 +84,8 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   let shapes = [], corners = [], stroke = null, down = null, border = true, planned = true, mirrored = false, bloom = 'auto', edging = 'none', arms = 0, level = 2, seed = 1, asked = 0, shown = 0, wanted = false, example = true;
 
   // Sizes. scale is how many of the sheet's points make a millimetre, and origin where the file's 0, 0 lies on it. drawing is the file that was opened, if one was.
-  const MM = 25.4, sizes = { tool: 0.1, thick: 3, deep: 0.8, wall: 0.4 };
-  let scale = 0, origin = [0, 0], drawing = null, filename = 'scroll', inches = false, sunk = false;
+  const MM = 25.4, sizes = { tool: 0.1, thick: 3, deep: 0.8, edge: 0.4 };
+  let scale = 0, origin = [0, 0], drawing = null, filename = 'scroll', inches = false, sunk = false, soft = true;
 
   const area = pts => Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0) / 2);
   const d = (pts, shut = true) => pts.length ? 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + (shut ? 'Z' : '') : '';
@@ -123,7 +124,7 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
     put('wide', any ? shows(w) : ''); $('tall').textContent = any ? `by ${shows(h)} high` : ''; $('wide').disabled = !any;
     for (const id in sizes) put(id, shows(sizes[id]));
     for (const e of document.querySelectorAll('.unit')) e.textContent = unit();
-    $('mm').setAttribute('aria-pressed', !inches); $('inch').setAttribute('aria-pressed', inches); $('raised').setAttribute('aria-pressed', !sunk); $('sunk').setAttribute('aria-pressed', sunk);
+    $('mm').setAttribute('aria-pressed', !inches); $('inch').setAttribute('aria-pressed', inches); $('raised').setAttribute('aria-pressed', !sunk); $('sunk').setAttribute('aria-pressed', sunk); $('rounded').setAttribute('aria-pressed', soft); $('chamfered').setAttribute('aria-pressed', !soft);
     $('asks').textContent = !any ? 'Nothing is drawn yet.' : drawing ? `${filename} measures ${shows(w)} × ${shows(h)} ${unit()}${drawing.sure ? '' : ', at a guess: it does not say its units'}. Is that right? If not, type its true width.` : 'How big should this be? Type its width.';
     for (const id of ['svg', 'dxf', 'stl']) $(id).disabled = !any || saving || canSave === false;
   }
@@ -262,27 +263,25 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   for (const id in sizes) $(id).onchange = () => { const v = typed(id); if (v) sizes[id] = v; $(id).blur(); if (id === 'tool') fill(); else measure(); };
   $('mm').onclick = () => { inches = false; measure(); }; $('inch').onclick = () => { inches = true; measure(); };
   $('raised').onclick = () => { sunk = false; measure(); }; $('sunk').onclick = () => { sunk = true; measure(); };
+  $('rounded').onclick = () => { soft = true; measure(); }; $('chamfered').onclick = () => { soft = false; measure(); };
 
   const save = async kind => {
     if (saving || !shapes.length) return;
     saving = true; measure(); said(`Making the ${kind.toUpperCase()}…`); document.body.setAttribute('aria-busy', 'true');
     try {
-      // A wall can stand no thinner than the printer makes it: what is printed is drawn as boldly as that takes.
-      const fill = request(), wall = sizes.wall * scale, bolder = kind === 'stl' && fill.size < wall * 30;
-      if (kind === 'stl') { fill.size = Math.max(fill.size, wall * 30); fill.least = Math.max(fill.least, Math.min(fill.size / 16, wall * 1.2)); }
-      const { data, name } = await ask({ save: { kind, fill, k: scale, o: origin, from: drawing, more: drawing ? shapes.filter(q => !q.file).map(q => q.pts) : [], inches, tool: sizes.tool, plate: { ...sizes, rim: Math.max(1, sizes.wall), sunk }, name: filename, bare: !downloads } });
+      const { data, name } = await ask({ save: { kind, fill: request(), k: scale, o: origin, from: drawing, more: drawing ? shapes.filter(q => !q.file).map(q => q.pts) : [], inches, tool: sizes.tool, plate: { ...sizes, round: soft, sunk }, name: filename, bare: !downloads } });
       if (downloads) await downloads.save({ filename: name, data });
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-      const [w, h] = extent().map(v => shows(v / scale)); said(`${name}: ${w} × ${h} ${unit()}.${name.endsWith('.zip') ? ' The DXF is inside the zip.' : bolder ? ` Its scroll is bolder than on the sheet, so that walls of ${shows(sizes.wall)} ${unit()} can hold it.` : ''}`);
+      const [w, h] = extent().map(v => shows(v / scale)); said(`${name}: ${w} × ${h} ${unit()}.${name.endsWith('.zip') ? ' The DXF is inside the zip.' : ''}`);
     } catch (e) { said(e.code === 'declined' ? 'Not saved.' : e.code ? 'It could not be saved here. Try again, or open the page in a browser.' : `It could not be made: ${e.message}`); }
     saving = false; if (shown === asked && !wanted) document.body.removeAttribute('aria-busy'); measure();
   };
   for (const kind of ['svg', 'dxf', 'stl']) $(kind).onclick = () => save(kind);
 
   // Kept when the page is renewed under whoever has it open.
-  const hot = window.claude?.hot, keep = () => ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk, sizes: { ...sizes } });
+  const hot = window.claude?.hot, keep = () => ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk, soft, sizes: { ...sizes } });
   hot?.snapshot?.(keep);
-  hot?.ready?.(was => { if (!was?.shapes || was.example) return; ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk } = was); Object.assign(sizes, was.sizes); $('planned').setAttribute('aria-pressed', planned); $('mirrored').setAttribute('aria-pressed', mirrored); fill(); });
+  hot?.ready?.(was => { if (!was?.shapes || was.example) return; ({ shapes, planned, mirrored, bloom, edging, arms, level, seed, example, scale, origin, drawing, filename, inches, sunk, soft = true } = was); for (const k in sizes) sizes[k] = was.sizes?.[k] ?? sizes[k]; $('planned').setAttribute('aria-pressed', planned); $('mirrored').setAttribute('aria-pressed', mirrored); fill(); });
 
   // Something to begin with, which the first thing drawn takes the place of.
   const { width: W, height: H } = sheet.getBoundingClientRect(), r = Math.min(W * 0.46, H * 0.46);
