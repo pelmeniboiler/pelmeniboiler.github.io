@@ -69,6 +69,10 @@ These are Wendy's standing rules. They apply to every change, in every file.
   and dist/ in the project's repo, published as releases; here, one more entry in build/releases.json and only the
   integration (baking, the theme).
   Selyodka (pelmeniboiler/selyodka) and Garaflect (pelmeniboiler/garaflect, Graflect as a serif) come the same way.
+- ACANTHUS (Automated Curve And Node Toolpath Handler for Undulating Scrolls), the router that fills any shape with
+  engravers' scroll, **lives in its own repo: pelmeniboiler/acanthus** (December 2026, history, demos and all: MIT, her
+  call). Change it there, never here. The site takes nothing from it yet; when a page wants scroll, one more entry in
+  build/releases.json, for its dist/acanthus.mjs.
 
 ## Words
 

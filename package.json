@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",
-    "test": "node test/comments.test.mjs && node test/site.test.mjs && node test/scroll-anatomy.test.mjs && node test/english-scroll.test.mjs && node test/american-scroll.test.mjs && node test/scroll-plan.test.mjs && node test/scroll-files.test.mjs && node test/scroll-automaton.test.mjs",
+    "test": "node test/comments.test.mjs && node test/site.test.mjs",
     "lint:gt": "node build/validate-gt.mjs",
     "check:links": "node build/check-links.mjs",
     "tl:status": "node build/tl.mjs status",
@@ -23,9 +23,7 @@
     "review": "node build/review.mjs",
     "preview": "python3 -m http.server 8000 --directory _site",
     "clean": "rm -rf _site",
-    "arms": "python3 build/arms.py",
-    "scroll": "node build/scroll-cli.mjs",
-    "scroll:review": "node build/scroll-review.mjs"
+    "arms": "python3 build/arms.py"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
@@ -36,10 +34,6 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@kninnug/constrainautor": "4.1.0",
-    "clipper2-ts": "3.0.0",
-    "delaunator": "5.1.0",
-    "earcut": "3.3.0",
     "playwright": "^1.49.0",
     "svgo": "^4.1.0"
   }
