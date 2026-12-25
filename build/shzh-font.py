@@ -4,6 +4,7 @@
     npm run shzh      (needs: pip install fonttools brotli skia-pathops)
 
     Ш U+0428, ZWJ U+200D, Ж U+0416  ->  the ShZh, one glyph   (rlig)
+    (ss01: version 5's for light text on a dark page)
     Ш ZWJ Ж ZWJ 1 … 8               ->  version 1's logo … 8's (build/version-logos.py, logo/versions/)
 
 Both letters Cyrillic (Wendy's call), so a browser shapes the three in one run and the
@@ -16,7 +17,9 @@ and never hand this one the sequence. Alone they're stand-ins, not letters to se
 is her ש, Ж hers with the arms she hid under the ש cut away (its top the shape of the ש's base).
 The digits likewise: alone, they're Frank Ruhl's, the site's own.
 
-Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2.
+Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2, and ShZh-Mini.woff2 and
+ShZh-Mini-Bold.woff2: the mark alone, no digits or logos, for every page but the one that shows the logos (the
+history post, whose own styles take the whole font).
 """
 from pathlib import Path
 import sys
@@ -33,6 +36,7 @@ try:
     from fontTools.pens.t2CharStringPen import T2CharStringPen
     from fontTools.pens.transformPen import TransformPen
     from fontTools.ttLib import TTFont
+    from fontTools import subset
     import brotli  # noqa: F401  (woff2)
 except ImportError:
     sys.exit("shzh-font.py needs: pip install fonttools brotli skia-pathops")
@@ -92,6 +96,19 @@ def build(bold):
         parse_path(re.search(r'<path d="([^"]+)"', src).group(1), p.getPen())
         p.simplify(fix_winding=True)
         place(f"shzh.v{n}", p, p.bounds[3])
+        if n == 5:
+            v5 = p
+
+    # Version 5's on a dark page: the same drawing with its light parts in the ink, so the leaves stay bright (ss01,
+    # styles/pelmeni2025.css). Its outermost line of ink left off, the contours that are left say just that.
+    contours = list(v5.contours)
+    size = lambda c: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(c.bounds)
+    rim = max(range(len(contours)), key=lambda i: size(contours[i]))
+    light = pathops.Path()
+    for i, c in enumerate(contours):
+        if i != rim:
+            c.draw(light.getPen())
+    place("shzh.v5.light", light, v5.bounds[3], frame=v5)
 
     order = list(glyphs)
     fb = FontBuilder(UPM, isTTF=False)
@@ -136,6 +153,9 @@ def build(bold):
     """ + "".join(f"        sub uni0428 zwj uni0416 zwj {DIGITS[n]} by shzh.v{n};\n" for n in range(1, 9)) + """
             sub uni0428 zwj uni0416 by shzh;
         } rlig;
+        feature ss01 {
+            sub shzh.v5 by shzh.v5.light;
+        } ss01;
     """)
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -144,7 +164,15 @@ def build(bold):
     f = TTFont(otf)
     f.flavor = "woff2"
     f.save(otf.with_suffix(".woff2"))
-    for p in (otf, otf.with_suffix(".woff2")):
+    mini = TTFont(otf)
+    options = subset.Options(layout_features=["rlig"], hinting=False, desubroutinize=True)
+    cut = subset.Subsetter(options)
+    cut.populate(unicodes=[0x20, 0x200D, 0x0428, 0x0416])
+    cut.subset(mini)
+    mini.flavor = "woff2"
+    small = OUT / ("ShZh-Mini" + ("-Bold" if bold else "") + ".woff2")
+    mini.save(small)
+    for p in (otf, otf.with_suffix(".woff2"), small):
         print(f"  {p.relative_to(ROOT)}  {p.stat().st_size:,} bytes")
 
 

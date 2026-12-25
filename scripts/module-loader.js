@@ -27,6 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.appendChild(s);
     }
 
+    // A post in a frame of scroll: the build drew one for the usual widths; this sees that it fits, and draws one if not.
+    if (document.querySelector('.scroll-frame')) {
+        const s = document.createElement('script');
+        s.src = '/scripts/scroll-fit.js';
+        document.head.appendChild(s);
+    }
+
     // Defines which modules to load and where to put them.
     const modules = [
         { id: 'settings-module-placeholder', path: '/modules/settings-module.html' },

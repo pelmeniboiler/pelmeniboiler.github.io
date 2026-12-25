@@ -10,8 +10,7 @@ Wendy's brief, Kislev 5787:
        the doves in the paper, on one block of the ink
     3  the same, a really thick and bold serif 3 in the ink, in a version 3 window (its title bar filled)
     4  a retro ShZh, a 4 sharing its waist and its right leg
-    5  an ornate, thin, serify 5 in the paper on a square of the ink, a Renaissance manuscript's first letter,
-       scroll and vine round it
+    5  a 5 as a post's first letter, in a square of ACANTHUS's scroll (build/scroll.mjs; Tevet 5787)
     6  version 6 brought more styles: the ShZh tessellation (Escher's way) in an upright oval, a sans 6 in the
        paper on it
     7  refinement, performance, lightness, a new paradigm: a sans 7 intertwined with a sans ShZh, as she
@@ -380,98 +379,35 @@ def v4(front="4"):
     return union(both, shade)
 
 
-def spiral(cx, cy, r0, r1, a0, turns, n=90):
-    """Points on a spiral round (cx, cy) from radius r0 at angle a0 (degrees) to r1, `turns` times round
-    (negative: the other way)."""
-    pts = []
-    for i in range(n + 1):
-        t = i / n
-        r = r0 * (r1 / r0) ** t
-        a = math.radians(a0 + 360 * turns * t)
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
-
-
-def leaf(x, y, deg, length, width):
-    """An almond leaf from (x, y), pointing at the angle deg."""
-    p = pathops.Path()
-    pen = p.getPen()
-    pen.moveTo((0, 0))
-    pen.curveTo((length * 0.3, -width), (length * 0.75, -width * 0.8), (length, 0))
-    pen.curveTo((length * 0.75, width * 0.8), (length * 0.3, width), (0, 0))
-    pen.closePath()
-    return rotate(move(p, x, y), deg, x, y) if False else move(rotate(p, deg, 0, 0), x, y)
-
-
-def tendril(pts, width, leaves=(), leaf_len=46, leaf_w=16):
-    """A vine along the points, a leaf at each index in `leaves`, off to alternate sides."""
-    out = line(pts, width)
-    for k, i in enumerate(leaves):
-        (x0, y0), (x1, y1) = pts[i], pts[min(i + 1, len(pts) - 1)]
-        a = math.degrees(math.atan2(y1 - y0, x1 - x0)) + (50 if k % 2 else -50)
-        out = union(out, leaf(x0, y0, a, leaf_len, leaf_w))
-    return out
-
-
-def wave(p0, p1, amp, waves, n=120):
-    """Points along the line p0 to p1, waving across it `waves` half-waves of `amp`."""
-    (ax, ay), (bx, by) = p0, p1
-    L = math.hypot(bx - ax, by - ay)
-    nx, ny = -(by - ay) / L, (bx - ax) / L
-    return [(ax + (bx - ax) * t + nx * amp * math.sin(math.pi * waves * t),
-             ay + (by - ay) * t + ny * amp * math.sin(math.pi * waves * t)) for t in (i / n for i in range(n + 1))]
-
-
-def rinceau(x, y0, y1, side, width=9):
-    """A column of vine scroll: a stem waving down x from y0 to y1, curls branching off it towards `side` (1
-    right, -1 left) at its crests that way, and a leaf off its other side at each crest the other way."""
-    n, amp = 4, 14
-    stem = wave((x, y0), (x, y1), amp, n, n=160)
-    out = line(stem, width)
-    seg = (y1 - y0) / n
-    r = 30
-    for i in range(n):
-        cy = y0 + seg * (i + 0.5)
-        bulge = -amp if i % 2 == 0 else amp          # where the stem is at this crest, across
-        if bulge * side > 0:
-            # Off the stem, round, and in: a curl that starts on the stem, on the side of the 5.
-            sx = x + bulge
-            out = union(out, line(spiral(sx + side * r, cy, r, 6, 180 if side > 0 else 0, 1.2 * side), width * 0.9))
-        else:
-            out = union(out, leaf(x + bulge, cy, 115 if side > 0 else 65, 46, 15))
-    return out
-
-
 def v5():
-    """A Renaissance manuscript's first letter: a thin, serifed 5 in the paper on a square of the ink, ruled
-    round inside, vine scroll in the paper either side of it; outside, a vine in the ink down the margin and
-    along the foot, each end a scroll, a rosette at the corner."""
-    x0, y0, x1, y1 = 120, 20, 760, 660
-    cx = (x0 + x1) / 2
-    block = rect(x0, y0, x1, y1)
-    rules = union(difference(rect(x0 + 16, y0 + 16, x1 - 16, y1 - 16), rect(x0 + 22, y0 + 22, x1 - 22, y1 - 22)),
-                  difference(rect(x0 + 32, y0 + 32, x1 - 32, y1 - 32), rect(x0 + 35, y0 + 35, x1 - 35, y1 - 35)))
-    five, _ = glyph(FONTS / "FrankRuhl.ttf", "five", wght=300)
-    five = fit(five, (cx - 150, y0 + 70, cx + 150, y1 - 70))
-    outline = difference(grow(five, 20), grow(five, 14))
-    vines = union(rinceau(x0 + 76, y0 + 64, y1 - 64, 1), rinceau(x1 - 76, y0 + 64, y1 - 64, -1))
-    vines = difference(intersect(vines, rect(x0 + 44, y0 + 44, x1 - 44, y1 - 44)), grow(five, 30))
-    inside = difference(block, union(rules, five, outline, vines))
-    # Outside: the margin vine, a gap of the paper from the square.
-    g = 40
-    corner = (x0 - g, y1 + g)
-    left = wave((x0 - g, y0 + 70), corner, 14, 5)
-    foot = wave(corner, (x1 - 70, y1 + g), 14, 7)
-    top = spiral(x0 - g - 30, y0 + 70, 30, 6, 0, -1.2)
-    end = spiral(x1 - 70, y1 + g + 30, 30, 6, -90, 1.2)
-    out = union(tendril(left, 12, leaves=range(12, 120, 22), leaf_len=40, leaf_w=13),
-                tendril(foot, 12, leaves=range(12, 120, 16), leaf_len=40, leaf_w=13),
-                line(top, 12), line(end, 12))
-    rose = pathops.Path()
-    for i in range(6):
-        rose = union(rose, leaf(corner[0], corner[1], i * 60 + 15, 34, 13))
-    out = union(difference(out, ellipse(*corner, 28, 28)), rose, ellipse(*corner, 12, 12))
-    return union(inside, difference(out, grow(block, g - 14)))
+    """A 5 as a post's first letter, in a square of scroll (Wendy, Tevet 5787; until then a thin one with vines):
+    ACANTHUS's drawing (build/shzh-five.mjs), its layers laid one on another, ink and paper, into one outline."""
+    src = (SRC / "acanthus-5.svg").read_text(encoding="utf-8")
+    out, group = pathops.Path(), {}
+    for tag, attrs in re.findall(r"<(/?\w+)([^>]*)>", src):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        if tag == "g":
+            group = a
+        elif tag == "/g":
+            group = {}
+        if tag != "path":
+            continue
+        a = {**group, **a}
+        p = pathops.Path()
+        parse_path(a["d"], p.getPen())
+        if a.get("fill-rule") == "evenodd":
+            p.fillType = pathops.FillType.EVEN_ODD
+        layers = [] if a.get("fill") == "none" else [(a.get("fill", "#fff"), pathops.Path(p))]
+        if a.get("stroke"):
+            p.stroke(float(a["stroke-width"]), pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+            p.convertConicsToQuads()
+            layers.append((a["stroke"], p))
+        for colour, q in layers:
+            q.simplify(fix_winding=True)
+            out = union(out, q) if colour == "#fff" else difference(out, q)
+    x0, y0, x1, y1 = out.bounds
+    k = 700 / (y1 - y0)
+    return transformed(out, (k, 0, 0, k, -x0 * k, H - y1 * k))
 
 
 def tessellation(box):

@@ -127,6 +127,7 @@
         #doc figure.review .press-ghost { position: absolute; z-index: 5; pointer-events: none; margin: 0; --x: 0px; --y: 0px; }
         #doc figure.review .review-seal, #doc figure.review .review-stamp { cursor: var(--cur-grab, grab); }
         /* "At the bottom": pictures of the strip; the one the post has is pressed in. */
+        #doc hr[data-scroll] { width: 280px; max-width: 100%; height: 40px; margin: 1em auto; clip-path: ellipse(50% 50%); }
         .strip-pick { display: flex; flex-wrap: wrap; gap: 8px; }
         .strip-pick button { padding: 4px; border: 2px solid var(--text-color); background: var(--win-bg-color); color: var(--text-color); cursor: var(--cur-pointer, pointer); line-height: 0; }
         .strip-pick button[aria-checked="true"] { background: var(--text-color); color: var(--win-bg-color); }
@@ -337,6 +338,11 @@
                 <button type="button" role="radio" data-strip="" aria-label="nothing"><svg viewBox="0 0 96 40" aria-hidden="true"><rect x="2" y="6" width="92" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M8 30 L88 10" stroke="currentColor" stroke-width="2"/></svg></button>
                 <button type="button" role="radio" data-strip="auto" aria-label="related posts"><svg viewBox="0 0 96 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="92" height="28"/><path d="M12 20h-6m3-3-3 3 3 3M84 20h6m-3-3 3 3-3 3"/><rect x="17" y="12" width="14" height="14"/><rect x="34" y="12" width="14" height="14"/><rect x="51" y="12" width="14" height="14"/><rect x="68" y="12" width="14" height="14"/></g><g fill="currentColor"><circle cx="24" cy="19" r="3"/><circle cx="41" cy="19" r="3"/><circle cx="58" cy="19" r="3"/><circle cx="75" cy="19" r="3"/></g></svg></button>
                 <button type="button" role="radio" data-strip="log" aria-label="reading log"><svg viewBox="0 0 96 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="92" height="28"/><path d="M12 20h-6m3-3-3 3 3 3M84 20h6m-3-3 3 3-3 3"/><rect x="18" y="11" width="11" height="16"/><rect x="34" y="11" width="11" height="16"/><rect x="66" y="11" width="11" height="16"/><path d="M21 11v16M37 11v16M69 11v16"/></g><rect x="49" y="9" width="13" height="20" fill="currentColor"/><path d="M52.5 9v20" stroke="var(--win-bg-color, #fff)" stroke-width="2"/></svg></button>
+            </div></div>
+        <div class="field"><label id="around-label">around it</label><input type="hidden" id="around" value="">
+            <div class="strip-pick" id="around-pick" role="radiogroup" aria-labelledby="around-label">
+                <button type="button" role="radio" data-around="" aria-label="nothing"><svg viewBox="0 0 96 40" aria-hidden="true"><path d="M20 9h56M20 16h56M20 23h56M20 30h34" stroke="currentColor" stroke-width="2"/></svg></button>
+                <button type="button" role="radio" data-around="frame" aria-label="a frame of scroll"><svg viewBox="0 0 96 40" aria-hidden="true"><path d="M2 2h92v36H2zM18 10v20h60V10z" fill="currentColor" fill-rule="evenodd"/><path d="M26 16h44M26 24h28" stroke="currentColor" stroke-width="2"/><path stroke="var(--win-bg-color, #fff)" fill="none" stroke-width="1.5" d="M6 34c-2-8 8-9 8-3s-6 4-5 1M6 6c-2 8 8 9 8 3s-6-4-5-1M90 34c2-8-8-9-8-3s6 4 5 1M90 6c2 8-8 9-8 3s6-4 5-1M22 6h52M22 34h52"/></svg></button>
             </div></div>
         <div class="bar"><button class="chip" type="button" data-close>done</button></div>
     </div>
@@ -607,7 +613,7 @@
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full', 'data-square'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full', 'data-square'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note', 'data-initial'], HR: ['data-scroll'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
@@ -759,6 +765,14 @@
             b.replaceWith(n); last = n;
         }
         if (blocks.length === 1) placeCaret(last);
+    }
+    // A paragraph that opens with an ornamental first letter: the post only says so (class="initial"), and the build
+    // draws whatever letter it opens with, in every language (build/scroll.mjs).
+    function initial() {
+        restore();
+        const blocks = selectedBlocks(), p = blocks.length === 1 && blocks[0];
+        if (!p || p.tagName !== 'P' || p.hasAttribute('data-note')) return;
+        p.toggleAttribute('data-initial');
     }
     function insertBlock(html) {
         restore();
@@ -979,9 +993,10 @@
     // The tag bar. Each button names its tag in a tooltip.
     const TAGS = [
         ['📃', 'Paragraph', () => setBlock('p'), 'mod+alt+0'], ['🔠', 'Heading', () => setBlock('h2'), 'mod+alt+2'], ['🔤', 'Subheading', () => setBlock('h3'), 'mod+alt+3'], ['🔡', 'Minor heading', () => setBlock('h4'), 'mod+alt+4'],
+        ['⚜️', 'First letter (in a square of scroll, drawn at the build)', initial, 'mod+alt+1'],
         ['💭', 'Aside', () => setBlock('aside'), 'mod+alt+A'], ['💬', 'Quote', () => setBlock('blockquote'), 'mod+alt+Q'], ['🖥️', 'Code block', () => setBlock('pre'), 'mod+alt+C'],
         ['📋', 'Bulleted list', () => listCmd('insertUnorderedList'), 'mod+shift+8'], ['🔢', 'Numbered list', () => listCmd('insertOrderedList'), 'mod+shift+7'],
-        ['〰️', 'Divider', () => insertBlock('<hr><p><br></p>'), 'mod+alt+H'], ['📊', 'Table', () => insertBlock('<table><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')],
+        ['〰️', 'Divider', () => insertBlock('<hr><p><br></p>'), 'mod+alt+H'], ['🌿', 'Scroll divider (drawn at the build)', () => insertBlock('<hr data-scroll=""><p><br></p>'), 'mod+alt+5'], ['📊', 'Table', () => insertBlock('<table><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')],
         ['🔽', 'Details (folded under a summary)', details, 'mod+alt+O'],
         ['🗨️', 'Cloute (a conversation: what Wendy or Claude says; Enter at its end starts the answer)', cloute, 'mod+alt+W'],
         ['🌞', 'Claudementary (what Claude writes, in a dashed box with a Claudemoji and a caption)', claudementary, 'mod+alt+M'],
@@ -1000,7 +1015,7 @@
     // A shortcut's key, matched on the key's code so Alt/Option combinations work on a Mac too.
     const codeOf = (k) => ({ ',': 'Comma', '.': 'Period', '/': 'Slash', '\\': 'Backslash' })[k] || (/^\d$/.test(k) ? `Digit${k}` : `Key${k.toUpperCase()}`);
     const matchKeys = (e, keys) => { const parts = keys.split('+'), k = parts.pop(); return (MAC ? e.metaKey : e.ctrlKey) && !(MAC ? e.ctrlKey : e.metaKey) && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt') && e.code === codeOf(k); };
-    const TAG_OF = { Cloute: 'cloute', Claudementary: 'section', Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
+    const TAG_OF = { Cloute: 'cloute', Claudementary: 'section', Paragraph: 'p', 'First letter': 'initial', 'Scroll divider': 'scroll', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
     const tagOf = (label) => TAG_OF[label] || TAG_OF[label.replace(/ \(.*$/, '')];
     $('tb').innerHTML = TAGS.map((t, i) => (t ? `<button type="button" data-i="${i}" data-name="${esc(t[1].replace(/ \(.*$/, ''))}" title="${esc(t[1])}${t[3] ? ` · ${esc(keyLabel(t[3]))}` : ''}" aria-label="${esc(t[1])}"${t[3] ? ` aria-keyshortcuts="${esc(t[3].replace('mod', MAC ? 'Meta' : 'Control').replace('alt', 'Alt').replace('shift', 'Shift'))}"` : ''}${tagOf(t[1]) ? ` data-tag="${tagOf(t[1])}"` : ''}>${t[0]}</button>` : '<span class="sep"></span>')).join('');
     $('tb').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the selection
@@ -1508,6 +1523,10 @@
     $('related').addEventListener('change', () => { snap(); setStrip($('related').value); stripPick(); changed(); });
     // The pictures stand for the choice: the one pressed in is what the post has.
     function stripPick() { document.querySelectorAll('.strip-pick [data-strip]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.strip === $('related').value))); }
+    // A frame of scroll round the post (<meta name="scroll">; build/scroll.mjs).
+    function setAround(v) { $('around').value = v === 'frame' ? v : ''; document.querySelectorAll('[data-around]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.around === $('around').value))); }
+    $('around-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-around]'); if (!b) return; setAround(b.dataset.around); changed(); });
+    setAround('');
     document.querySelector('.strip-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-strip]'); if (!b) return; $('related').value = b.dataset.strip; $('related').dispatchEvent(new Event('change')); });
     // What the build draws into a published post from its own files (a font's every character and how it grew:
     // build/font-inventory.mjs), shown from the post as the site has it, the same way: for the eye only.
@@ -1807,13 +1826,14 @@
         clearTimeout(typing); typing = setTimeout(() => { typing = null; }, 700);
     });
     doc.addEventListener('input', (e) => {
+        if (e.inputType === 'insertParagraph') { const nb = topBlock(); if (nb && nb.previousElementSibling?.hasAttribute('data-initial')) nb.removeAttribute('data-initial'); }   // (Enter copies it)
         if (e.inputType === 'insertParagraph') { const b = topBlock(); if (b && b.hasAttribute('data-note') && b.previousElementSibling?.hasAttribute('data-note') && !b.textContent.replace(new RegExp(ZW, 'g'), '').trim()) b.removeAttribute('data-note'); }
         changed();
     });
     // Light up the tags the caret is inside.
     function markTags() {
         const n = getSelection().anchorNode; if (!n || !doc.contains(n)) return;
-        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) chain.push(e.hasAttribute('data-cloute') ? 'cloute' : ({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
+        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) (e.hasAttribute('data-initial') && chain.push('initial')), chain.push(e.hasAttribute('data-cloute') ? 'cloute' : ({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
         const note = !!(n.nodeType === 1 ? n : n.parentElement).closest('p[data-note]');
         const tl = !!(n.nodeType === 1 ? n : n.parentElement).closest('span[data-tl]');
         document.querySelectorAll('#tb button').forEach((b) => b.classList.toggle('on', b.dataset.i === String(TAGS.length - 1) ? note : b.dataset.i === String(TAGS.length - 2) ? tl : !!b.dataset.tag && chain.includes(b.dataset.tag) && !(b.dataset.tag === 'p' && note)));
@@ -1968,7 +1988,7 @@
 
     // ---------- draft ----------
     function save() {
-        try { localStorage.setItem(DRAFT, JSON.stringify({ html: currentHtml(), title: $('title').value, desc: $('desc').value, slug: $('slug').value, prefix: $('prefix').value, date: dateVal(), author: $('author').value, kw: [...selectedKw], opened })); } catch (_) { /* full or blocked */ }
+        try { localStorage.setItem(DRAFT, JSON.stringify({ html: currentHtml(), title: $('title').value, desc: $('desc').value, slug: $('slug').value, prefix: $('prefix').value, date: dateVal(), author: $('author').value, kw: [...selectedKw], around: $('around').value, opened })); } catch (_) { /* full or blocked */ }
     }
     function changed() {
         syncFootnotes(); dirty = true;
@@ -1984,7 +2004,7 @@
             importHtml(d.html || '');
             $('title').value = d.title || ''; $('desc').value = d.desc || ''; $('slug').value = d.slug || ''; $('prefix').value = d.prefix || '';
             if (/^\d{4}-\d\d-\d\d$/.test(d.date || '')) setDate(d.date); if (d.author) $('author').value = d.author;
-            (d.kw || []).forEach((k) => addChip(k, true));
+            (d.kw || []).forEach((k) => addChip(k, true)); setAround(d.around);
             if (d.slug) $('slug').dataset.touched = '1'; if (d.prefix) $('prefix').dataset.touched = '1';
             if (d.title && (!d.slug || !d.prefix)) autoFill();
             if (d.opened && d.opened.html) setOpened(d.opened);
@@ -1997,7 +2017,7 @@
         if (hasContent() && !await pelmeniDialog.confirm('Start a new article? This draft will be cleared.')) return;
         snap(); doc.innerHTML = '<p><br></p>'; src.value = ''; setOpened(null);
         ['title', 'desc', 'slug', 'prefix'].forEach((id) => { $(id).value = ''; delete $(id).dataset.touched; });
-        [...selectedKw].forEach((k) => addChip(k, false));
+        [...selectedKw].forEach((k) => addChip(k, false)); setAround('');
         setDate(); $('pub-status').textContent = '';
         changed(); checkSlug(); showName(); openDlg('dlg-props');
     }
@@ -2173,11 +2193,15 @@
             if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE|DETAILS)$/.test(tag) && only(el, ['data-key']) && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}`] = was; out.push(`<${tg} data-key="${esc(key)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
+            if (key in en && key && !owned.has(key) && empty(el) && tag === 'P' && el.getAttribute('class') === 'initial' && only(el, ['data-key', 'class']) && fits('p', key)) {
+                owned.add(key); orig[`initial|${key}`] = was; out.push(`<p data-key="${esc(key)}" data-initial="">${withNotes(en[key], key)}</p>`); continue;
+            }
             if (key in en && key && !owned.has(key) && empty(el) && /^H[234]$/.test(tag) && only(el, ['data-key', 'id']) && el.id && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}|${el.id}`] = was; out.push(`<${tg} data-key="${esc(key)}" id="${esc(el.id)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
             if (tag === 'PRE' && !el.attributes.length && [...el.children].every((c) => c.tagName === 'CODE' && !c.attributes.length && !c.children.length) && el.children.length <= 1) { out.push(`<pre>${esc(el.textContent)}</pre>`); continue; }
             if (tag === 'HR' && !el.attributes.length) { out.push('<hr>'); continue; }
+            if (tag === 'HR' && el.getAttribute('class') === 'scroll' && el.attributes.length === 1) { out.push('<hr data-scroll="">'); continue; }
             if (plainImg(el) && !owned.has(el.getAttribute('data-alt-key'))) { orig[`img|${imgSig(el)}`] = was; out.push(imgHtml(el)); continue; }
             if (tag === 'FIGURE' && !el.attributes.length && el.children.length === 2 && plainImg(el.children[0]) && el.children[1].tagName === 'FIGCAPTION' && only(el.children[1], ['data-key']) && (el.children[1].getAttribute('data-key') || '') in en && empty(el.children[1]) && fits('figcaption', el.children[1].getAttribute('data-key'))
                 && !owned.has(el.children[1].getAttribute('data-key')) && !owned.has(el.children[0].getAttribute('data-alt-key'))) {
@@ -2220,8 +2244,8 @@
         $('title').value = title; $('desc').value = desc; $('slug').value = slug; $('prefix').value = prefix;
         $('slug').dataset.touched = '1'; $('prefix').dataset.touched = '1';
         setDate(date); if (author) $('author').value = author;
-        [...selectedKw].forEach((k) => addChip(k, false)); kw.forEach((k) => addChip(k, true));
-        setOpened({ slug, path, prefix, html, json, notes: notes || null, owned: [...owned], kept, left, hadDesc, h1, orig, same, headText, nav: nav ? { ids: nav.ids, h1: nav.h1 } : null, newline, meta: { title, desc, date: date || dateVal(), author, kw: kw.join(', ') } });   // (a post with no date yet gets none written unless one is picked)
+        [...selectedKw].forEach((k) => addChip(k, false)); kw.forEach((k) => addChip(k, true)); setAround(meta('scroll'));
+        setOpened({ slug, path, prefix, html, json, notes: notes || null, owned: [...owned], kept, left, hadDesc, h1, orig, same, headText, nav: nav ? { ids: nav.ids, h1: nav.h1 } : null, newline, meta: { title, desc, date: date || dateVal(), author, kw: kw.join(', '), around: $('around').value } });   // (a post with no date yet gets none written unless one is picked)
         showName(); changed();
     }
     // A file from the repository, as committed (the token, if there is one, for a private repository).
@@ -2395,7 +2419,7 @@
                         nav.push(`                <li><a href="#${id}" data-key="${nk}"></a></li>`);
                     }
                     break; }
-                case 'P': { const only = el.children.length === 1 && el.firstElementChild.tagName === 'IMG' && !text; if (only) { const [sg, m] = imgOut(el.firstElementChild); body.push(line(`img|${sg}`, m)); } else if (text) keyed('p', () => `${prefix}_p${++n.p}`); break; }
+                case 'P': { const only = el.children.length === 1 && el.firstElementChild.tagName === 'IMG' && !text; if (only) { const [sg, m] = imgOut(el.firstElementChild); body.push(line(`img|${sg}`, m)); } else if (text && el.hasAttribute('data-initial')) { const k = keyFor(el, 'data-key', () => `${prefix}_p${++n.p}`); en[k] = textOf(el, k); body.push(line(`initial|${k}`, `<p class="initial" data-key="${k}"></p>`)); } else if (text) keyed('p', () => `${prefix}_p${++n.p}`); break; }
                 case 'ASIDE': if (text) keyed('aside', () => `${prefix}_aside${++n.aside}`); break;
                 case 'BLOCKQUOTE': {
                     if (!text) break;
@@ -2437,7 +2461,7 @@
                 case 'TABLE': if (text) keyed('table', () => `${prefix}_table${++n.table}`); break;
                 case 'DETAILS': if (text) keyed('details', () => `${prefix}_details${++n.details}`); break;
                 case 'PRE': body.push(`${I}<pre><code>${esc(el.textContent)}</code></pre>`); break; // code is not translated
-                case 'HR': body.push(`${I}<hr>`); break;
+                case 'HR': body.push(`${I}<hr${el.hasAttribute('data-scroll') ? ' class="scroll"' : ''}>`); break;
                 case 'IMG': { const [sg, m] = imgOut(el); body.push(line(`img|${sg}`, m)); break; }
                 case 'IFRAME': body.push(`${I}<iframe width="560" height="315" src="${esc(el.getAttribute('src'))}" title="${esc(el.getAttribute('title') || 'Video')}" frameborder="0"\n${I}    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"\n${I}    allowfullscreen style="display: block; margin: 20px auto;"></iframe>`); break;
                 case 'FIGURE': { const im = el.querySelector('img'), cap = el.querySelector('figcaption'); if (!im) break; const k = cap ? keyFor(cap, 'data-key', () => `${prefix}_cap${++n.cap}`) : `${prefix}_cap${++n.cap}`; en[k] = cap ? textOf(cap, k) : '';
@@ -2465,7 +2489,7 @@
     <meta name="keywords" content="${esc([...selectedKw].join(', '))}">${desc ? `\n    <meta name="description" content="${esc(desc)}">` : ''}
     <meta name="author" content="${esc(author)}">
     <meta name="pubDate" content="${iso}">
-    <meta name="translation-source" content="${prefix}">
+    <meta name="translation-source" content="${prefix}">${$('around').value ? `\n    <meta name="scroll" content="${$('around').value}">` : ''}
     <title>${esc(title)}</title>
     <link rel="stylesheet" href="/styles/pelmeni2025.css">
     <link rel="stylesheet" href="/styles/article.css">
@@ -2519,6 +2543,7 @@ ${articleBody}
             if (!same('author', author)) setMeta('author', author);
             if (!same('date', dateVal())) setMeta('pubDate', iso);
             if (!same('kw', kws)) setMeta('keywords', kws);
+            if (!same('around', $('around').value)) setMeta('scroll', $('around').value);
             html = h;
             // The English the editor writes replaces the post's; a key it no longer writes goes, in every language.
             const gone = new Set(opened.owned.filter((k) => !(k in en))), all = {};

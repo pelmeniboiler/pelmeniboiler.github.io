@@ -81,6 +81,12 @@ jobs:
           path: _site/img-flags
           key: img-flags-${{ hashFiles('styles/pelmeni2025.css', 'build/flag-images.mjs') }}-${{ steps.standard.outputs.tag }}
           restore-keys: img-flags-
+      - name: Restore scroll frames from cache
+        uses: actions/cache@v4
+        with:
+          path: _site/img-scroll
+          key: img-scroll-${{ hashFiles('build/releases.json', 'scripts/scroll-draw.mjs', 'styles/article.css', 'blog/**', 'localization/**') }}
+          restore-keys: img-scroll-
       - name: Build site
         run: npm run build
       # The build writes only to /_site. If it ever touches a source file again,
@@ -137,6 +143,12 @@ jobs:
           path: _site/img-flags
           key: img-flags-${{ hashFiles('styles/pelmeni2025.css', 'build/flag-images.mjs') }}-${{ steps.standard.outputs.tag }}
           restore-keys: img-flags-
+      - name: Restore scroll frames from cache
+        uses: actions/cache@v4
+        with:
+          path: _site/img-scroll
+          key: img-scroll-${{ hashFiles('build/releases.json', 'scripts/scroll-draw.mjs', 'styles/article.css', 'blog/**', 'localization/**') }}
+          restore-keys: img-scroll-
       # Playwright's Chromium is kept between runs, one copy per Playwright version (from the lockfile): only the
       # system libraries it needs are installed each time.
       - name: Which Playwright

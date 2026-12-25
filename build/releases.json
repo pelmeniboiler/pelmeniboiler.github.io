@@ -35,5 +35,11 @@
       "dist/Garaflect.ttf": "styles/fonts",
       "dist/Garaflect-LICENSE.txt": "styles/fonts"
     }
+  },
+  "acanthus": {
+    "repo": "pelmeniboiler/acanthus",
+    "take": {
+      "dist/acanthus.mjs": "scripts"
+    }
   }
 }

@@ -2433,6 +2433,85 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             `Sofrut II: a post in progress opens from its pull request's branch and publishes back to it (${JSON.stringify({ listed, back, patched, msg, pub, errs })})`);
     });
 
+    // First letters in scroll (build/scroll.mjs): sofrut.ii marks the paragraph, the post says class="initial", and the
+    // build draws each language's own letter, the words reading as they did.
+    test(async () => {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.fill('#title', 'Letter Test'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('When it opens');
+        await p.click('#tb button[data-name="First letter"]');
+        const lit = await p.waitForFunction(() => document.querySelector('#tb button[data-name="First letter"]').classList.contains('on'), null, { timeout: 2000 }).then(() => true, () => false);
+        await p.keyboard.press('End'); await p.keyboard.press('Enter'); await p.keyboard.type('And goes on');
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        const html = await p.inputValue('#out-html'), en = JSON.parse(await p.inputValue('#out-json')).en, ps = [...html.matchAll(/<p( class="initial")? data-key="([^"]+)"><\/p>/g)].map((m) => [!!m[1], en[m[2]]]);
+        ok(lit && JSON.stringify(ps) === '[[true,"When it opens"],[false,"And goes on"]]' && !errs.length, `Sofrut II: a first letter in scroll is its paragraph's alone (${JSON.stringify({ lit, ps, errs })})`);
+        await c.close();
+        const { bakeInitials, plainScroll } = await import('../build/scroll.mjs'), { JSDOM } = await import('jsdom'), out = new URL('../_site', import.meta.url).pathname;
+        const words = ['\u201CWhen <b>it</b> opens', '<em>\u041E\u0434\u043D\u043E</em> \u0441\u043B\u043E\u0432\u043E', '\u05D0\u05D7\u05EA', '\u65E5\u672C'], doc = new JSDOM(words.map((w) => `<p class="initial">${w}</p>`).join('')).window.document;
+        const was = [...doc.querySelectorAll('p')].map((e) => e.textContent), before = [...doc.querySelectorAll('p')].map((e) => e.innerHTML);
+        await bakeInitials(doc, 'en', out);
+        const after = [...doc.querySelectorAll('p')], files = after.map((e) => (e.querySelector('.initial-scroll')?.getAttribute('style').match(/url\(([^)]+)\)/) || [])[1]);
+        const svgs = await Promise.all(files.slice(0, 3).map((f) => f && fs.readFile(out + f, 'utf8'))), sound = svgs.every((x) => x && new JSDOM(x, { contentType: 'image/svg+xml' }).window.document.querySelectorAll('mask path').length > 20 && x.length < 150000);
+        const same = after.every((e, i) => e.textContent === was[i]), plain = !files[3] && !after[3].classList.contains('drawn'), letters = after.slice(0, 3).map((e) => e.querySelector('.initial-letter').textContent).join('');
+        plainScroll(doc.body);
+        ok(sound && same && plain && letters === '\u201CW\u041E\u05D0' && [...doc.querySelectorAll('p')].slice(0, 3).every((e, i) => !e.className && e.innerHTML === before[i]),
+            `First letters: Latin, Russian and Hebrew drawn at the build, words unchanged, one no font has left plain (${JSON.stringify({ files, sound, same, plain, letters })})`);
+    });
+
+    // Scroll round a post and between its parts: sofrut.ii writes them, the build wraps the words and draws a frame for
+    // each width that is exactly the page's size, and a page whose words come out taller gets its own drawn in the browser.
+    test(async () => {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.fill('#title', 'Frame Test'); await p.click('[data-around="frame"]'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('Before');
+        await p.click('#tb button[data-name="Scroll divider"]'); await p.keyboard.type('After');
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        const html = await p.inputValue('#out-html');
+        ok(/<meta name="scroll" content="frame">/.test(html) && /<hr class="scroll">/.test(html) && !/data-scroll/.test(html) && !errs.length, `Sofrut II: a frame of scroll and a divider are written (${JSON.stringify({ errs })})`);
+        await c.close();
+
+        const { bakeDividers, bakeFrame, plainScroll } = await import('../build/scroll.mjs'), { drawFrames } = await import('../build/scroll-frames.mjs'), { JSDOM } = await import('jsdom');
+        const os = await import('node:os'), path = await import('node:path'), site = new URL('../_site', import.meta.url).pathname, tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'scroll-'));
+        let server, own; const got = [];   // the drawings the server sent
+        try {
+            for (const d of await fs.readdir(site)) if (!['blog', 'img-scroll', 'styles'].includes(d)) await fs.symlink(path.join(site, d), path.join(tmp, d));
+            await fs.mkdir(path.join(tmp, 'styles')); for (const d of await fs.readdir(path.join(site, 'styles'))) if (d !== 'scroll') await fs.symlink(path.join(site, 'styles', d), path.join(tmp, 'styles', d));
+            const dom = new JSDOM(await fs.readFile(path.join(site, 'blog', 'claude-emojis', 'en', 'index.html'), 'utf8')), doc = dom.window.document, article = doc.querySelector('article.content');
+            const words = article.textContent, line = '<p>The words of the post go in the middle, and the scroll goes round.</p>'.repeat(12);
+            article.innerHTML = `<h1>Frame</h1>${line}<hr class="scroll">${line}<nav class="related" data-related="auto"></nav>`; const was = article.textContent;
+            doc.head.insertAdjacentHTML('beforeend', '<meta name="scroll" content="frame">');
+            await bakeDividers(doc, tmp); await bakeFrame(doc, tmp);
+            const zine = article.cloneNode(true); plainScroll(zine);
+            ok(words && article.textContent === was && article.querySelector(':scope > nav.related') && !zine.querySelector('div, [class^="scroll"], [style]') && zine.querySelectorAll('hr').length === 1, 'Scroll frame: the words are the same inside it, and plain again in the zine');
+            const dir = path.join(tmp, 'blog', 'framed', 'en'); await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'index.html'), dom.serialize());
+            await drawFrames(tmp, 'framed', [366, 760]);
+            const types = { css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json' };
+            server = (await import('node:http')).createServer(async (q, r) => { if (/img-scroll\/\d+x|acanthus/.test(q.url)) got.push(q.url); try { let f = path.join(tmp, new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html'; const b = await fs.readFile(f); r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'text/html', 'cache-control': 'max-age=600' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
+            await new Promise((r) => server.listen(0, '127.0.0.1', r));
+            own = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+            const q = await own.newPage();
+            await q.goto(`http://127.0.0.1:${server.address().port}/blog/framed/en/`, { waitUntil: 'load' }); await q.waitForTimeout(700);
+            const see = () => q.evaluate(() => { const f = document.querySelector('.scroll-frame'), s = getComputedStyle(f), a = document.querySelector('article.content'); return { w: parseFloat(s.getPropertyValue('--w')), h: parseFloat(s.getPropertyValue('--h')), real: [f.offsetWidth, f.offsetHeight], from: s.getPropertyValue('--frame').slice(4, 9), over: a.scrollWidth - a.clientWidth }; });
+            const fit = (x) => x.w === x.real[0] && x.h === x.real[1] && x.over === 0;
+            const phone = await see(), one = got.length;
+            await q.setViewportSize({ width: 1024, height: 800 }); await q.waitForTimeout(700); const wide = await see(), two = [...got];
+            ok(fit(phone) && phone.w === 366 && one === 1 && fit(wide) && wide.w === 760 && two.length === 2 && !two.some((u) => /acanthus/.test(u)), `Scroll frame: one drawing a page, exactly its size, phone and desktop, nothing drawn there (${JSON.stringify({ phone, wide, two })})`);
+            // Light or dark theme, the leaves are the bright part: inside its outline the drawing is the same.
+            const sharp = (await import('sharp')).default, shot = async (dark) => { await q.evaluate((d) => { document.documentElement.classList.toggle('dark-mode', d); document.documentElement.classList.toggle('light-mode', !d); document.querySelector('hr.scroll').scrollIntoView({ block: 'center' }); }, dark); await q.waitForTimeout(400); const b = await q.locator('hr.scroll').boundingBox(); return sharp(await q.screenshot({ clip: { x: b.x + b.width * 0.3, y: b.y + b.height * 0.25, width: b.width * 0.4, height: b.height * 0.5 } })).greyscale().raw().toBuffer(); };
+            const ink = () => q.evaluate(() => getComputedStyle(document.querySelector('.scroll-text p')).color), day = await shot(false), dayInk = await ink(), night = await shot(true), nightInk = await ink(), mean = (b) => b.reduce((x, y) => x + y, 0) / b.length, apart = day.reduce((x, v, i) => x + Math.abs(v - night[i]), 0) / day.length;
+            ok(dayInk !== nightInk && apart < 12 && mean(day) > 50 && mean(day) < 205, `Scroll: bright leaves on a dark ground in light and dark themes alike (text ${dayInk} and ${nightInk}, ${apart.toFixed(1)} of 255 apart, ${mean(day).toFixed(0)} bright)`);
+            await shot(false);
+            await q.evaluate(() => { document.querySelector('.scroll-text').insertAdjacentHTML('beforeend', '<p style="height:300px">more</p>'); });
+            await q.waitForFunction(() => getComputedStyle(document.querySelector('.scroll-frame')).getPropertyValue('--frame').startsWith('url(blob:'), null, { timeout: 30000 }).catch(() => {});
+            const grown = await see();
+            ok(fit(grown) && grown.from === 'blob:' && grown.real[1] > wide.real[1], `Scroll frame: a page that comes out taller gets one drawn for it there (${JSON.stringify(grown)})`);
+        } finally { if (own) await own.close(); if (server) server.close(); await fs.rm(tmp, { recursive: true, force: true }); }
+    });
+
     // Sofrut II: a Cloute (Wendy and a Claude talking) and Claudementary written fresh, as the posts have them,
     // then opened again from the post's pull request: shown as they were written, and written back the same.
     test(async () => {
@@ -3195,23 +3274,29 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // The versions' logos (build/version-logos.py): Ш ZWJ Ж ZWJ 1 … 8 in .shzh is version N's logo, one glyph, narrower
     // than Ш, Ж and the digit set apart; the history post sets them before each version's heading and over its pie.
+    // They're in the whole font, which that post alone takes: other pages get the mark, a kilobyte or so.
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/this-blog-used-to-look-different.html`, { waitUntil: 'load' });
         const r = await p.evaluate(async () => {
             const w = async (t) => {
-                const s = document.createElement('span'); s.className = 'shzh'; s.style.cssText = 'font-size:100px;white-space:pre'; s.textContent = t; document.body.append(s);
-                await document.fonts.load('bold 100px ShZh', t); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x);
+                const s = document.createElement('span'); s.className = 'shzh tl-logo'; s.style.cssText = 'font-size:100px;white-space:pre'; s.textContent = t; document.body.append(s);
+                await document.fonts.load('bold 100px "ShZh Versions"', t); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x);
             };
             const letters = await w('ШЖ'), logos = [];
             for (let n = 1; n <= 8; n++) logos.push({ n, lig: await w(`Ш‍Ж‍${n}`), apart: letters + await w(String(n)) });
             const want = (n) => `Ш‍Ж‍${n}`;
-            return { logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
+            const five = document.querySelector('h2#v5 > .shzh.tl-logo'), theme = document.documentElement.classList, was = theme.contains('dark-mode');
+            const look = (dark) => { theme.toggle('dark-mode', dark); return getComputedStyle(five).fontFeatureSettings; }, light = [look(false), look(true)]; theme.toggle('dark-mode', was);
+            return { light, logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
                 pies: [...document.querySelectorAll('svg text.tl-n.shzh')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length };
         });
+        const got = []; p.on('response', (q) => { if (/ShZh/.test(q.url())) got.push(new URL(q.url()).pathname.split('/').pop()); });
+        await p.goto(`${BASE}/blog/garaflect.html`, { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready); r.elsewhere = got;
+        r.mini = (await fs.stat(new URL('../_site/styles/fonts/ShZh-Mini-Bold.woff2', import.meta.url))).size;
         await c.close();
-        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && errs.length === 0,
+        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && r.light[0] === "normal" && /ss01/.test(r.light[1]) && r.elsewhere.join() === 'ShZh-Mini-Bold.woff2' && r.mini < 3000 && errs.length === 0,
             `ShZh: Ш ZWJ Ж ZWJ 1…8 is each version's logo, one glyph, before its heading and over its pie (${JSON.stringify({ ...r, errs })})`);
     });
 
