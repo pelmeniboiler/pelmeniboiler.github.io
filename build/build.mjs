@@ -27,7 +27,7 @@ import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
-import { bakeInitials, bakeDividers, bakeFrame, plainScroll } from './scroll.mjs';
+import { bakeInitials, bakeDividers, bakeShapes, bakeFrame, plainScroll } from './scroll.mjs';
 import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
 
 // Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
@@ -1343,6 +1343,7 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
             await bakeInitials(doc, lang, OUT_DIR);
             // Dividers of scroll, and a frame of it round the words, where the post asks.
             await bakeDividers(doc, OUT_DIR);
+            await bakeShapes(doc, OUT_DIR);
             await bakeFrame(doc, OUT_DIR);
 
             // Photos -> <picture> (AVIF/WebP, intrinsic size, lazy, e-ink variant).
@@ -1560,6 +1561,10 @@ ${a.html.replace(/href="#([\w-]+-window)"/g, 'href="/index.html#$1"') /* a windo
         .zine-cover img { width: 120px; height: 120px; }
         .zine nav ol { text-align: start; }
         .zine-article { margin-top: 3em; }
+        /* Shapes of scroll, as in article.css. */
+        .scroll-shape { display: block; max-width: 280px; margin: 1em auto; background: var(--text-color); -webkit-mask: var(--ink) center / 100% 100% no-repeat; mask: var(--ink) center / 100% 100% no-repeat; }
+        :root:is(.dark-mode, .flag-inv) .scroll-shape { -webkit-mask-image: var(--ink-edge), var(--ink); mask-image: var(--ink-edge), var(--ink); -webkit-mask-composite: source-out; mask-composite: subtract; }
+        .release-logo .scroll-shape { width: 96px; margin: 0; }
         /* The history post's version logos, as in its own styles. */
         @font-face { font-family: 'ShZh Versions'; src: url('/styles/fonts/ShZh-Bold.woff2') format('woff2'); font-weight: bold; font-display: block; }
         .tl-n.shzh, .tl-logo.shzh { font-family: 'ShZh Versions'; }
