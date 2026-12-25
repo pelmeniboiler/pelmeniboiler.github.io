@@ -1560,6 +1560,10 @@ ${a.html.replace(/href="#([\w-]+-window)"/g, 'href="/index.html#$1"') /* a windo
         .zine-cover img { width: 120px; height: 120px; }
         .zine nav ol { text-align: start; }
         .zine-article { margin-top: 3em; }
+        /* The history post's version logos, as in its own styles. */
+        @font-face { font-family: 'ShZh Versions'; src: url('/styles/fonts/ShZh-Bold.woff2') format('woff2'); font-weight: bold; font-display: block; }
+        .tl-n.shzh, .tl-logo.shzh { font-family: 'ShZh Versions'; }
+        :root:is(.dark-mode, .flag-inv) :is(.tl-n, .tl-logo).shzh { font-feature-settings: 'ss01'; }
         .zine-article picture { display: block; }
         .zine-article img, .zine-article video, .zine-article iframe, .zine-article svg { max-width: 100%; height: auto; }
         .zine-article pre, .zine-article table { display: block; max-width: 100%; overflow-x: auto; }

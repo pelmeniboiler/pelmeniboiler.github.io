@@ -3274,14 +3274,15 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // The versions' logos (build/version-logos.py): Ш ZWJ Ж ZWJ 1 … 8 in .shzh is version N's logo, one glyph, narrower
     // than Ш, Ж and the digit set apart; the history post sets them before each version's heading and over its pie.
+    // They're in the whole font, which that post alone takes: other pages get the mark, a kilobyte or so.
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1000, height: 600 } });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/this-blog-used-to-look-different.html`, { waitUntil: 'load' });
         const r = await p.evaluate(async () => {
             const w = async (t) => {
-                const s = document.createElement('span'); s.className = 'shzh'; s.style.cssText = 'font-size:100px;white-space:pre'; s.textContent = t; document.body.append(s);
-                await document.fonts.load('bold 100px ShZh', t); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x);
+                const s = document.createElement('span'); s.className = 'shzh tl-logo'; s.style.cssText = 'font-size:100px;white-space:pre'; s.textContent = t; document.body.append(s);
+                await document.fonts.load('bold 100px "ShZh Versions"', t); const x = s.getBoundingClientRect().width; s.remove(); return Math.round(x);
             };
             const letters = await w('ШЖ'), logos = [];
             for (let n = 1; n <= 8; n++) logos.push({ n, lig: await w(`Ш‍Ж‍${n}`), apart: letters + await w(String(n)) });
@@ -3291,8 +3292,11 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             return { light, logos, heads: [...document.querySelectorAll('h2[id^="v"] > .shzh.tl-logo')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length,
                 pies: [...document.querySelectorAll('svg text.tl-n.shzh')].map((e, i) => e.textContent === want(i + 1)).filter(Boolean).length };
         });
+        const got = []; p.on('response', (q) => { if (/ShZh/.test(q.url())) got.push(new URL(q.url()).pathname.split('/').pop()); });
+        await p.goto(`${BASE}/blog/garaflect.html`, { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready); r.elsewhere = got;
+        r.mini = (await fs.stat(new URL('../_site/styles/fonts/ShZh-Mini-Bold.woff2', import.meta.url))).size;
         await c.close();
-        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && r.light[0] === "normal" && /ss01/.test(r.light[1]) && errs.length === 0,
+        ok(r.logos.every((l) => l.lig > 50 && l.lig < l.apart - 40) && new Set(r.logos.map((l) => l.lig)).size >= 6 && r.heads === 8 && r.pies === 8 && r.light[0] === "normal" && /ss01/.test(r.light[1]) && r.elsewhere.join() === 'ShZh-Mini-Bold.woff2' && r.mini < 3000 && errs.length === 0,
             `ShZh: Ш ZWJ Ж ZWJ 1…8 is each version's logo, one glyph, before its heading and over its pie (${JSON.stringify({ ...r, errs })})`);
     });
 

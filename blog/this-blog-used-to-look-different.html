@@ -23,6 +23,9 @@
         .tl-rim { fill: none; stroke: var(--text-color); stroke-width: 1.5; }
         .tl-t { fill: var(--text-color); font-size: 13px; } .tl-n { fill: var(--text-color); font-size: 14px; font-weight: bold; }
         /* Each version's logo, Ш ZWJ Ж ZWJ its number in the ShZh font (build/version-logos.py): over its pie, and before its heading. */
+        @font-face { font-family: 'ShZh Versions'; src: url('/styles/fonts/ShZh-Bold.woff2') format('woff2'); font-weight: bold; font-display: block; }
+        .tl-n.shzh, .tl-logo.shzh { font-family: 'ShZh Versions'; }
+        :root:is(.dark-mode, .flag-inv) :is(.tl-n, .tl-logo).shzh { font-feature-settings: 'ss01'; }   /* version 5's leaves stay bright */
         .tl-n.shzh { font-size: 88px; }
         .tl-logo { font-size: 3.2em; line-height: 1; vertical-align: -0.12em; margin-right: 0.15em; }
         /* The metrics' line charts (build/metrics/chart.mjs): lines in ink, solid or dashed; the hover targets invisible. */

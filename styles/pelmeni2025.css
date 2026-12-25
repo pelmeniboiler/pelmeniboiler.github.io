@@ -260,20 +260,20 @@
   unicode-range: U+EC71, U+ECBF-ECED;
 }
 /* ShZh: Ш ZWJ Ж is the mark, one glyph (build/shzh-font.py). Bold is version 8's mark, logo/shzh.svg; normal, the drawing
-   as drawn. .shzh sets it, bold unless said otherwise. Downloaded only where something is set in it. */
+   as drawn. .shzh sets it, bold unless said otherwise. Downloaded only where something is set in it. This is the mark
+   alone; the history post takes the whole font, with the versions' logos. */
 @font-face {
   font-family: 'ShZh';
-  src: url('fonts/ShZh.woff2') format('woff2'), url('fonts/ShZh.otf') format('opentype');
+  src: url('fonts/ShZh-Mini.woff2') format('woff2');
   font-display: block;
 }
 @font-face {
   font-family: 'ShZh';
-  src: url('fonts/ShZh-Bold.woff2') format('woff2'), url('fonts/ShZh-Bold.otf') format('opentype');
+  src: url('fonts/ShZh-Mini-Bold.woff2') format('woff2');
   font-weight: bold;
   font-display: block;
 }
 .shzh { font-family: 'ShZh'; font-weight: bold; }
-:root:is(.dark-mode, .flag-inv) .shzh { font-feature-settings: 'ss01'; }   /* version 5's leaves stay bright */
 @font-face {
   font-family: 'SymbolaNoRI';
   src: url('fonts/Symbola-ModifiedNoRI.woff2') format('woff2'), url('fonts/Symbola-ModifiedNoRI.ttf') format('truetype');

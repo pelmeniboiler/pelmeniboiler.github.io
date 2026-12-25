@@ -17,7 +17,9 @@ and never hand this one the sequence. Alone they're stand-ins, not letters to se
 is her ש, Ж hers with the arms she hid under the ש cut away (its top the shape of the ש's base).
 The digits likewise: alone, they're Frank Ruhl's, the site's own.
 
-Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2.
+Writes styles/fonts/ShZh.otf, ShZh.woff2, ShZh-Bold.otf and ShZh-Bold.woff2, and ShZh-Mini.woff2 and
+ShZh-Mini-Bold.woff2: the mark alone, no digits or logos, for every page but the one that shows the logos (the
+history post, whose own styles take the whole font).
 """
 from pathlib import Path
 import sys
@@ -34,6 +36,7 @@ try:
     from fontTools.pens.t2CharStringPen import T2CharStringPen
     from fontTools.pens.transformPen import TransformPen
     from fontTools.ttLib import TTFont
+    from fontTools import subset
     import brotli  # noqa: F401  (woff2)
 except ImportError:
     sys.exit("shzh-font.py needs: pip install fonttools brotli skia-pathops")
@@ -161,7 +164,15 @@ def build(bold):
     f = TTFont(otf)
     f.flavor = "woff2"
     f.save(otf.with_suffix(".woff2"))
-    for p in (otf, otf.with_suffix(".woff2")):
+    mini = TTFont(otf)
+    options = subset.Options(layout_features=["rlig"], hinting=False, desubroutinize=True)
+    cut = subset.Subsetter(options)
+    cut.populate(unicodes=[0x20, 0x200D, 0x0428, 0x0416])
+    cut.subset(mini)
+    mini.flavor = "woff2"
+    small = OUT / ("ShZh-Mini" + ("-Bold" if bold else "") + ".woff2")
+    mini.save(small)
+    for p in (otf, otf.with_suffix(".woff2"), small):
         print(f"  {p.relative_to(ROOT)}  {p.stat().st_size:,} bytes")
 
 
