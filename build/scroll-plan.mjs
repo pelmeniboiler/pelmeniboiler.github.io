@@ -25,13 +25,14 @@ const middle = rings => { // the middle of the ground, and how much there is
 
 // Whether every ring lies where another does, once it is put there: the whole of it, not only most of it, and to its own measure. One large
 // even outline must not speak for the holes in it, nor most of an outline for the hook at its end;
-// and what is thin must lie closer, or one coil of a spiral passes for the next.
+// A line drawn by hand is a little out all along, but a notch cut in one side is a great deal out in one place: the more true the rest,
+// the less any one place may be out. And what is thin must lie closer, or one coil of a spiral passes for the next.
 const agrees = (rings, put, breadth, most) => {
   const some = rings.map(r => ({ pts: spread(r, 90), fine: spread(r, 220), wide: sqrt(abs(ringArea(r))), thin: (2 * abs(ringArea(r))) / r.reduce((n, [x, y], i) => n + hypot(r[(i + 1) % r.length][0] - x, r[(i + 1) % r.length][1] - y), 0) }));
   return some.every(({ pts, wide, thin }, i) => some.some(o => {
     if (abs(o.wide - wide) > (wide + o.wide) * 0.08 || (i === 0) !== (o === some[0])) return false;
-    const far = pts.map(p => { const [u, v] = put(p); let least = Infinity; for (const [p, q] of o.fine) { const d = (p - u) ** 2 + (q - v) ** 2; if (d < least) least = d; } return sqrt(least); }).sort((a, b) => a - b), mean = far.reduce((a, b) => a + b, 0) / far.length;
-    return mean < (i ? min(most * breadth, wide * 0.1) : most * breadth) && far.at(-3) < min(i ? wide * 0.22 : breadth * 0.115, thin * 0.35);
+    const far = pts.map(p => { const [u, v] = put(p); let least = Infinity; o.fine.forEach(([p, q], k) => { const [a, b] = o.fine[(k + 1) % o.fine.length], x = a - p, y = b - q, t = min(1, max(0, ((u - p) * x + (v - q) * y) / (x * x + y * y || 1))), d = (p + x * t - u) ** 2 + (q + y * t - v) ** 2; if (d < least) least = d; }); return sqrt(least); }).sort((a, b) => a - b), mean = far.reduce((a, b) => a + b, 0) / far.length;
+    return mean < (i ? min(most * breadth, wide * 0.1) : most * breadth) && far.at(-3) < min(i ? wide * 0.22 : min(breadth * 0.115, max(breadth * 0.025, far[far.length >> 1] * 8.5)), thin * 0.35);
   }));
 };
 

@@ -16,7 +16,7 @@
 //   bare     the widest empty place, to a full scroll's radius
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { englishScroll, bands, edgeDistance } from './english-scroll.mjs';
+import { englishScroll, bands, edgeDistance, deformed, TRUE } from './english-scroll.mjs';
 
 const { hypot, max, min, abs, floor, cos, sin, PI } = Math;
 const round = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((i / n) * 2 * PI), y + r * sin((i / n) * 2 * PI)]);
@@ -61,6 +61,7 @@ export function review({ forms, plan }) {
       if (f.parent && f.parent.dir === f.dir) add('same', [x, y]);
       const [p, q] = f.line, turn = abs(Math.atan2(ux * (q[1] - p[1]) - uy * (q[0] - p[0]), ux * (q[0] - p[0]) + uy * (q[1] - p[1])));
       if (turn > 0.15) add('kink', [x, y]);
+      if (deformed(f) > TRUE * 1.1) add('bent', [x, y]);
       // The bend at each point, by the circle through it and its neighbours.
       const some = f.line.filter((_, i) => i % 7 === 0), bend = [];
       for (let i = 1; i < some.length - 1; i++) { const [a, b, c] = [some[i - 1], some[i], some[i + 1]]; bend.push(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (hypot(b[0] - a[0], b[1] - a[1]) * hypot(c[0] - b[0], c[1] - b[1]) * hypot(c[0] - a[0], c[1] - a[1]))); }

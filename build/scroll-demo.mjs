@@ -13,7 +13,7 @@ const worker = `
   onmessage = ({ data: d }) => {
     if (d.fill) {
       const t = performance.now(), { rings, seed, size, least = 0.6, composed, symmetry, bloom, arms, border } = d.fill;
-      try { const { pieces, plan, frame } = scrollwork(rings, { composed, symmetry, bloom, arms, border, seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, frame, bloom: plan.bloom, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...rings.flat().map(p => p[k]))), ms: performance.now() - t }); }
+      try { const { pieces, plan, frame } = scrollwork(rings, { composed, symmetry, bloom, arms, border, seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, frame, bloom: plan.bloom, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...plan.rings.flat().map(p => p[k]))), rings: plan.rings, ms: performance.now() - t }); }
       catch (e) { return postMessage({ n: d.n, error: e.message }); }
     }
     if (d.start) {

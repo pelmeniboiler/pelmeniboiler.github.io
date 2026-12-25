@@ -61,8 +61,8 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
 
   const draw = () => {
     let s = '';
+    if (border) s += `<g class="edges">${shapes.map(q => `<path d="${d(q.pts)}"/>`).join('')}</g>`;
     if (border) shapes.forEach((q, i) => {
-      s += `<path d="${d(q.pts)}"/>`;
       if (q.corners) q.pts.forEach(([x, y], j) => { s += `<g tabindex="0" role="button" aria-label="Corner ${j + 1}: move it with the arrow keys" data-i="${i}" data-j="${j}"><rect class="reach" x="${x - 20}" y="${y - 20}" width="40" height="40"/><rect class="grip" x="${x - 5}" y="${y - 5}" width="10" height="10"/></g>`; });
     });
     if (stroke) s += `<path class="open" d="${d(stroke, false)}"/>`;
@@ -93,6 +93,8 @@ button:disabled { border-style: dashed; cursor: var(--cur-not-allowed, not-allow
       if (m.n > shown) {
         shown = m.n;
         scroll.innerHTML = m.error ? '' : `<g transform="translate(${m.from}) scale(${m.unit})">${m.frame}${m.pieces.join('')}</g>`;
+        // Where shapes cross, the line runs round what is left of them.
+        const edges = lines.querySelector('.edges'); if (edges && m.rings && m.n === asked && !wanted) edges.innerHTML = m.rings.map(r => `<path d="${d(r)}"/>`).join('');
         told.textContent = m.error ? 'That one is too small to fill.' : example ? HOW : `${m.pieces.length} forms in ${(m.ms / 1000).toFixed(1)} s.`;
       }
       if (shown === asked && !wanted) document.body.removeAttribute('aria-busy');

@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axisOf, turnsOf } from '../build/scroll-plan.mjs';
-import { scrollwork } from '../build/english-scroll.mjs';
+import { scrollwork, deformed, TRUE } from '../build/english-scroll.mjs';
+import { cut } from '../build/scroll-cut.mjs';
 import { review, SHAPES } from '../build/scroll-review.mjs';
 
 const { sin, cos, PI, abs, hypot } = Math;
@@ -141,4 +142,25 @@ test('a border gives way in an arm too thin for one down each side, and the scro
   assert.equal(faults.band + faults.border + faults.over + faults.loose, 0, notes.join('; '));
   assert.ok(out.forms.some(f => f.body.some(([x, y]) => x > 755 && x < 820 && y > 300)));
   assert.ok(out.plan.lace.beds.length && !out.plan.lace.beds.some(b => b.run && b.ring.every(([, y]) => y > 300)));
+});
+
+test('a hole over the edge takes a bite out of the shape, exactly', () => {
+  const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], areas = rings => cut(rings).map(r => abs(r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + x * v - u * y; }, 0) / 2));
+  assert.deepEqual(areas([box(0, 0, 100, 100), box(80, 80, 50, 50)]), [9600]);
+  assert.deepEqual(areas([box(0, 0, 100, 100), box(40, 0, 20, 30)]), [9400], 'one side shared');
+  assert.deepEqual(areas([box(0, 0, 100, 100), box(40, -10, 20, 120)]), [4000, 4000], 'cut in two');
+  assert.deepEqual(areas([box(0, 0, 100, 100), box(20, 20, 30, 30), box(40, 40, 30, 30)]), [10000, 1700], 'two holes are one');
+  const apart = [box(0, 0, 100, 100), box(20, 20, 30, 30)]; assert.equal(cut(apart), apart);
+  assert.throws(() => cut([box(0, 0, 100, 100), box(0, 0, 100, 100)]), /nothing/);
+  clean('bitten', scrollwork([box(0, 0, 900, 600), round(880, 300, 130), round(300, 10, 90)], { composed: true, seed: 1 }));
+  for (const r of [50, 70, 100]) assert.equal(axisOf(cut([box(0, 0, 900, 600), round(300, 0, r), round(900, 300, 90)])), null, `a panel bitten ${r} deep on one side only is not the same on both`);
+});
+
+test('no spiral is bent out of its curve to fit: something else is done', () => {
+  const plate = cut([[[0, 0], [900, 0], [900, 600], [0, 600]], round(880, 300, 130), round(300, 10, 90)]);
+  const bent = o => Math.max(...o.forms.map(deformed));
+  assert.ok(bent(scrollwork(plate, { composed: true, seed: 1 })) < TRUE);
+  const forced = scrollwork(plate, { composed: true, seed: 1, axis: { c: [437, 310], angle: 0, off: 0.0226 } });
+  assert.ok(bent(forced) > TRUE && review(forced).faults.bent, 'and the review sees one that is');
+  assert.ok(bent(scrollwork([[[0, 900], [430, 0], [900, 900]]], { composed: true, seed: 1 })) < TRUE, 'a triangle not quite even');
 });
