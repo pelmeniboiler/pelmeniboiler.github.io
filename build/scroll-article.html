@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Article in a scroll frame</title>
-<meta name="claude:search" content="A sample page showing how an article looks inside a border of black and white English firearm scrollwork. The text is lorem ipsum; the frame is grown afresh to fit the article's exact width and height on any screen, with larger scrolls turning at the corners.">
+<meta name="claude:search" content="A sample page showing how an article looks inside a border of black and white English firearm scrollwork. The text is lorem ipsum; the frame is planned as a mirror image and grown afresh to fit the article's exact width and height on any screen, with a headpiece, an opening letter, a divider and a tailpiece, each composed to its own shape.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
@@ -22,23 +22,34 @@ p { margin: 0; text-indent: 1.6em; hyphens: auto; -webkit-hyphens: auto; }
 article p, article h1, article h2, blockquote { cursor: var(--cur-text, text); }
 blockquote { margin: 1.3em 0; padding: 0.7em 0; border-block: 2px solid var(--ink); font-size: 1.22em; line-height: 1.4; text-align: center; text-wrap: balance; }
 @media (min-width: 700px) { article { text-align: justify; } }
+.ornament { display: block; margin: 0 auto; overflow: visible; }
+.head { width: 100%; aspect-ratio: 4; margin-bottom: 22px; }
+.rule { width: min(100%, 420px); aspect-ratio: 5; margin: 1.5em auto 1.3em; }
+.tail { width: min(88%, 400px); aspect-ratio: 1.6; margin: 1.8em auto 0; }
+.initial { float: left; width: 118px; height: 118px; margin: 7px 14px 4px 0; }
+.opens { text-indent: 0; }
+.opens .letter { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 500px) { .initial { width: 88px; height: 88px; margin-right: 10px; } }
 </style>
 </head>
 <body>
 <div id="page">
 <svg id="frame" aria-hidden="true"></svg>
 <article>
+<svg class="ornament head" data-kind="head" aria-hidden="true"></svg>
 <h1>Lorem ipsum dolor sit amet</h1>
 <p class="by">Consectetur adipiscing elit</p>
-<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+<p class="opens"><svg class="ornament initial" data-kind="initial" aria-hidden="true"></svg><span class="letter">L</span>orem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
 <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam.</p>
 <h2>Nemo enim ipsam voluptatem</h2>
 <p>Quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.</p>
 <blockquote>Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit</blockquote>
 <p>Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur? At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint.</p>
+<svg class="ornament rule" data-kind="rule" aria-hidden="true"></svg>
 <h2>Temporibus autem quibusdam</h2>
 <p>Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus.</p>
 <p>Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.</p>
+<svg class="ornament tail" data-kind="tail" aria-hidden="true"></svg>
 </article>
 </div>
 <script type="text/plain" id="engine">ENGINE</script>
@@ -64,10 +75,38 @@ blockquote { margin: 1.3em 0; padding: 0.7em 0; border-block: 2px solid var(--in
     frame.setAttribute('width', W); frame.setAttribute('height', H);
     const ground = `<path fill="var(--ink)" fill-rule="evenodd" d="${d}"/><path fill="none" stroke="var(--ink)" stroke-width="${band * 0.11}" d="${d}"/><path fill="none" stroke="var(--paper)" stroke-width="${band * 0.05}" d="${d}"/>`;
     frame.innerHTML = ground;
-    w.onmessage = ({ data: m }) => { if (m.n === n && !m.error) { frame.innerHTML = `${ground}<g fill="var(--ink)" transform="translate(${m.from}) scale(${m.unit})">${m.pieces.join('')}</g>`; frame.dataset.ms = Math.round(m.ms); } };
-    w.postMessage({ n: ++n, fill: { rings, seed: 3, size: band * (band < 60 ? 0.75 : 0.62), least: 1.1 } });
+    ask({ rings, seed: 3, size: band * (band < 60 ? 0.75 : 0.62), least: 1.1, composed: true, axis: upright(W, H) }).then(m => { if (m && key === last) { frame.innerHTML = ground + filled(m); frame.dataset.ms = Math.round(m.ms); } });
   };
-  document.fonts.ready.then(() => new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(draw, last ? 250 : 0); }).observe(page));
+  // One thing is drawn at a time, what is seen first before the rest.
+  const upright = (W, H) => ({ c: [W / 2, H / 2], angle: Math.PI / 2, off: 0 }); // the left the mirror image of the right
+  const waiting = new Map(), ask = fill => new Promise(done => { waiting.set(++n, done); w.postMessage({ n, fill }); });
+  w.onmessage = ({ data: m }) => { waiting.get(m.n)?.(m.error ? null : m); waiting.delete(m.n); };
+  const filled = m => `<g fill="var(--ink)" transform="translate(${m.from}) scale(${m.unit})">${m.frame ?? ''}${m.pieces.join('')}</g>`;
+  // The ornaments' outlines, in their own width and height.
+  const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), { sin, cos, PI } = Math;
+  const letter = () => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'INITIAL');
+    const long = path.getTotalLength(); return arc(240, k => { const p = path.getPointAtLength(long * Math.min(k, 0.9985)); return [p.x, p.y]; });
+  };
+  const KINDS = {
+    head: { rings: (W, H) => [[[0, H], ...arc(60, k => [W / 2 - (W / 2) * cos(k * PI), H - H * 0.14 - H * 0.86 * sin(k * PI) ** 0.8]), [W, H]]], size: (W, H) => H * 0.55, mirror: true, seed: 4 },
+    rule: { rings: (W, H) => [[...arc(40, k => [W * k, H / 2 - (H / 2) * sin(k * PI)]), ...arc(40, k => [W - W * k, H / 2 + (H / 2) * sin(k * PI)]).slice(1, -1)]], size: (W, H) => H * 0.55, mirror: true, seed: 2 },
+    tail: { rings: (W, H) => [[...arc(30, k => [W * k, H * 0.07 - H * 0.07 * sin(k * PI)]), ...arc(50, k => [W / 2 + (W / 2) * cos((k * PI) / 2) ** 1.5, H * 0.07 + H * 0.93 * sin((k * PI) / 2) ** 1.5]).slice(1), ...arc(50, k => [W / 2 - (W / 2) * sin((k * PI) / 2) ** 1.5, H * 0.07 + H * 0.93 * cos((k * PI) / 2) ** 1.5]).slice(1, -1)]], size: (W, H) => H * 0.24, mirror: true, border: 'vine', seed: 3 },
+    initial: { rings: (W, H) => [[[0, 0], [W, 0], [W, H], [0, H]], letter().map(([x, y]) => [W * (0.5 + x * 0.76), H * (0.5 + y * 0.76)])], size: W => W * 0.3, seed: 5 },
+  };
+  const adorn = async () => {
+    for (const e of document.querySelectorAll('.ornament')) {
+      const W = e.clientWidth, H = e.clientHeight, key = `${W} ${H}`, kind = KINDS[e.dataset.kind];
+      if (!W || e.dataset.key === key) continue;
+      e.dataset.key = key;
+      const rings = kind.rings(W, H).map((r, i) => (i ? r : r.map(([x, y]) => [3 + (x * (W - 6)) / W, 3 + (y * (H - 6)) / H]))), d = rings.map(r => 'M' + r.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z').join('');
+      const ground = `<path fill="var(--ink)" fill-rule="evenodd" d="${d}"/><g fill="none" stroke-linejoin="round"><path stroke="var(--ink)" stroke-width="5" d="${d}"/><path stroke="var(--paper)" stroke-width="2.2" d="${d}"/></g>`;
+      e.innerHTML = ground;
+      const m = await ask({ rings, seed: kind.seed, size: kind.size(W, H), least: 0.8, composed: true, border: kind.border, ...(kind.mirror ? { axis: upright(W, H) } : { symmetry: 'none', holes: 'plain', bloom: false }) });
+      if (m && e.dataset.key === key) e.innerHTML = ground + filled(m);
+    }
+  };
+  document.fonts.ready.then(() => new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { adorn(); draw(); }, last ? 250 : 0); }).observe(page));
 }
 </script>
 </body>

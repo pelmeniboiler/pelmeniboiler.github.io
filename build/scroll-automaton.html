@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scroll automaton</title>
+<meta name="claude:search" content="A cellular automaton that grows black and white English firearm scrollwork. Every cell follows one small rule and sees only its neighbors: scrolls bud from one another, uncurl, wither and grow back. Plant scrolls, prune them, step through time, and grow them inside a heart or a ring.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Frank; src: url(FONT) format('woff2'); font-weight: 100 900; }
+:root { color-scheme: only light; --ink: #000; --paper: #fff; CURSORS }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--ink); font: 17px/1.4 Frank, Garamond, serif; cursor: var(--cur-default, default); }
+body { display: flex; flex-direction: column; }
+#field { flex: 1; min-height: 0; position: relative; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: var(--cur-crosshair, crosshair); }
+canvas:focus-visible { outline: 4px dashed var(--paper); outline-offset: -8px; }
+#bar { background: var(--paper); border-top: 2px solid var(--ink); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+#row { display: flex; flex-wrap: wrap; gap: 6px; }
+#told { margin: 0; flex: 1 1 300px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+button { font: inherit; height: 44px; padding: 0 11px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); cursor: var(--cur-pointer, pointer); }
+button[aria-pressed=true], button:active { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 700px) { button { padding: 0 9px; } #told { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div id="field"><canvas id="sheet" tabindex="0" role="img" aria-label="Scroll growing cell by cell"></canvas></div>
+<div id="bar">
+  <div id="row"><button id="run" aria-pressed="false">Run</button><button id="one">One step</button><button id="withers" aria-pressed="true">Withers</button><button id="shape">Shape: sheet</button><button id="again">Start over</button><button id="clear">Clear</button></div>
+  <p id="told" role="status"></p>
+</div>
+<script>ENGINE</script>
+<script>
+{
+  const { sheet, plant, prune, step, plates, forms } = automaton, $ = id => document.getElementById(id), canvas = $('sheet'), to = canvas.getContext('2d');
+  const all = plates(), made = new Map(), paths = p => { let m = made.get(p); if (!m) made.set(p, m = { body: new Path2D(p.body), marks: new Path2D(p.marks), tips: p.tips && new Path2D(p.tips) }); return m; };
+  const SHAPES = ['sheet', 'heart', 'ring'], STEP = 150;
+  let s, cell, w, h, dpr, outline, shape = 'sheet', withers = true, running = false, timer, seed = 1, note = '';
+  const heart = Array.from({ length: 160 }, (_, i) => { const t = (i / 160) * 2 * Math.PI; return [16 * Math.sin(t) ** 3 / 17, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5) / 17]; });
+  const round = r => Array.from({ length: 120 }, (_, i) => [r * Math.cos((i / 60) * Math.PI), r * Math.sin((i / 60) * Math.PI)]);
+  // How far a cell is from the edge, less than nothing outside.
+  const roomIn = rings => (x, y) => {
+    let least = Infinity, within = false;
+    for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      least = Math.min(least, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+      if (ay > y !== by > y && x < (dx * (y - ay)) / dy + ax) within = !within;
+    }
+    return within ? least : -least;
+  };
+  const lay = () => {
+    const box = $('field').getBoundingClientRect(), W = box.width, H = box.height;
+    dpr = Math.min(3, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const small = shape === 'sheet' ? W * H : Math.min(W, H) ** 2 * 1.2;
+    cell = Math.max(5, Math.min(15, Math.sqrt(small / 7200))); w = Math.floor(W / cell); h = Math.floor(H / cell);
+    const mid = [(w - 1) / 2, (h - 1) / 2], k = Math.min(w, h) / 2 - 1.5, at = ([x, y]) => [mid[0] + x * k, mid[1] + y * k];
+    const rings = shape === 'sheet' ? [[[-0.3, -0.3], [w - 0.7, -0.3], [w - 0.7, h - 0.7], [-0.3, h - 0.7]]] : shape === 'heart' ? [heart.map(at)] : [round(0.98).map(at), round(0.3).map(at)];
+    outline = shape === 'sheet' ? null : rings;
+    s = sheet(w, h, roomIn(rings), seed);
+  };
+  const off = () => [(canvas.width / dpr - w * cell) / 2, (canvas.height / dpr - h * cell) / 2];
+  const draw = () => {
+    const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink').trim(), paper = css.getPropertyValue('--paper').trim(), [ox, oy] = off(), list = forms(s, all);
+    to.setTransform(1, 0, 0, 1, 0, 0); to.fillStyle = ink; to.fillRect(0, 0, canvas.width, canvas.height); to.lineJoin = 'round';
+    for (const f of list) {
+      const c = Math.cos(f.turn), n = Math.sin(f.turn), r = f.r * cell * dpr, p = paths(f.plate);
+      to.setTransform(r * c, r * n, -r * n * f.hand, r * c * f.hand, (ox + (f.x + 0.5) * cell) * dpr, (oy + (f.y + 0.5) * cell) * dpr);
+      to.strokeStyle = ink; to.lineWidth = (3 * dpr) / r; to.stroke(p.body); to.fillStyle = paper; to.fill(p.body); to.fillStyle = ink; to.fill(p.marks); if (p.tips) to.fill(p.tips);
+    }
+    if (outline) {
+      to.setTransform(cell * dpr, 0, 0, cell * dpr, (ox + cell / 2) * dpr, (oy + cell / 2) * dpr); to.strokeStyle = paper; to.lineWidth = 3 / cell;
+      for (const r of outline) { to.beginPath(); r.forEach(p => to.lineTo(...p)); to.closePath(); to.stroke(); }
+    }
+    const scrolls = list.filter(f => f.scroll).length, small = list.length - scrolls;
+    if (!running || s.time % 10 === 0 || note) $('told').textContent = note || (list.length ? `Step ${s.time}: ${scrolls} scroll${scrolls === 1 ? '' : 's'}, ${small} small thing${small === 1 ? '' : 's'}. Tap bare ground to plant; drag to prune.` : 'Bare ground. Tap to plant a scroll.');
+    note = '';
+  };
+  const go = on => { running = on; $('run').setAttribute('aria-pressed', on); $('run').textContent = on ? 'Stop' : 'Run'; clearTimeout(timer); if (on) tick(); else draw(); };
+  const tick = () => { if (!running) return; const t = performance.now(); if (!document.hidden) { step(s, { withers }); draw(); } timer = setTimeout(tick, Math.max(20, STEP - (performance.now() - t))); };
+  // The first is planted where there is most room, nearest the middle.
+  const first = () => { let best = -1, i0 = 0; for (let i = 0; i < s.room.length; i++) { const v = Math.min(8, s.room[i]) - Math.hypot((i % w) - w / 2, Math.floor(i / w) - h / 2) / 200; if (v > best) { best = v; i0 = i; } } plant(s, i0 % w, Math.floor(i0 / w)); };
+  const over = () => { lay(); first(); if (!running) for (let i = 0; i < 90; i++) step(s, { withers }); draw(); };
+  $('run').onclick = () => go(!running);
+  $('one').onclick = () => { if (running) go(false); step(s, { withers }); draw(); };
+  $('withers').onclick = () => { withers = !withers; $('withers').setAttribute('aria-pressed', withers); draw(); };
+  $('shape').onclick = () => { shape = SHAPES[(SHAPES.indexOf(shape) + 1) % SHAPES.length]; $('shape').textContent = `Shape: ${shape}`; over(); };
+  $('again').onclick = () => { seed++; lay(); first(); go(true); };
+  $('clear').onclick = () => { lay(); draw(); };
+  let down = null;
+  const where = e => { const b = canvas.getBoundingClientRect(), [ox, oy] = off(); return [(e.clientX - b.left - ox) / cell - 0.5, (e.clientY - b.top - oy) / cell - 0.5]; };
+  canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); down = { at: where(e), moved: false }; };
+  canvas.onpointermove = e => { if (!down) return; const p = where(e); if (!down.moved && Math.hypot(p[0] - down.at[0], p[1] - down.at[1]) * cell < 8) return; down.moved = true; if (prune(s, ...p, 1.5)) draw(); };
+  canvas.onpointerup = () => { if (down && !down.moved) { const [x, y] = down.at.map(Math.round); if (!(x >= 0 && y >= 0 && x < w && y < h && plant(s, x, y, 8, s.time % 2 ? 1 : -1))) note = 'No room there for a scroll. Drag to prune some first.'; draw(); } down = null; };
+  canvas.onpointercancel = () => { down = null; };
+  canvas.onkeydown = e => { if (e.key === ' ') { e.preventDefault(); go(!running); } if (e.key === 'ArrowRight') $('one').click(); };
+  let was = '', wait;
+  new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { const b = $('field').getBoundingClientRect(), key = `${Math.round(b.width)} ${Math.round(b.height)}`; if (key === was) return; const begun = !was; was = key; over(); if (begun && !matchMedia('(prefers-reduced-motion: reduce), (update: slow)').matches) { lay(); first(); go(true); } }, was ? 200 : 0); }).observe($('field'));
+}
+</script>
+</body>
+</html>
