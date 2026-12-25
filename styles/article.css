@@ -18,6 +18,22 @@
     /* Reduced indent for a more subtle effect */
 }
 
+/* A first letter in a square of scroll (build/scroll.mjs draws it at the build; .initial-letter is the real one, for
+   screen readers and copying). In Sofrut II (data-initial), before the build, or where no font of ours has the letter:
+   a big plain one. */
+#gallery-window .content p:is(.initial, [data-initial]) { text-indent: 0; }
+#gallery-window .content p.initial + :not(p), #gallery-window .content p.initial ~ :is(h2, h3, h4) { clear: both; }
+.initial-scroll { float: left; width: 118px; height: 118px; margin: 7px 14px 4px 0; background-color: var(--text-color);
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+[dir="rtl"] .initial-scroll { float: right; margin: 7px 0 4px 14px; }
+.initial-letter { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+#gallery-window .content p:is(.initial:not(.drawn), [data-initial])::first-letter { float: left; font-size: 80px; line-height: 0.9; font-weight: 900; padding: 6px 14px 0 0; }
+[dir="rtl"] #gallery-window .content p.initial:not(.drawn)::first-letter { float: right; padding: 6px 0 0 14px; }
+@media (max-width: 500px) {
+    .initial-scroll { width: 88px; height: 88px; margin-right: 10px; }
+    [dir="rtl"] .initial-scroll { margin: 7px 0 4px 10px; }
+}
+
 /* Allow asides to break out of the container's padding for a full-width effect */
 #gallery-window .content aside {
     margin-left: -1rem;

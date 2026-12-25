@@ -27,6 +27,7 @@ import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
+import { bakeInitials, plainInitials } from './scroll.mjs';
 
 // Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
 let RELEASES = {};
@@ -1334,6 +1335,8 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
             bakeRelated(doc, lang, slug, localizationData);
             // A font's every character, and how it grew (the Selyodka post), from the file the build took.
             bakeFontInventories(doc, OUT_DIR);
+            // A first letter in a square of scroll, where a paragraph asks for one.
+            await bakeInitials(doc, lang, OUT_DIR);
 
             // Photos -> <picture> (AVIF/WebP, intrinsic size, lazy, e-ink variant).
             pictureize(doc, imageManifest);
@@ -1381,6 +1384,7 @@ async function generateLanguagePages(processedPosts, localizationData, blogDir, 
                 clone.querySelectorAll('[id$="-placeholder"]').forEach((el) => el.remove());
                 // ...and anything marked as interactive-only (a figure's controls, "drag the …").
                 clone.querySelectorAll('[data-zine="drop"]').forEach((el) => el.remove());
+                plainInitials(clone);
                 zineArticles.push({
                     slug, lang,
                     title: stripHtml(titleKey && lookup(lang, titleKey)) || slug,

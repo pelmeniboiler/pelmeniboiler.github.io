@@ -607,7 +607,7 @@
     const FORMATS = ['B', 'STRONG', 'I', 'EM', 'S', 'U', 'CODE', 'KBD', 'SUB', 'SUP', 'INS', 'DEL', 'ABBR', 'TIME'];
     const INLINE = new Set([...FORMATS, 'A', 'BR', 'LI', 'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'FIGCAPTION', 'IMG', 'UL', 'OL', 'SPAN', 'SUMMARY']);
     const KEYED = ['data-key'];
-    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full', 'data-square'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
+    const ATTRS = { SUP: ['data-fn', 'contenteditable'], LI: ['data-fn'], SPAN: ['data-tl'], A: ['href'], IMG: ['src', 'alt', 'data-alt-key', 'data-full', 'data-square'], IFRAME: ['src', 'title'], ABBR: ['title'], TIME: ['datetime'], P: ['data-key', 'data-note', 'data-initial'], ASIDE: KEYED, BLOCKQUOTE: ['data-key', 'data-cloute', 'data-mark'], UL: KEYED, OL: ['data-key', 'data-footnotes'], TABLE: KEYED, DETAILS: ['data-key', 'open'], FIGCAPTION: ['data-key', 'data-mark'], SECTION: ['data-claude'], H2: ['data-key', 'id'], H3: ['data-key', 'id'], H4: ['data-key', 'id'] };
     // A paragraph can't hold a list, table or figure: lift those out.
     function lift(root) {
         for (const p of [...root.children].filter((c) => c.tagName === 'P')) {
@@ -759,6 +759,14 @@
             b.replaceWith(n); last = n;
         }
         if (blocks.length === 1) placeCaret(last);
+    }
+    // A paragraph that opens with an ornamental first letter: the post only says so (class="initial"), and the build
+    // draws whatever letter it opens with, in every language (build/scroll.mjs).
+    function initial() {
+        restore();
+        const blocks = selectedBlocks(), p = blocks.length === 1 && blocks[0];
+        if (!p || p.tagName !== 'P' || p.hasAttribute('data-note')) return;
+        p.toggleAttribute('data-initial');
     }
     function insertBlock(html) {
         restore();
@@ -979,6 +987,7 @@
     // The tag bar. Each button names its tag in a tooltip.
     const TAGS = [
         ['📃', 'Paragraph', () => setBlock('p'), 'mod+alt+0'], ['🔠', 'Heading', () => setBlock('h2'), 'mod+alt+2'], ['🔤', 'Subheading', () => setBlock('h3'), 'mod+alt+3'], ['🔡', 'Minor heading', () => setBlock('h4'), 'mod+alt+4'],
+        ['⚜️', 'First letter (in a square of scroll, drawn at the build)', initial, 'mod+alt+1'],
         ['💭', 'Aside', () => setBlock('aside'), 'mod+alt+A'], ['💬', 'Quote', () => setBlock('blockquote'), 'mod+alt+Q'], ['🖥️', 'Code block', () => setBlock('pre'), 'mod+alt+C'],
         ['📋', 'Bulleted list', () => listCmd('insertUnorderedList'), 'mod+shift+8'], ['🔢', 'Numbered list', () => listCmd('insertOrderedList'), 'mod+shift+7'],
         ['〰️', 'Divider', () => insertBlock('<hr><p><br></p>'), 'mod+alt+H'], ['📊', 'Table', () => insertBlock('<table><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')],
@@ -1000,7 +1009,7 @@
     // A shortcut's key, matched on the key's code so Alt/Option combinations work on a Mac too.
     const codeOf = (k) => ({ ',': 'Comma', '.': 'Period', '/': 'Slash', '\\': 'Backslash' })[k] || (/^\d$/.test(k) ? `Digit${k}` : `Key${k.toUpperCase()}`);
     const matchKeys = (e, keys) => { const parts = keys.split('+'), k = parts.pop(); return (MAC ? e.metaKey : e.ctrlKey) && !(MAC ? e.ctrlKey : e.metaKey) && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt') && e.code === codeOf(k); };
-    const TAG_OF = { Cloute: 'cloute', Claudementary: 'section', Paragraph: 'p', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
+    const TAG_OF = { Cloute: 'cloute', Claudementary: 'section', Paragraph: 'p', 'First letter': 'initial', Heading: 'h2', Subheading: 'h3', 'Minor heading': 'h4', Aside: 'aside', Quote: 'blockquote', 'Code block': 'pre', Details: 'details', 'Bulleted list': 'ul', 'Numbered list': 'ol', Bold: 'b', Italic: 'i', Strikethrough: 's', 'Inserted (edit)': 'ins', 'Deleted (edit)': 'del', Code: 'code', Key: 'kbd', Subscript: 'sub', Superscript: 'sup', Abbreviation: 'abbr', Date: 'time', Link: 'a' };
     const tagOf = (label) => TAG_OF[label] || TAG_OF[label.replace(/ \(.*$/, '')];
     $('tb').innerHTML = TAGS.map((t, i) => (t ? `<button type="button" data-i="${i}" data-name="${esc(t[1].replace(/ \(.*$/, ''))}" title="${esc(t[1])}${t[3] ? ` · ${esc(keyLabel(t[3]))}` : ''}" aria-label="${esc(t[1])}"${t[3] ? ` aria-keyshortcuts="${esc(t[3].replace('mod', MAC ? 'Meta' : 'Control').replace('alt', 'Alt').replace('shift', 'Shift'))}"` : ''}${tagOf(t[1]) ? ` data-tag="${tagOf(t[1])}"` : ''}>${t[0]}</button>` : '<span class="sep"></span>')).join('');
     $('tb').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the selection
@@ -1807,13 +1816,14 @@
         clearTimeout(typing); typing = setTimeout(() => { typing = null; }, 700);
     });
     doc.addEventListener('input', (e) => {
+        if (e.inputType === 'insertParagraph') { const nb = topBlock(); if (nb && nb.previousElementSibling?.hasAttribute('data-initial')) nb.removeAttribute('data-initial'); }   // (Enter copies it)
         if (e.inputType === 'insertParagraph') { const b = topBlock(); if (b && b.hasAttribute('data-note') && b.previousElementSibling?.hasAttribute('data-note') && !b.textContent.replace(new RegExp(ZW, 'g'), '').trim()) b.removeAttribute('data-note'); }
         changed();
     });
     // Light up the tags the caret is inside.
     function markTags() {
         const n = getSelection().anchorNode; if (!n || !doc.contains(n)) return;
-        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) chain.push(e.hasAttribute('data-cloute') ? 'cloute' : ({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
+        const chain = []; for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== doc; e = e.parentElement) (e.hasAttribute('data-initial') && chain.push('initial')), chain.push(e.hasAttribute('data-cloute') ? 'cloute' : ({ strong: 'b', em: 'i' })[e.tagName.toLowerCase()] || e.tagName.toLowerCase());
         const note = !!(n.nodeType === 1 ? n : n.parentElement).closest('p[data-note]');
         const tl = !!(n.nodeType === 1 ? n : n.parentElement).closest('span[data-tl]');
         document.querySelectorAll('#tb button').forEach((b) => b.classList.toggle('on', b.dataset.i === String(TAGS.length - 1) ? note : b.dataset.i === String(TAGS.length - 2) ? tl : !!b.dataset.tag && chain.includes(b.dataset.tag) && !(b.dataset.tag === 'p' && note)));
@@ -2173,6 +2183,9 @@
             if (key in en && key && !owned.has(key) && empty(el) && /^(P|ASIDE|BLOCKQUOTE|UL|OL|TABLE|DETAILS)$/.test(tag) && only(el, ['data-key']) && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}`] = was; out.push(`<${tg} data-key="${esc(key)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
+            if (key in en && key && !owned.has(key) && empty(el) && tag === 'P' && el.getAttribute('class') === 'initial' && only(el, ['data-key', 'class']) && fits('p', key)) {
+                owned.add(key); orig[`initial|${key}`] = was; out.push(`<p data-key="${esc(key)}" data-initial="">${withNotes(en[key], key)}</p>`); continue;
+            }
             if (key in en && key && !owned.has(key) && empty(el) && /^H[234]$/.test(tag) && only(el, ['data-key', 'id']) && el.id && fits(tg, key)) {
                 owned.add(key); orig[`${tg}|${key}|${el.id}`] = was; out.push(`<${tg} data-key="${esc(key)}" id="${esc(el.id)}">${withNotes(en[key], key)}</${tg}>`); continue;
             }
@@ -2395,7 +2408,7 @@
                         nav.push(`                <li><a href="#${id}" data-key="${nk}"></a></li>`);
                     }
                     break; }
-                case 'P': { const only = el.children.length === 1 && el.firstElementChild.tagName === 'IMG' && !text; if (only) { const [sg, m] = imgOut(el.firstElementChild); body.push(line(`img|${sg}`, m)); } else if (text) keyed('p', () => `${prefix}_p${++n.p}`); break; }
+                case 'P': { const only = el.children.length === 1 && el.firstElementChild.tagName === 'IMG' && !text; if (only) { const [sg, m] = imgOut(el.firstElementChild); body.push(line(`img|${sg}`, m)); } else if (text && el.hasAttribute('data-initial')) { const k = keyFor(el, 'data-key', () => `${prefix}_p${++n.p}`); en[k] = textOf(el, k); body.push(line(`initial|${k}`, `<p class="initial" data-key="${k}"></p>`)); } else if (text) keyed('p', () => `${prefix}_p${++n.p}`); break; }
                 case 'ASIDE': if (text) keyed('aside', () => `${prefix}_aside${++n.aside}`); break;
                 case 'BLOCKQUOTE': {
                     if (!text) break;

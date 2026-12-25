@@ -2433,6 +2433,33 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             `Sofrut II: a post in progress opens from its pull request's branch and publishes back to it (${JSON.stringify({ listed, back, patched, msg, pub, errs })})`);
     });
 
+    // First letters in scroll (build/scroll.mjs): sofrut.ii marks the paragraph, the post says class="initial", and the
+    // build draws each language's own letter, the words reading as they did.
+    test(async () => {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
+        await p.goto(`${BASE}/tools/sofrut2.html`, { waitUntil: 'load' });
+        await p.fill('#title', 'Letter Test'); await p.click('#dlg-props .chip[data-close]');
+        await p.click('#doc'); await p.keyboard.type('When it opens');
+        await p.click('#tb button[data-name="First letter"]');
+        const lit = await p.waitForFunction(() => document.querySelector('#tb button[data-name="First letter"]').classList.contains('on'), null, { timeout: 2000 }).then(() => true, () => false);
+        await p.keyboard.press('End'); await p.keyboard.press('Enter'); await p.keyboard.type('And goes on');
+        await p.click('.menubar .top:has-text("View")'); await p.click('[data-act=files]');
+        const html = await p.inputValue('#out-html'), en = JSON.parse(await p.inputValue('#out-json')).en, ps = [...html.matchAll(/<p( class="initial")? data-key="([^"]+)"><\/p>/g)].map((m) => [!!m[1], en[m[2]]]);
+        ok(lit && JSON.stringify(ps) === '[[true,"When it opens"],[false,"And goes on"]]' && !errs.length, `Sofrut II: a first letter in scroll is its paragraph's alone (${JSON.stringify({ lit, ps, errs })})`);
+        await c.close();
+        const { bakeInitials, plainInitials } = await import('../build/scroll.mjs'), { JSDOM } = await import('jsdom'), out = new URL('../_site', import.meta.url).pathname;
+        const words = ['\u201CWhen <b>it</b> opens', '<em>\u041E\u0434\u043D\u043E</em> \u0441\u043B\u043E\u0432\u043E', '\u05D0\u05D7\u05EA', '\u65E5\u672C'], doc = new JSDOM(words.map((w) => `<p class="initial">${w}</p>`).join('')).window.document;
+        const was = [...doc.querySelectorAll('p')].map((e) => e.textContent), before = [...doc.querySelectorAll('p')].map((e) => e.innerHTML);
+        await bakeInitials(doc, 'en', out);
+        const after = [...doc.querySelectorAll('p')], files = after.map((e) => (e.querySelector('.initial-scroll')?.getAttribute('style').match(/url\(([^)]+)\)/) || [])[1]);
+        const svgs = await Promise.all(files.slice(0, 3).map((f) => f && fs.readFile(out + f, 'utf8'))), sound = svgs.every((x) => x && new JSDOM(x, { contentType: 'image/svg+xml' }).window.document.querySelectorAll('mask path').length > 20 && x.length < 150000);
+        const same = after.every((e, i) => e.textContent === was[i]), plain = !files[3] && !after[3].classList.contains('drawn'), letters = after.slice(0, 3).map((e) => e.querySelector('.initial-letter').textContent).join('');
+        plainInitials(doc.body);
+        ok(sound && same && plain && letters === '\u201CW\u041E\u05D0' && [...doc.querySelectorAll('p')].slice(0, 3).every((e, i) => !e.className && e.innerHTML === before[i]),
+            `First letters: Latin, Russian and Hebrew drawn at the build, words unchanged, one no font has left plain (${JSON.stringify({ files, sound, same, plain, letters })})`);
+    });
+
     // Sofrut II: a Cloute (Wendy and a Claude talking) and Claudementary written fresh, as the posts have them,
     // then opened again from the post's pull request: shown as they were written, and written back the same.
     test(async () => {
