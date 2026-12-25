@@ -27,7 +27,7 @@ import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs } from './minify.mjs';
-import { writeCacheManifest } from './cache-manifest.mjs';
+import { writeCacheManifest, dateByContent } from './cache-manifest.mjs';
 import { bakeInitials, bakeDividers, bakeFrame, plainScroll } from './scroll.mjs';
 import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
 
@@ -57,7 +57,7 @@ const ROOT_DIR = OUT_DIR;
 
 // Not part of the site: tooling, repo metadata, notes.
 const NOT_SITE = new Set(['_site', 'node_modules', 'build', 'test', 'vault', 'package.json', 'package-lock.json',
-    'LICENSE', 'plan.md', 'graflect-plan.md', 'README.md', 'CLAUDE.md', 'comments-worker']);
+    'LICENSE', 'plan.md', 'graflect-plan.md', 'README.md', 'CLAUDE.md', 'RULES FOR CLAUDES.md', 'comments-worker']);
 // Output of older in-place builds that may still be lying around in a working
 // tree. Never copy it: the build regenerates all of it in /_site.
 const STALE_OUTPUT = [/^sitemap\.xml$/, /^rss$/, /^zine$/, /^img$/, /^styles\/emoji$/, /^blog\/blog-manifest\.json$/,
@@ -501,6 +501,8 @@ async function main() {
     // After everything that writes a file: each file's hash, the deploy's name, and the worker's list of both.
     console.log('Hashing every file for the browser\'s cache and the service worker...');
     await writeCacheManifest(ROOT_DIR, path.join(SRC_DIR, 'build', 'cache-epochs.json'));
+    // The very last write: nothing may change a file after its date is set from its content.
+    console.log(`  → ${await dateByContent(ROOT_DIR)} files dated by their content (GitHub Pages' ETags).`);
 
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }

@@ -106,3 +106,27 @@ export async function writeCacheManifest(root, epochsFile) {
     console.log(`  → deploy ${deploy}: ${files.length} files (${kb.toFixed(0)} KB manifest).`);
     return deploy;
 }
+
+/**
+ * Every file's modification time, from its content. GitHub Pages names a file's version (its ETag) by its
+ * modification time and size, and the build writes every file afresh, so each deploy (the daily one too) gave
+ * every file a new ETag: a browser asking "is my copy still good?" got the whole file again, never a 304. Dated by
+ * its hash, a file that didn't change keeps its date and its ETag. The dates are in 2010-2018, never the future;
+ * a changed file's date may be earlier than its last one, which is safe where the server compares dates exactly
+ * (nginx, whose ETags GitHub's are), and an ETag, which browsers send with it, decides anyway.
+ */
+export async function dateByContent(root) {
+    const BASE = Date.UTC(2010, 0, 1) / 1000;
+    let n = 0;
+    const go = async (dir) => {
+        for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
+            const full = path.join(dir, ent.name);
+            if (ent.isDirectory()) { await go(full); continue; }
+            const t = BASE + parseInt(crypto.createHash('sha256').update(await fs.readFile(full)).digest('hex').slice(0, 7), 16);
+            await fs.utimes(full, t, t);
+            n++;
+        }
+    };
+    await go(root);
+    return n;
+}
