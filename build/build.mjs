@@ -27,7 +27,7 @@ import { bakeFontInventories } from './font-inventory.mjs';
 import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs, minifyPages } from './minify.mjs';
-import { writeCacheManifest, dateByContent } from './cache-manifest.mjs';
+import { writeCacheManifest } from './cache-manifest.mjs';
 import { bakeInitials, bakeDividers, bakeShapes, bakeFrame, plainScroll } from './scroll.mjs';
 import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
 
@@ -504,8 +504,6 @@ async function main() {
     // After everything that writes a file: each file's hash, the deploy's name, and the worker's list of both.
     console.log('Hashing every file for the browser\'s cache and the service worker...');
     await writeCacheManifest(ROOT_DIR, path.join(SRC_DIR, 'build', 'cache-epochs.json'));
-    // The very last write: nothing may change a file after its date is set from its content.
-    console.log(`  → ${await dateByContent(ROOT_DIR)} files dated by their content (GitHub Pages' ETags).`);
 
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }
