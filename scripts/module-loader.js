@@ -43,7 +43,8 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'graflect-module-placeholder', path: '/modules/blog/demos/graflectsubstitution.html' },
         { id: 'slug-module-placeholder', path: '/modules/blog/demos/slug.html' },
         { id: 'romaji-module-placeholder', path: '/modules/blog/demos/romaji.html' },
-        { id: 'filtertakeout-module-placeholder', path: '/modules/blog/demos/filtertakeout.html' }
+        { id: 'filtertakeout-module-placeholder', path: '/modules/blog/demos/filtertakeout.html' },
+        { id: 'scroll-draw-module-placeholder', path: '/modules/blog/demos/scroll-draw.html' }
     ];
 
     // Defines the scripts that depend on the modules being loaded first.
@@ -69,7 +70,8 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     const loadModule = async (id, path) => {
         const placeholder = document.getElementById(id);
-        if (!placeholder) {
+        // (In Sofrut II a post's demo stays a placeholder, or it would be written into the post.)
+        if (!placeholder || placeholder.closest('[contenteditable]')) {
             return;
         }
         try {

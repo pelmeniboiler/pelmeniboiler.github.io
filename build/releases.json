@@ -39,7 +39,8 @@
   "acanthus": {
     "repo": "pelmeniboiler/acanthus",
     "take": {
-      "dist/acanthus.mjs": "scripts"
+      "dist/acanthus.mjs": "scripts",
+      "dist/acanthus-files.mjs": "scripts"
     }
   }
 }

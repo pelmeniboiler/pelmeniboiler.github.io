@@ -8,6 +8,8 @@
 //
 // Dividers: <hr class="scroll">, drawn at two sizes, for wide pages and for phones.
 //
+// Shapes: <span class="scroll-shape" data-scroll="star">, from build/scroll-shapes.mjs.
+//
 // The frame: a post whose head says <meta name="scroll" content="frame"> gets one round it, with a headpiece and a
 // tailpiece. bakeFrame wraps the words; build/scroll-frames.mjs draws the frames once every page is finished.
 import { promises as fs } from 'node:fs';
@@ -15,6 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openSync } from 'fontkit';
 import { lighter, ornament, edge } from '../scripts/scroll-draw.mjs';
+import { shape, boxOf } from './scroll-shapes.mjs';
 
 const FONTS = [['FrankRuhl.ttf', 900], ['EBGaramond.ttf', 800], ['Garaflect.ttf']];
 const DIR = 'styles/scroll';
@@ -107,6 +110,23 @@ const bothSizes = async (kind, outDir) => `${look('wide', await ornamentFile(kin
 /** Draws every hr.scroll. */
 export async function bakeDividers(doc, outDir) {
     for (const hr of doc.querySelectorAll('hr.scroll')) hr.setAttribute('style', await bothSizes('rule', outDir));
+}
+
+/** Draws every .scroll-shape. */
+export async function bakeShapes(doc, outDir) {
+    for (const el of doc.querySelectorAll('.scroll-shape[data-scroll]')) {
+        const name = el.getAttribute('data-scroll'), box = boxOf(name), file = `${DIR}/shape-${name}.svg`;
+        if (!box) throw new Error(`scroll: no shape called "${name}" (build/scroll-shapes.mjs)`);
+        if (!drawn.has(file)) drawn.set(file, (async () => {
+            const { scrollwork, readSvg } = await import(pathToFileURL(path.join(outDir, 'scripts', 'acanthus.mjs')).href);
+            const letter = (c, x, y, w) => { const rings = readSvg(`<svg viewBox="0 0 ${SIDE} ${SIDE}"><path d="${outline(c, path.join(outDir, 'styles', 'fonts'))}"/></svg>`), k = w / (SIDE * LETTER); return rings.map((r) => r.map(([u, v]) => [x + (u - SIDE / 2) * k, y + (v - SIDE / 2) * k])); };
+            const o = shape(scrollwork, name, letter);
+            await fs.mkdir(path.join(outDir, DIR), { recursive: true });
+            await fs.writeFile(path.join(outDir, file), o.ink); await fs.writeFile(path.join(outDir, file.replace(/\.svg$/, '-edge.svg')), o.edge);
+        })());
+        await drawn.get(file);
+        el.setAttribute('style', `${look('ink', file)};aspect-ratio:${box.join('/')}`);
+    }
 }
 
 /** The article's words in a frame, if its head asks; the strip of related posts stays outside it. */

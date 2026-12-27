@@ -1,0 +1,19 @@
+<div class="scroll-draw">
+    <div class="title-bar"><span class="title">🌿 acanthus.draw</span></div>
+    <svg data-is="sheet" role="application" aria-label="Draw an outline here"><g data-is="scroll"></g><g data-is="lines"></g></svg>
+    <div class="scroll-draw-bar">
+        <button type="button" data-is="border" aria-pressed="true">Outline</button><button type="button" data-is="planned" aria-pressed="true">Planned</button><button type="button" data-is="mirrored" aria-pressed="false">Mirrored</button>
+        <button type="button" data-is="bloom" data-words="auto=Bloom: auto|yes=Bloom: yes|no=Bloom: no">Bloom: auto</button>
+        <span class="scroll-draw-arms"><span>Arms</span><button type="button" data-is="fewer" aria-label="Fewer arms" disabled>−</button><output data-is="arms" aria-live="polite">∗</output><button type="button" data-is="more" aria-label="More arms" disabled>+</button></span>
+        <button type="button" data-is="edging" data-words="none=Edge: none|vine=Edge: vine|laurel=Edge: laurel|rope=Edge: rope|wave=Edge: wave|braid=Edge: braid">Edge: none</button>
+        <button type="button" data-is="finer">Finer</button><button type="button" data-is="bolder">Bolder</button><button type="button" data-is="again">New scroll</button><button type="button" data-is="undo">Undo</button><button type="button" data-is="clear">Clear</button><button type="button" data-is="panel" aria-expanded="false">Files</button>
+        <p data-is="told" role="status"></p>
+    </div>
+    <div class="scroll-draw-files" data-is="files" role="group" aria-label="Files" hidden>
+        <div><button type="button" data-is="open">Open an SVG or DXF</button><input type="file" data-is="file" hidden><button type="button" data-is="shut" aria-label="Close">×</button></div>
+        <div><label><span>Width</span><input data-is="wide" inputmode="decimal" autocomplete="off"></label><span data-is="tall"></span><button type="button" data-is="mm" aria-pressed="true">mm</button><button type="button" data-is="inch" aria-pressed="false">in</button><label><span>Finest line</span><input data-is="tool" inputmode="decimal" autocomplete="off"></label></div>
+        <div><button type="button" data-is="svg">Save SVG</button><button type="button" data-is="dxf">Save DXF</button></div>
+        <div><label><span>Thick</span><input data-is="thick" inputmode="decimal" autocomplete="off"></label><label><span>Deep</span><input data-is="deep" inputmode="decimal" autocomplete="off"></label><label><span>Edges</span><input data-is="edge" inputmode="decimal" autocomplete="off"></label><button type="button" data-is="rounded" aria-pressed="true">Rounded</button><button type="button" data-is="chamfered" aria-pressed="false">Chamfered</button><button type="button" data-is="raised" aria-pressed="true">Raised</button><button type="button" data-is="sunk" aria-pressed="false">Sunk</button><button type="button" data-is="stl">Save STL</button></div>
+        <p data-is="said" role="status"></p>
+    </div>
+</div>
