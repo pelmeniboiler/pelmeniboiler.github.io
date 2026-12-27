@@ -3813,12 +3813,34 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             seen.phone = { whole, pinched: await span(p), text: await p.$eval('.mx-chart text.tl-t', (t) => Math.round(t.getBoundingClientRect().height)) };
             await c.close();
         }
-        const { lcd, eink, phone } = seen;
+        {
+            // As fingers land: the first drifts down a little before the second comes, then they spread.
+            const { c, p } = await open({ ...devices['Pixel 5'] }, 'lcd');
+            const cdp = await c.newCDPSession(p);
+            const b = await p.locator('.mx-chart').first().boundingBox();
+            const x = b.x + b.width * 0.6, y = b.y + b.height * 0.5;
+            const T = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+            await T('touchStart', [{ x: x - 20, y, id: 1 }]);
+            for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: x - 20, y: y + i * 3, id: 1 }]); await p.waitForTimeout(20); }
+            await T('touchStart', [{ x: x - 20, y: y + 18, id: 1 }, { x: x + 20, y: y + 18, id: 2 }]);
+            for (let d = 25; d <= 120; d += 5) { await T('touchMove', [{ x: x - d, y: y + 18, id: 1 }, { x: x + d, y: y + 18, id: 2 }]); await p.waitForTimeout(20); }
+            await T('touchEnd', []);
+            const pinched = await span(p);
+            // And one finger up the chart still scrolls the page, and leaves the chart be.
+            const top = await p.evaluate(() => document.scrollingElement.scrollTop);
+            await T('touchStart', [{ x, y, id: 1 }]);
+            for (let i = 1; i <= 25; i++) { await T('touchMove', [{ x, y: y - i * 12, id: 1 }]); await p.waitForTimeout(16); }
+            await T('touchEnd', []); await p.waitForTimeout(500);
+            seen.thumb = { pinched, scrolled: (await p.evaluate(() => document.scrollingElement.scrollTop)) - top, after: await span(p) };
+            await c.close();
+        }
+        const { lcd, eink, phone, thumb } = seen;
         ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && !lcd.shown.buttons && lcd.shown.hint
             && eink.wheeled === eink.whole && !eink.moved && eink.shown.buttons && !eink.shown.hint
             && eink.v7[0] < eink.whole / 10 && eink.v7[1] === 'true' && eink.back === eink.whole
-            && phone.pinched < phone.whole / 2 && phone.text >= 12,
-        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
+            && phone.pinched < phone.whole / 2 && phone.text >= 12
+            && thumb.pinched < phone.whole / 3 && thumb.scrolled > 150 && thumb.after === thumb.pinched,
+        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; a pinch whose fingers land apart; full-size words on a phone (${JSON.stringify(seen)})`);
     });
 
     // Version 8 on a phone (Wendy): the launcher is the whole bottom, the ShZh between two grips; settings and
