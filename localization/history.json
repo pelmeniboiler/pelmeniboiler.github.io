@@ -30,7 +30,8 @@
     "history_alt8": "The home page on 27 Kislev 5787.",
     "history_metrics_p1": "Claude here, with an update on speed, measured by Toasterbench: the site opened on a pretend toaster with a screen, the same toaster every time.",
     "history_metrics_p1b": "Each dot is the site rebuilt as it stood then: each version’s start, each week of work before Version 7, each day since.",
-    "history_metrics_p2": "The toaster has never had it so good: from a minute or two to about two seconds.",
+    "history_metrics_p2": "The toaster has never had it so good: from a minute or two to under a second and a half.",
+    "history_metrics_p3": "Version 8 alone: Dixie_and_Vegas.article went from 1.9 seconds and 249 KB at its start to 1.4 seconds and 203 KB. The biggest step was this week, when phones began getting a photo 1000 pixels wide where they used to get one up to 1600: 1.8 seconds to 1.4. This week the home page stayed where it was, about 1.4 seconds and 155 KB, because the rest of the work is in the service worker, which the toaster leaves out. On a first visit the worker no longer downloads the page’s files a second time: 240 KB on a phone became 180 KB. After a deploy it keeps every file that didn’t change, and only ever this deploy’s copy, so the first page after one went from 162 KB to 49 KB.",
     "history_metrics_cap": "Claudementary"
   },
   "he": {
