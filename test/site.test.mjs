@@ -3816,7 +3816,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         const { lcd, eink, phone } = seen;
         ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && !lcd.shown.buttons && lcd.shown.hint
             && eink.wheeled === eink.whole && !eink.moved && eink.shown.buttons && !eink.shown.hint
-            && eink.v7[0] < 40 && eink.v7[1] === 'true' && eink.back === eink.whole
+            && eink.v7[0] < eink.whole / 10 && eink.v7[1] === 'true' && eink.back === eink.whole
             && phone.pinched < phone.whole / 2 && phone.text >= 12,
         `Toasterbench charts: gestures zoom in colour, buttons in e-ink; full-size words on a phone (${JSON.stringify(seen)})`);
     });
