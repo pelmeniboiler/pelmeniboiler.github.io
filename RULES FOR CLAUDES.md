@@ -39,6 +39,13 @@ what gets deployed. A push to `main` builds, checks links and deploys.
 - No explanatory copy. If a design needs a caption, fix the design.
 - Graflect text must stay valid: `npm run lint:gt`.
 
+## Caches
+
+Every file's address carries its own hash and the service worker checks each copy it keeps against
+`/sw-manifest.json` (`build/cache-manifest.mjs`), so a deploy re-downloads only what changed and never mixes two
+deploys' files. To throw something away anyway (e.g. a script now reads a cached file another way), raise its
+prefix's number in `build/cache-epochs.json` (`"/": n` is everything). It can't reach localStorage.
+
 ## Translations
 
 `npm run tl:status`, or `/tools/translations.html` on the built site.

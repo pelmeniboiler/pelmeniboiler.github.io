@@ -50,3 +50,32 @@ export async function minifyAssets(rootDir) {
     await walk(path.join(rootDir, 'styles'), '.css', 'css');
     console.log(`  → ${n} files, ${Math.round(before / 1024)} KB → ${Math.round(after / 1024)} KB.`);
 }
+
+// A page's comments are notes for whoever edits its source; served, they are bytes every reader downloads (5-6%
+// of a page, gzipped). Left alone: anything inside <script>, <style>, <pre>, <textarea>, <template> or <xmp>
+// (where "<!--" is text or code), conditional comments, and notes for Claude.
+const RAW = /<(script|style|pre|textarea|template|xmp)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const COMMENT = /<!--(?!\[|>)([\s\S]*?)-->/g;
+export function stripComments(html) {
+    let out = '', at = 0;
+    const drop = (s) => s.replace(COMMENT, (m, body) => (/note for Claude/i.test(body) ? m : ''));
+    for (const m of html.matchAll(RAW)) { out += drop(html.slice(at, m.index)) + m[0]; at = m.index + m[0].length; }
+    return out + drop(html.slice(at));
+}
+/** Every page under /_site without its comments, in place. */
+export async function minifyPages(rootDir) {
+    let before = 0, after = 0;
+    const walk = async (dir) => {
+        for (const ent of await fs.readdir(dir, { withFileTypes: true })) {
+            const full = path.join(dir, ent.name);
+            if (ent.isDirectory()) { await walk(full); continue; }
+            if (!ent.name.endsWith('.html')) continue;
+            const html = await fs.readFile(full, 'utf-8');
+            const out = stripComments(html);
+            if (out !== html) await fs.writeFile(full, out);
+            before += Buffer.byteLength(html); after += Buffer.byteLength(out);
+        }
+    };
+    await walk(rootDir);
+    console.log(`  → pages without their comments: ${Math.round(before / 1024)} KB → ${Math.round(after / 1024)} KB.`);
+}
