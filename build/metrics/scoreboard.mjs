@@ -2,8 +2,8 @@
 // page at its lightest, as Toasterbench downloaded it (build/metrics/history.jsonl), a pie of its
 // kinds of file with its area the download, all drawn to one scale. A version's lightest day is the
 // lightest of the days measured while it was the newest, so the newest version's can still fall, and
-// once the next begins it stays. A click on a version (or Enter on it) opens its kinds of file as bars
-// under the pies (scripts/metrics-chart.js shows and hides them; they're drawn here). Under each
+// once the next begins it stays. A click on a version (or Enter on it) rings its pie and opens its
+// kinds of file as one bar under the pies (scripts/metrics-chart.js shows and hides them; they're drawn here). Under each
 // version's screenshot, what its first day downloaded.
 // chart.mjs calls this; between <!--SCOREBOARD:START--> and <!--SCOREBOARD:END-->, and in each
 // version's <p class="tl-meta" data-weight>.
@@ -26,6 +26,7 @@ const R = 38, CY = 84, MIN_R = 2.5;
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const kb = (v) => `${v.toLocaleString('en')} KB`;
+const share = (f) => (f < 0.005 ? '&lt;1%' : `${Math.round(100 * f)}%`);
 
 function pie(cx, r, by) {
     const total = KINDS.reduce((s, k) => s + (by[k] || 0), 0) || 1;
@@ -67,7 +68,7 @@ export function scoreboard(rows, versions, heb) {
         const name = `Version ${s.v}, ${s.newest ? 'lightest so far' : 'at its lightest'}`;
         // The whole column is what's pressed, so even a pie a few pixels across is easy to hit.
         body += `<g class="tl-pie" role="button" tabindex="0" aria-expanded="false" aria-controls="tl-bars-${s.v}" aria-label="${name}: ${kb(h.kb)}. Show its kinds of file"><rect class="tl-hit" x="${n1(cx - step / 2)}" y="-32" width="${n1(step)}" height="250"/>`
-            + pie(cx, r, h.by)
+            + `<circle class="tl-sel" cx="${cx}" cy="${CY}" r="${n1(r + 5)}"/>` + pie(cx, r, h.by)
             + `<text class="tl-t" x="${cx}" y="172" text-anchor="middle">${heb(s.best.t, { month: 'long' })}</text>`
             + `<text class="tl-t" x="${cx}" y="188" text-anchor="middle">${heb(s.best.t, { year: 'numeric' })}</text>`
             + `<text class="tl-t" x="${cx}" y="208" text-anchor="middle">${kb(h.kb)}</text>`
@@ -85,20 +86,29 @@ export function scoreboard(rows, versions, heb) {
     return { svg: `${svg}\n<div class="tl-bars-box" data-zine="drop">${bars}</div>`, firsts };
 }
 
-// One version's kinds of file, a bar each, longest first, drawn to the version's own total.
+// One version's kinds of file: one bar the pies' width, cut in the pie's order and fills, each part's
+// kilobytes and share under it on a leader. Nothing the pies already say (the version, its total, the
+// kinds' names) is said again, except to a screen reader.
 function barsOf(v, head, h) {
-    const kinds = KINDS.filter((k) => h.by[k]).sort((a, b) => h.by[b] - h.by[a]);
+    const kinds = KINDS.filter((k) => h.by[k]);
     const total = kinds.reduce((t, k) => t + h.by[k], 0) || 1;
-    const X = 90, W = 420, row = 26, top = 34;
-    const rows = kinds.map((k, i) => {
-        const y = top + i * row, w = Math.max(1, n1(W * h.by[k] / total));
-        return `<text class="tl-t" x="${X - 10}" y="${y + 13}" text-anchor="end">${k}</text>`
-            + `<rect ${FILL[k]} x="${X}" y="${y}" width="${w}" height="18"/><rect class="tl-rim" x="${X}" y="${y}" width="${w}" height="18"/>`
-            + `<text class="tl-t" x="${n1(X + w + 8)}" y="${y + 13}">${kb(h.by[k])} · ${Math.round(100 * h.by[k] / total)}%</text>`;
-    }).join('');
-    const height = top + kinds.length * row + 4;
-    return `<svg class="tl-fig tl-bars" id="tl-bars-${v}" viewBox="0 0 640 ${height}" role="img" aria-labelledby="tl-bars-${v}-t" hidden><title id="tl-bars-${v}-t">${head}: ${kinds.map((k) => `${k} ${kb(h.by[k])}`).join(', ')}</title>`
-        + `<text class="tl-t" x="${X - 10}" y="16">${head}</text>${rows}</svg>`;
+    const X0 = 40, X1 = 600, TOP = 6, BOT = 36, GAP = 62;
+    let x = X0;
+    const parts = kinds.map((k) => { const w = (X1 - X0) * h.by[k] / total, p = { k, x, w, mid: x + w / 2 }; x += w; return p; });
+    // Labels under their parts, pushed apart where parts are narrow: right as needed, then back from the end.
+    const at = parts.map((p) => p.mid);
+    for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i], at[i - 1] + GAP);
+    at[at.length - 1] = Math.min(at[at.length - 1], X1 - 20);
+    for (let i = at.length - 2; i >= 0; i--) at[i] = Math.min(at[i], at[i + 1] - GAP);
+    let body = '';
+    parts.forEach((p, i) => {
+        body += `<rect ${FILL[p.k]} x="${n1(p.x)}" y="${TOP}" width="${n1(Math.max(p.w, 0.5))}" height="${BOT - TOP}"/>`;
+        body += `<line class="tl-st tl-lead" x1="${n1(p.mid)}" y1="${BOT}" x2="${n1(at[i])}" y2="${BOT + 18}"/>`
+            + `<text class="tl-t" x="${n1(at[i])}" y="${BOT + 34}" text-anchor="middle">${kb(h.by[p.k])}</text>`
+            + `<text class="tl-t" x="${n1(at[i])}" y="${BOT + 50}" text-anchor="middle">${share(h.by[p.k] / total)}</text>`;
+    });
+    body += `<rect class="tl-rim" x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}"/>`;
+    return `<svg class="tl-fig tl-bars" id="tl-bars-${v}" viewBox="0 0 640 ${BOT + 58}" role="img" aria-labelledby="tl-bars-${v}-t" hidden><title id="tl-bars-${v}-t">${head}: ${kinds.map((k) => `${k} ${kb(h.by[k])}`).join(', ')}</title>${body}</svg>`;
 }
 
 // Puts both into the post's html.
