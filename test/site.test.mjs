@@ -3834,13 +3834,27 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             seen.thumb = { pinched, scrolled: (await p.evaluate(() => document.scrollingElement.scrollTop)) - top, after: await span(p) };
             await c.close();
         }
+        {
+            // The scoreboard: a version pressed shows its bars, another changes them, pressed again they go; Enter too.
+            const { c, p } = await open({ ...devices['Pixel 5'] }, 'lcd');
+            const shown = () => p.$$eval('.tl-bars', (s) => s.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.id).join());
+            await p.locator('.tl-board').scrollIntoViewIfNeeded();
+            const board = [await shown()];
+            await p.locator('.tl-pie').nth(7).click(); board.push(await shown());
+            await p.locator('.tl-pie').nth(1).click(); board.push(await shown());
+            await p.locator('.tl-pie').nth(1).click(); board.push(await shown());
+            await p.locator('.tl-pie').nth(3).focus(); await p.keyboard.press('Enter'); board.push(await shown());
+            seen.board = board.join(' / ');
+            await c.close();
+        }
         const { lcd, eink, phone, thumb } = seen;
         ok(lcd.wheeled < lcd.whole / 3 && lcd.moved && !lcd.shown.buttons && lcd.shown.hint
             && eink.wheeled === eink.whole && !eink.moved && eink.shown.buttons && !eink.shown.hint
             && eink.v7[0] < eink.whole / 10 && eink.v7[1] === 'true' && eink.back === eink.whole
             && phone.pinched < phone.whole / 2 && phone.text >= 12
-            && thumb.pinched < phone.whole / 3 && thumb.scrolled > 150 && thumb.after === thumb.pinched,
-        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; a pinch whose fingers land apart; full-size words on a phone (${JSON.stringify(seen)})`);
+            && thumb.pinched < phone.whole / 3 && thumb.scrolled > 150 && thumb.after === thumb.pinched
+            && seen.board === ' / tl-bars-8 / tl-bars-2 /  / tl-bars-4',
+        `Toasterbench charts: gestures zoom in colour, buttons in e-ink; a pinch whose fingers land apart; full-size words on a phone; the scoreboard's pies open their bars (${JSON.stringify(seen)})`);
     });
 
     // Version 8 on a phone (Wendy): the launcher is the whole bottom, the ShZh between two grips; settings and

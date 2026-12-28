@@ -2,7 +2,9 @@
 // page at its lightest, as Toasterbench downloaded it (build/metrics/history.jsonl), a pie of its
 // kinds of file with its area the download, all drawn to one scale. A version's lightest day is the
 // lightest of the days measured while it was the newest, so the newest version's can still fall, and
-// once the next begins it stays. Under each version's screenshot, what its first day downloaded.
+// once the next begins it stays. A click on a version (or Enter on it) opens its kinds of file as bars
+// under the pies (scripts/metrics-chart.js shows and hides them; they're drawn here). Under each
+// version's screenshot, what its first day downloaded.
 // chart.mjs calls this; between <!--SCOREBOARD:START--> and <!--SCOREBOARD:END-->, and in each
 // version's <p class="tl-meta" data-weight>.
 
@@ -57,25 +59,46 @@ export function scoreboard(rows, versions, heb) {
         const h = s.best.m.home;
         return `Version ${s.v}, ${s.newest ? 'lightest so far' : 'at its lightest'} on ${heb(s.best.t, { day: 'numeric', month: 'long', year: 'numeric' })} (${s.best.sha}): ${kb(h.kb)}, ${h.requests} requests (${said(h)}).`;
     }).join(' ');
-    let body = '';
+    let body = '', bars = '';
     shown.forEach((s, i) => {
         const cx = n1(40 + i * step), h = s.best.m.home;
         const r = Math.max(MIN_R, n1(R * Math.sqrt(h.kb / most)));
-        body += pie(cx, r, h.by)
+        const when = heb(s.best.t, { day: 'numeric', month: 'long', year: 'numeric' });
+        const name = `Version ${s.v}, ${s.newest ? 'lightest so far' : 'at its lightest'}`;
+        // The whole column is what's pressed, so even a pie a few pixels across is easy to hit.
+        body += `<g class="tl-pie" role="button" tabindex="0" aria-expanded="false" aria-controls="tl-bars-${s.v}" aria-label="${name}: ${kb(h.kb)}. Show its kinds of file"><rect class="tl-hit" x="${n1(cx - step / 2)}" y="-32" width="${n1(step)}" height="250"/>`
+            + pie(cx, r, h.by)
             + `<text class="tl-t" x="${cx}" y="172" text-anchor="middle">${heb(s.best.t, { month: 'long' })}</text>`
             + `<text class="tl-t" x="${cx}" y="188" text-anchor="middle">${heb(s.best.t, { year: 'numeric' })}</text>`
             + `<text class="tl-t" x="${cx}" y="208" text-anchor="middle">${kb(h.kb)}</text>`
-            + `<text class="tl-n shzh" x="${n1(cx + (NUDGE[s.v] || 0))}" y="40" text-anchor="middle">Ш‍Ж‍${s.v}</text>`;
+            + `<text class="tl-n shzh" x="${n1(cx + (NUDGE[s.v] || 0))}" y="40" text-anchor="middle">Ш‍Ж‍${s.v}</text></g>`;
+        bars += barsOf(s.v, `${name}: ${kb(h.kb)}, ${h.requests} requests, ${when} · ${s.best.sha}`, h);
     });
     const legend = KINDS.map((k, i) => `<rect ${FILL[k]} x="${40 + i * 100}" y="230" width="16" height="16"/><rect class="tl-rim" x="${40 + i * 100}" y="230" width="16" height="16"/><text class="tl-t" x="${62 + i * 100}" y="243">${k}</text>`).join('');
-    const svg = `<svg class="tl-fig" viewBox="0 -32 640 290" role="img" aria-labelledby="tlc-t tlc-d"><title id="tlc-t">Each version’s home page at its lightest: Toasterbench’s download, in kilobytes, drawn to one scale</title><desc id="tlc-d">${desc}</desc>${DEFS}${body}${legend}</svg>`;
+    const svg = `<svg class="tl-fig tl-board" viewBox="0 -32 640 290" role="group" aria-labelledby="tlc-t tlc-d"><title id="tlc-t">Each version’s home page at its lightest: Toasterbench’s download, in kilobytes, drawn to one scale</title><desc id="tlc-d">${desc}</desc>${DEFS}${body}${legend}</svg>`;
     // Under each version's screenshot: its first day.
     const firsts = Object.fromEntries(starts.filter((s) => s.first.m.home?.by).map((s) => {
         const h = s.first.m.home;
         const kinds = KINDS.filter((k) => h.by[k]).sort((a, b) => h.by[b] - h.by[a]).map((k) => `${k} ${h.by[k].toLocaleString('en')}`).join(' · ');
         return [s.v, `${kb(h.kb)} · ${h.requests} requests — ${kinds}`];
     }));
-    return { svg, firsts };
+    return { svg: `${svg}\n<div class="tl-bars-box" data-zine="drop"><p class="tl-board-hint" hidden>Press a version to see its kinds of file.</p>${bars}</div>`, firsts };
+}
+
+// One version's kinds of file, a bar each, longest first, drawn to the version's own total.
+function barsOf(v, head, h) {
+    const kinds = KINDS.filter((k) => h.by[k]).sort((a, b) => h.by[b] - h.by[a]);
+    const total = kinds.reduce((t, k) => t + h.by[k], 0) || 1;
+    const X = 90, W = 420, row = 26, top = 34;
+    const rows = kinds.map((k, i) => {
+        const y = top + i * row, w = Math.max(1, n1(W * h.by[k] / total));
+        return `<text class="tl-t" x="${X - 10}" y="${y + 13}" text-anchor="end">${k}</text>`
+            + `<rect ${FILL[k]} x="${X}" y="${y}" width="${w}" height="18"/><rect class="tl-rim" x="${X}" y="${y}" width="${w}" height="18"/>`
+            + `<text class="tl-t" x="${n1(X + w + 8)}" y="${y + 13}">${kb(h.by[k])} · ${Math.round(100 * h.by[k] / total)}%</text>`;
+    }).join('');
+    const height = top + kinds.length * row + 4;
+    return `<svg class="tl-fig tl-bars" id="tl-bars-${v}" viewBox="0 0 640 ${height}" role="img" aria-labelledby="tl-bars-${v}-t" hidden><title id="tl-bars-${v}-t">${head}: ${kinds.map((k) => `${k} ${kb(h.by[k])}`).join(', ')}</title>`
+        + `<text class="tl-t" x="${X - 10}" y="16">${head}</text>${rows}</svg>`;
 }
 
 // Puts both into the post's html.

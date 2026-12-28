@@ -270,6 +270,30 @@
         }
         set(full[0], full[1]);
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhance);
-    else enhance();
+    // The scoreboard at the top of the post (build/metrics/scoreboard.mjs): a version pressed shows its
+    // kinds of file as bars under the pies; pressed again, or another, they go or change.
+    function board() {
+        const svg = document.querySelector('.tl-board');
+        if (!svg || svg.dataset.ready) return;
+        svg.dataset.ready = '1';
+        const pies = [...svg.querySelectorAll('.tl-pie')];
+        const hint = document.querySelector('.tl-board-hint');
+        if (hint) hint.hidden = false;
+        const press = (g) => {
+            const open = g.getAttribute('aria-expanded') !== 'true';
+            for (const o of pies) {
+                const on = open && o === g;
+                o.setAttribute('aria-expanded', String(on));
+                const bars = document.getElementById(o.getAttribute('aria-controls'));
+                if (bars) bars.toggleAttribute('hidden', !on); // an svg has no .hidden
+            }
+        };
+        for (const g of pies) {
+            g.addEventListener('click', () => press(g));
+            g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(g); } });
+        }
+    }
+    const ready = () => { enhance(); board(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+    else ready();
 })(typeof window !== 'undefined' ? window : globalThis);
