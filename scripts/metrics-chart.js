@@ -215,20 +215,47 @@
                 }
             }, { passive: false });
             // Fingers: two pinch, one drags along a zoomed chart. Up and down still scroll the page.
-            const down = new Map();
-            let start = null;
-            const begin = () => { start = { range: range.slice(), xs: [...down.values()] }; };
-            el.addEventListener('pointerdown', (e) => {
-                if (still() || e.pointerType !== 'touch') return;
-                down.set(e.pointerId, e.clientX);
-                begin();
-            });
-            el.addEventListener('pointermove', (e) => {
-                if (!down.has(e.pointerId) || !start || still()) return;
-                down.set(e.pointerId, e.clientX);
-                const xs = [...down.values()];
+            // Touch events, not pointer events: fingers never land together, and once the first has
+            // started the page scrolling the browser cancels its pointer, so a pinch never began. Touch
+            // events keep coming, and the second finger's moves stop the scroll. But a scroll, once
+            // begun, lets a move through only five times a second, so a lone finger's first little
+            // drift (under 24 px, in its first 200 ms) is kept from the page: the second has time to land.
+            let start = null, first = null;
+            const xsOf = (e) => [...e.touches].sort((a, b) => a.identifier - b.identifier).slice(0, 2).map((t) => t.clientX);
+            const begin = (e) => { start = e.touches.length ? { range: range.slice(), xs: xsOf(e), ids: [...e.touches].map((t) => t.identifier).sort().join() } : null; };
+            // Each zoom draws the chart anew, taking away the line or dot a finger came down on, and
+            // its touch's events keep going there, out of the page, so they're heard there.
+            const held = new Set();
+            const follow = (t) => {
+                if (held.has(t)) return;
+                held.add(t);
+                t.addEventListener('touchmove', move, { passive: false });
+                t.addEventListener('touchend', end);
+                t.addEventListener('touchcancel', end);
+            };
+            const end = (e) => {
+                begin(e);
+                if (e.touches.length) return;
+                for (const t of held) { t.removeEventListener('touchmove', move); t.removeEventListener('touchend', end); t.removeEventListener('touchcancel', end); }
+                held.clear();
+            };
+            el.addEventListener('touchstart', (e) => {
+                if (still()) return;
+                follow(e.target);
+                begin(e);
+                first = e.touches.length === 1 ? { y: e.touches[0].clientY, t: e.timeStamp } : null;
+            }, { passive: false });
+            function move(e) {
+                if (!start || still()) return; // fingers on two things the chart drew hear a move each: the same sum twice
+                if ([...e.touches].map((t) => t.identifier).sort().join() !== start.ids) begin(e);
+                const xs = xsOf(e);
+                if (xs.length === 1 && first && e.cancelable) {
+                    if (Math.abs(e.touches[0].clientY - first.y) < 24 && e.timeStamp - first.t < 200) e.preventDefault();
+                    else first = null;
+                }
                 const g = geom(el), s0 = start.range[1] - start.range[0], per = s0 / g.plot;
                 if (xs.length >= 2 && start.xs.length >= 2) {
+                    if (e.cancelable) e.preventDefault();
                     const d0 = Math.max(Math.abs(start.xs[1] - start.xs[0]), 20), d1 = Math.max(Math.abs(xs[1] - xs[0]), 20);
                     const m0 = (start.xs[0] + start.xs[1]) / 2, m1 = (xs[0] + xs[1]) / 2;
                     const t = start.range[0] + (g.u(m0) - L) * per; // the time that was under the fingers' middle
@@ -239,10 +266,7 @@
                     const dt = (g.u(start.xs[0]) - g.u(xs[0])) * per;
                     set(start.range[0] + dt, start.range[1] + dt);
                 }
-            });
-            const up = (e) => { if (down.delete(e.pointerId)) { if (down.size) begin(); else start = null; } };
-            el.addEventListener('pointerup', up);
-            el.addEventListener('pointercancel', up);
+            }
         }
         set(full[0], full[1]);
     }
