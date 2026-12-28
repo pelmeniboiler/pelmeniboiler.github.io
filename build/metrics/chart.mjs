@@ -2,7 +2,8 @@
 // post (blog/this-blog-used-to-look-different.html, between <!--METRICS:START--> and <!--METRICS:END-->):
 // seconds to load and kilobytes downloaded over the whole history, each version's start numbered and
 // the big changes noted, with buttons and gestures to zoom (scripts/metrics-chart.js, which also
-// draws them here), and a table of every number.
+// draws them here), and a table of every number. And, with scoreboard.mjs, the scoreboard at the top
+// of the post (between <!--SCOREBOARD:START--> and <!--SCOREBOARD:END-->): each version at its lightest.
 //
 //   node build/metrics/chart.mjs
 //
@@ -12,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { scoreboard, intoPost } from './scoreboard.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POST = path.join(ROOT, 'blog', 'this-blog-used-to-look-different.html');
@@ -100,5 +102,7 @@ const html = fs.readFileSync(POST, 'utf8');
 const a = html.indexOf('<!--METRICS:START-->'), b = html.indexOf('<!--METRICS:END-->');
 if (a < 0 || b < a) throw new Error('No <!--METRICS:START--> … <!--METRICS:END--> in the history post');
 const block = `<!--METRICS:START-->\n<div class="mx-toasters">${toaster(true)}\n${toaster(false)}</div>\n${legend}\n<p class="mx-hint" data-zine="drop" hidden>Pinch a chart, or scroll on it with Ctrl held, to zoom.</p>\n<div id="mx-zoom" class="mx-zoom">${buttons}\n${charts}\n</div>\n<script type="application/json" id="mx-data">${json}</script>\n<script src="/scripts/metrics-chart.js" defer></script>\n${table}\n`;
-fs.writeFileSync(POST, html.slice(0, a) + block + html.slice(b));
+const raw = fs.readFileSync(path.join(ROOT, 'build', 'metrics', 'history.jsonl'), 'utf8').trim().split('\n')
+    .map((l) => JSON.parse(l)).filter((r) => r.m).map((r) => ({ ...r, t: Date.parse(r.date) })).sort((p, q) => p.t - q.t);
+fs.writeFileSync(POST, intoPost(html.slice(0, a) + block + html.slice(b), scoreboard(raw, VERSIONS, heb)));
 console.log(`Drew ${rows.length} days into the history post.`);
