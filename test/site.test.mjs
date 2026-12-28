@@ -111,6 +111,9 @@ const browser = {
     newPage: async (o) => { const p = await chrome.newPage(o); await p.addInitScript(MARKS); return p; },
     close: () => chrome.close(),
 };
+// A first visit is in e-ink (scripts/theme-loader.js). A test of colour (LCD) mode starts there with this: colour unless
+// the test, or the page, has already saved a mode, so a switch to e-ink and a reload stay in e-ink.
+const colour = (c) => c.addInitScript(() => { try { if (!localStorage.getItem('pelmeniboiler-mode')) localStorage.setItem('pelmeniboiler-mode', 'lcd'); } catch (_) {} }).then(() => c);
 // The page as a reader gets it: loaded; its scripts in and wired, and its words in, where the page has the module
 // loader; its fonts in; and nothing more on its way for half a second (Playwright's networkidle). Each step gives
 // up after 10 s, and the test's own check then says what was missing.
@@ -412,12 +415,27 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         `Body font in slices, by the page's language; a saved theme holds with settings shut (${JSON.stringify({ fonts, heFonts, he, state })})`);
     });
 
+    // A first visit is in e-ink, light or dark as the OS is; a reader who chose colour stays in colour, with their theme.
+    test(async () => {
+        const visit = async (o, saved) => {
+            const c = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...o });
+            if (saved) await c.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, saved);
+            const p = await c.newPage(); await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(p);
+            const r = await p.evaluate(() => ({ cl: document.documentElement.className, toggle: document.getElementById('eink-toggle')?.checked }));
+            await c.close(); return r;
+        };
+        const first = await visit({}), dark = await visit({ colorScheme: 'dark' }), chose = await visit({}, { 'pelmeniboiler-mode': 'lcd', 'pelmeniboiler-theme': 'techelet' });
+        const has = (r, ...k) => k.every((x) => r.cl.split(' ').includes(x));
+        ok(has(first, 'eink-mode', 'light-mode') && first.toggle === true && has(dark, 'eink-mode', 'dark-mode') && has(chose, 'lcd-mode', 'techelet-mode') && chose.toggle === false,
+            `A first visit is in e-ink, dark if the OS is; colour once chosen stays (${JSON.stringify({ first, dark, chose })})`);
+    });
+
     // The zmanim clock and the e-ink ditherer load only when wanted. A phone in colour fetches
     // neither; opening the clock from the start menu loads it and it runs; switching to e-ink
     // loads the ditherer, which dithers the photos at once. A wide screen, whose tray shows the
     // clock, loads it with the page and the tray tells Hebrew time.
     test(async () => {
-        const c = await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+        const c = await colour(await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true }));
         const p = await c.newPage();
         const got = [];
         p.on('request', (r) => { const m = r.url().match(/(zman-clock|eink-dither)\.js/); if (m) got.push(m[1]); });
@@ -437,7 +455,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         await p.waitForFunction(() => document.querySelector('img.dithered'), null, { timeout: 8000 }).catch(() => {});
         const dithered = await p.locator('img.dithered').count();
         await c.close();
-        const w = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const w = await colour(await browser.newContext({ viewport: { width: 1280, height: 800 } }));
         const wp = await w.newPage();
         const wideGot = [];
         wp.on('request', (r) => { const m = r.url().match(/(zman-clock|eink-dither)\.js/); if (m) wideGot.push(m[1]); });
@@ -658,7 +676,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // ============ TRAY IS THE LAUNCHER (wide): logo, settings, clock window ============
     test(async () => {
-        const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+        const ctx = await colour(await browser.newContext({ viewport: { width: 1400, height: 900 } }));
         const page = await ctx.newPage();
         await page.goto(`${BASE}/index.html`, { waitUntil: 'load' });
         await settled(page);
@@ -1252,7 +1270,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // ============ KEYBOARD ============
     test(async () => {
-        const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const ctx = await colour(await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }));
         const page = await ctx.newPage();
         await page.goto(`${BASE}/`, { waitUntil: 'load' });
         await page.waitForFunction(() => document.querySelector('#blog-window > .title-bar')?.tabIndex === 0, null, { timeout: 8000 });
@@ -2116,7 +2134,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // The daylight figure: the north pole turns the axis through the year, dated in the Hebrew calendar.
     test(async () => {
-        const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+        const c = await colour(await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' }));
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/blog/you-should-sometimes-tell-time-using-proportional-hours.html`, { waitUntil: 'load' });
         await p.waitForSelector('#zh-daylight .zh-knob');
@@ -3505,7 +3523,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             }
         };
         await walk(ROOT);
-        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+        const c = await colour(await browser.newContext({ viewport: { width: 1200, height: 900 } }));
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(p);
         const fav = () => p.evaluate(() => document.getElementById('dynamic-favicon')?.href);
@@ -3616,7 +3634,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
 
     // Shift steps back, as Shift+W does: Shift+T to the previous theme, Shift+L to the previous language.
     test(async () => {
-        const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+        const c = await colour(await browser.newContext({ viewport: { width: 1200, height: 900 } }));
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.goto(`${BASE}/index.html`, { waitUntil: 'load' }); await settled(p);
         const theme = () => p.evaluate(() => localStorage.getItem('pelmeniboiler-theme') || 'light');

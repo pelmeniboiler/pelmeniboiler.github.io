@@ -88,6 +88,8 @@
     function run() {
         const isEink = document.documentElement.classList.contains('eink-mode');
         document.querySelectorAll('img').forEach((img) => {
+            // Pictures that are a document's source, not a view of it (Sofrut II's editor), stay as they are.
+            if (img.closest('[data-undithered]')) return;
             if (isEink) ditherImage(img); else restoreImage(img);
         });
     }

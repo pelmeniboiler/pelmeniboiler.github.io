@@ -1006,14 +1006,14 @@ return { SHAPES, cursorURI };
     window.pbSyncSettings = () => {
         let mode, theme, lang, gallery;
         try {
-            mode = localStorage.getItem(MODE_KEY) || 'lcd';
+            mode = localStorage.getItem(MODE_KEY) || 'eink';
             theme = localStorage.getItem(THEME_KEY);
             lang = localStorage.getItem(LANG_KEY);
             gallery = localStorage.getItem(GALLERY_KEY) === '1';
         } catch (_) { return; }
         if (docEl.classList.contains('eink-mode') !== (mode === 'eink')) applyMode(mode);
         // As theme-loader.js picks it: e-ink has only light and dark.
-        const want = mode === 'eink' ? (theme === 'dark' ? 'dark' : 'light') : theme;
+        const want = mode === 'eink' && theme ? (theme === 'dark' ? 'dark' : 'light') : theme;
         if (want && !docEl.classList.contains(`${want}-mode`)) applyTheme(want);
         if (galleryToggle && galleryToggle.checked !== gallery) {
             galleryToggle.checked = gallery;
