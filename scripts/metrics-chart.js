@@ -277,8 +277,6 @@
         if (!svg || svg.dataset.ready) return;
         svg.dataset.ready = '1';
         const pies = [...svg.querySelectorAll('.tl-pie')];
-        const hint = document.querySelector('.tl-board-hint');
-        if (hint) hint.hidden = false;
         const press = (g) => {
             const open = g.getAttribute('aria-expanded') !== 'true';
             for (const o of pies) {

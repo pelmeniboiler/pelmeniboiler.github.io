@@ -82,7 +82,7 @@ export function scoreboard(rows, versions, heb) {
         const kinds = KINDS.filter((k) => h.by[k]).sort((a, b) => h.by[b] - h.by[a]).map((k) => `${k} ${h.by[k].toLocaleString('en')}`).join(' · ');
         return [s.v, `${kb(h.kb)} · ${h.requests} requests — ${kinds}`];
     }));
-    return { svg: `${svg}\n<div class="tl-bars-box" data-zine="drop"><p class="tl-board-hint" hidden>Press a version to see its kinds of file.</p>${bars}</div>`, firsts };
+    return { svg: `${svg}\n<div class="tl-bars-box" data-zine="drop">${bars}</div>`, firsts };
 }
 
 // One version's kinds of file, a bar each, longest first, drawn to the version's own total.
