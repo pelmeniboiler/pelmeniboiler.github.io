@@ -1,8 +1,8 @@
 // /scripts/scroll-draw.mjs — the scroll around and inside a post, as masks. Each drawing is two: { ink, edge }, what is
 // dark in it (the ground and the cuts), and its whole outline. A theme with dark text paints the ink; one with light text
 // paints the outline less the ink, so the leaves are bright on a dark ground in both (article.css).
-// The build draws with it (build/scroll.mjs, build/scroll-frames.mjs), and so does a reader's browser when the build has
-// no frame that fits (scripts/scroll-live.mjs), so the two are the same drawing. scrollwork comes from acanthus.mjs.
+// The build draws the small pieces with it (build/scroll.mjs: initials, dividers, the tailpiece); the frame round a post
+// is drawn in the reader's browser (scripts/scroll-live.mjs). scrollwork comes from acanthus.mjs.
 
 const { sin, cos, min, max, PI } = Math;
 const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));

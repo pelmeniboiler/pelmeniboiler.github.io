@@ -29,7 +29,6 @@ import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thum
 import { minifyAssets, minifyJs, minifyPages } from './minify.mjs';
 import { writeCacheManifest } from './cache-manifest.mjs';
 import { bakeInitials, bakeDividers, bakeShapes, bakeFrame, plainScroll } from './scroll.mjs';
-import { drawFrames, FRAME_DIR } from './scroll-frames.mjs';
 
 // Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
 let RELEASES = {};
@@ -63,7 +62,7 @@ const NOT_SITE = new Set(['_site', 'node_modules', 'build', 'test', 'vault', 'pa
 const STALE_OUTPUT = [/^sitemap\.xml$/, /^rss$/, /^zine$/, /^img$/, /^styles\/emoji$/, /^blog\/blog-manifest\.json$/,
     /^blog\/[^/]+$/ /* per-language page folders; real posts are blog/<name>.html */];
 // Kept between builds: encoded photos, flag pictures and scroll frames are slow to make and cached by content hash.
-const KEEP_IN_OUT = new Set(['img', FLAG_DIR, FRAME_DIR]);
+const KEEP_IN_OUT = new Set(['img', FLAG_DIR]);
 
 async function stageSources() {
     await fs.mkdir(OUT_DIR, { recursive: true });
@@ -494,9 +493,6 @@ async function main() {
 
     console.log('Minifying the scripts and stylesheets...');
     await minifyAssets(ROOT_DIR);
-
-    // Last: a frame fits the page as it is finally laid out.
-    await drawFrames(ROOT_DIR);
 
     console.log('Taking the comments out of the pages...');
     await minifyPages(ROOT_DIR);
