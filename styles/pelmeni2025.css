@@ -1414,14 +1414,21 @@ details.inline-details .details-content p:last-child { margin-bottom: 0; }
 :root:is(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .title-bar { padding-inline-end: 6px; }
 :root:is(.win98-mode, .glass-mode, .y2k-mode, .wordart-mode, .plastilin-mode) .close-btn { width: auto; }
 
-/* user.about holds the ShZh now (logo.canvas folded in): at the start of the name, the text running round it. The mark is bold
-   in its outline (logo/shzh.svg, build/shzh.py), so nothing strokes it. */
+/* user.about: Wendy's photo at the start of the name, the text running round it. Dithered, a mask like the album art below:
+   the text colour where it's dark, the window's where it's light (the other way round in dark themes). */
 #about-window { width: 400px; }
 #about-window .content { width: auto; max-width: none; padding: 14px 18px 16px; display: flow-root; }
 #about-window .content h1 { white-space: normal; font-size: 1.55em; line-height: 1.2; margin-top: 4px; }
 #about-window .content p { width: auto; min-width: 0; font-size: 15px; margin-bottom: 0; }
-.about-logo { float: inline-start; width: 104px; height: 104px; margin-block: -2px 4px; margin-inline: -6px 14px; overflow: visible; }
-.about-logo path { fill: var(--text-color); }
+.about-photo {
+    float: inline-start; width: 104px; height: 104px; margin-block: 2px 4px; margin-inline: 0 14px; background-color: var(--text-color);
+    -webkit-mask: url(/logo/wendy.png) 0 0 / 104px 104px no-repeat; mask: url(/logo/wendy.png) 0 0 / 104px 104px no-repeat;
+}
+/* Dark themes (light text, as the flags go): the mask turned inside out, so the photo stays a positive. */
+:root.dark-mode .about-photo, :root.flag-inv .about-photo {
+    -webkit-mask: url(/logo/wendy.png) 0 0 / 104px 104px no-repeat, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: url(/logo/wendy.png) 0 0 / 104px 104px no-repeat exclude, linear-gradient(#000 0 0);
+}
 
 /* music.ogg: the album art is the play button (Telstar on the homepage; a post sets --music-art on its .music-content, build/music-art.mjs).
    The dithered picture is a mask: the text colour where it's dark, the window's where it's light. */

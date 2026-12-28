@@ -9,7 +9,7 @@
         document.documentElement.classList.contains('eink-mode') ||
         (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    const logoWindow = () => document.getElementById('logo-img')?.closest('.window');
+    const logoWindow = () => document.getElementById('about-window');
 
     let raf = null;
     function launch() {

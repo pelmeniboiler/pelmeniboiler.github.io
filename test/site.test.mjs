@@ -923,7 +923,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
                 rects: Object.fromEntries(rects.map((r) => [r.id, { ...r, h: r.b - r.t }])),
                 logo: (() => {
                     // Version 8: the logo sits in user.about, at the start of the name.
-                    const i = document.querySelector('#about-window > .content > .about-logo'), h = document.querySelector('#about-window > .content > h1');
+                    const i = document.querySelector('#about-window > .content > .about-photo'), h = document.querySelector('#about-window > .content > h1');
                     const rg = document.createRange(); rg.selectNodeContents(h);
                     const ir = i.getBoundingClientRect(), line = rg.getClientRects()[0];
                     if (!line) return null;   // user.about hidden (another pane zoomed)
@@ -943,7 +943,7 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         const R = L.rects;
         ok(R['blog-window'].w * R['blog-window'].h > Math.max(...PANES.filter((p) => p !== 'blog-window').map((p) => R[p].w * R[p].h)) * 1.5,
             `No-JS hub: blog pane is clearly the largest (${Math.round(R['blog-window'].w)}×${Math.round(R['blog-window'].h)})`);
-        ok(L.logo.beside && L.logo.w > 60, `No-JS hub: the ShZh sits beside the name in user.about (${JSON.stringify(L.logo)})`);
+        ok(L.logo.beside && L.logo.w > 60, `No-JS hub: the photo sits beside the name in user.about (${JSON.stringify(L.logo)})`);
         const music = await page.evaluate(() => {
             const a = document.querySelector('#music-window a.music-art'), b = document.querySelector('#music-window button.music-art');
             return { link: a && getComputedStyle(a).display !== 'none' ? a.getAttribute('href') : null, button: getComputedStyle(b).display, controls: document.getElementById('audio').controls };
