@@ -35,17 +35,18 @@
         const savedTheme = localStorage.getItem(THEME_KEY);
         const savedMode = localStorage.getItem(MODE_KEY);
 
-        // Determine the mode to apply, defaulting to 'lcd' if no setting is found.
-        const mode = savedMode || 'lcd';
+        // The mode: e-ink unless the reader has chosen colour (LCD) in settings.
+        const mode = savedMode || 'eink';
         let theme;
+        const osDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
 
         // Prevent color themes from being applied in e-ink mode.
         if (mode === 'eink') {
-            // If mode is 'eink', the theme can only be 'light' or 'dark'.
-            theme = (savedTheme === 'dark') ? 'dark' : 'light';
+            // If mode is 'eink', the theme can only be 'light' or 'dark': the saved one, or the OS's if none is saved.
+            theme = savedTheme ? (savedTheme === 'dark' ? 'dark' : 'light') : (osDark() ? 'dark' : 'light');
         } else {
             // If mode is 'lcd', use any saved theme, fall back to OS preference, then default to 'light'.
-            theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            theme = savedTheme || (osDark() ? 'dark' : 'light');
         }
         
         const docEl = document.documentElement;
@@ -273,8 +274,8 @@
             pending = setTimeout(() => {
                 if (typeof window.pbSyncSettings === 'function') { window.pbSyncSettings(); return; }
                 let mode, saved;
-                try { mode = localStorage.getItem(MODE_KEY) || 'lcd'; saved = localStorage.getItem(THEME_KEY); } catch (_) { return; }
-                const want = mode === 'eink' ? (saved === 'dark' ? 'dark' : 'light') : saved;
+                try { mode = localStorage.getItem(MODE_KEY) || 'eink'; saved = localStorage.getItem(THEME_KEY); } catch (_) { return; }
+                const want = mode === 'eink' && saved ? (saved === 'dark' ? 'dark' : 'light') : saved;
                 const cl = document.documentElement.classList;
                 if (!cl.contains(`${mode}-mode`) || (want && !cl.contains(`${want}-mode`))) location.reload();
             }, 50);
