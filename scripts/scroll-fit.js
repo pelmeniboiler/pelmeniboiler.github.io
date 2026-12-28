@@ -1,6 +1,7 @@
-// /scripts/scroll-fit.js — a post in a frame of scroll (build/scroll-frames.mjs). The build drew a frame for each usual
-// width and the height the words come to there. Where they come to another (the reader's own font or size, something opened
-// on the page, a very narrow window), one of just that size is drawn here, in a worker, and put in its place.
+// /scripts/scroll-fit.js — a post in a frame of scroll (build/scroll.mjs, bakeFrame). ACANTHUS draws the frame here, in a
+// worker, at just the size the words come to, and again whenever they come to another (the reader's own font or size,
+// something opened on the page, the window turned). A demonstration of ACANTHUS, so the browser always draws it: there's
+// no frame drawn ahead to download, and a slow phone shows the words first and the frame when it's done.
 (() => {
     const page = document.querySelector('.scroll-page'), frame = page && page.querySelector('.scroll-frame');
     if (!frame) return;

@@ -33,9 +33,9 @@
     [dir="rtl"] .initial-scroll { margin: 7px 0 4px 10px; }
 }
 
-/* Scroll round a post (build/scroll.mjs, build/scroll-frames.mjs): masks in the text's colour. Each frame is drawn for one
-   width and height, never stretched: the page takes the widest that fits (its rules, --w, --h, --frame and --head, come with
-   the page), and what height is left over goes round the tailpiece. --band and --side: scripts/scroll-draw.mjs. */
+/* Scroll round a post (build/scroll.mjs, scripts/scroll-fit.js): masks in the text's colour. Each frame is drawn in the
+   reader's browser for the page's width and height, never stretched (scroll-fit.js sets --w, --h, --frame and --head), and
+   what height is left over goes round the tailpiece. --band and --side: scripts/scroll-draw.mjs. */
 #gallery-window .content hr.scroll, .scroll-tail { width: 420px; max-width: 100%; aspect-ratio: 5; margin: 1.5em auto 1.3em; --ink: var(--wide); --ink-edge: var(--wide-edge); }
 #gallery-window .content hr.scroll { height: auto; clear: both; }
 #gallery-window .content.framed { padding-left: 0; padding-right: 0; }

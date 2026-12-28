@@ -2536,8 +2536,8 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             `First letters: Latin, Russian and Hebrew drawn at the build, words unchanged, one no font has left plain (${JSON.stringify({ files, sound, same, plain, letters })})`);
     });
 
-    // Scroll round a post and between its parts: sofrut.ii writes them, the build wraps the words and draws a frame for
-    // each width that is exactly the page's size, and a page whose words come out taller gets its own drawn in the browser.
+    // Scroll round a post and between its parts: sofrut.ii writes them, the build wraps the words, and the browser draws
+    // the frame at exactly the page's size, nothing drawn ahead downloaded, and again when the page comes out another size.
     test(async () => {
         const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await acceptDialogs(p);
@@ -2550,11 +2550,11 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
         ok(/<meta name="scroll" content="frame">/.test(html) && /<hr class="scroll">/.test(html) && !/data-scroll/.test(html) && !errs.length, `Sofrut II: a frame of scroll and a divider are written (${JSON.stringify({ errs })})`);
         await c.close();
 
-        const { bakeDividers, bakeFrame, plainScroll } = await import('../build/scroll.mjs'), { drawFrames } = await import('../build/scroll-frames.mjs'), { JSDOM } = await import('jsdom');
+        const { bakeDividers, bakeFrame, plainScroll } = await import('../build/scroll.mjs'), { JSDOM } = await import('jsdom');
         const os = await import('node:os'), path = await import('node:path'), site = new URL('../_site', import.meta.url).pathname, tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'scroll-'));
         let server, own; const got = [];   // the drawings the server sent
         try {
-            for (const d of await fs.readdir(site)) if (!['blog', 'img-scroll', 'styles'].includes(d)) await fs.symlink(path.join(site, d), path.join(tmp, d));
+            for (const d of await fs.readdir(site)) if (!['blog', 'styles'].includes(d)) await fs.symlink(path.join(site, d), path.join(tmp, d));
             await fs.mkdir(path.join(tmp, 'styles')); for (const d of await fs.readdir(path.join(site, 'styles'))) if (d !== 'scroll') await fs.symlink(path.join(site, 'styles', d), path.join(tmp, 'styles', d));
             const dom = new JSDOM(await fs.readFile(path.join(site, 'blog', 'claude-emojis', 'en', 'index.html'), 'utf8')), doc = dom.window.document, article = doc.querySelector('article.content');
             const words = article.textContent, line = '<p>The words of the post go in the middle, and the scroll goes round.</p>'.repeat(12);
@@ -2564,25 +2564,25 @@ const clipboardFilled = (p) => p.evaluate(async () => { for (let i = 0; i < 50 &
             const zine = article.cloneNode(true); plainScroll(zine);
             ok(words && article.textContent === was && article.querySelector(':scope > nav.related') && !zine.querySelector('div, [class^="scroll"], [style]') && zine.querySelectorAll('hr').length === 1, 'Scroll frame: the words are the same inside it, and plain again in the zine');
             const dir = path.join(tmp, 'blog', 'framed', 'en'); await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'index.html'), dom.serialize());
-            await drawFrames(tmp, 'framed', [366, 760]);
             const types = { css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', svg: 'image/svg+xml', woff2: 'font/woff2', json: 'application/json' };
-            server = (await import('node:http')).createServer(async (q, r) => { if (/img-scroll\/\d+x|acanthus/.test(q.url)) got.push(q.url); try { let f = path.join(tmp, new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html'; const b = await fs.readFile(f); r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'text/html', 'cache-control': 'max-age=600' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
+            server = (await import('node:http')).createServer(async (q, r) => { if (/img-scroll|acanthus/.test(q.url)) got.push(q.url); try { let f = path.join(tmp, new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html'; const b = await fs.readFile(f); r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'text/html', 'cache-control': 'max-age=600' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
             await new Promise((r) => server.listen(0, '127.0.0.1', r));
             own = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
             const q = await own.newPage();
-            await q.goto(`http://127.0.0.1:${server.address().port}/blog/framed/en/`, { waitUntil: 'load' }); await q.waitForTimeout(700);
+            const drawn = (w) => q.waitForFunction((w) => { const s = getComputedStyle(document.querySelector('.scroll-frame')); return s.getPropertyValue('--frame').startsWith('url(blob:') && parseFloat(s.getPropertyValue('--w')) !== w; }, w, { timeout: 60000 }).catch(() => {});
+            await q.goto(`http://127.0.0.1:${server.address().port}/blog/framed/en/`, { waitUntil: 'load' }); await drawn(0); await q.waitForTimeout(700);
             const see = () => q.evaluate(() => { const f = document.querySelector('.scroll-frame'), s = getComputedStyle(f), a = document.querySelector('article.content'); return { w: parseFloat(s.getPropertyValue('--w')), h: parseFloat(s.getPropertyValue('--h')), real: [f.offsetWidth, f.offsetHeight], from: s.getPropertyValue('--frame').slice(4, 9), over: a.scrollWidth - a.clientWidth }; });
             const fit = (x) => x.w === x.real[0] && x.h === x.real[1] && x.over === 0;
-            const phone = await see(), one = got.length;
-            await q.setViewportSize({ width: 1024, height: 800 }); await q.waitForTimeout(700); const wide = await see(), two = [...got];
-            ok(fit(phone) && phone.w === 366 && one === 1 && fit(wide) && wide.w === 760 && two.length === 2 && !two.some((u) => /acanthus/.test(u)), `Scroll frame: one drawing a page, exactly its size, phone and desktop, nothing drawn there (${JSON.stringify({ phone, wide, two })})`);
+            const phone = await see();
+            await q.setViewportSize({ width: 1024, height: 800 }); await drawn(phone.w); await q.waitForTimeout(700); const wide = await see();
+            ok(fit(phone) && phone.from === 'blob:' && fit(wide) && wide.from === 'blob:' && wide.w > phone.w && got.some((u) => /acanthus/.test(u)) && !got.some((u) => /img-scroll/.test(u)), `Scroll frame: drawn in the browser, exactly the page's size, phone and desktop, nothing drawn ahead downloaded (${JSON.stringify({ phone, wide, got })})`);
             // Light or dark theme, the leaves are the bright part: inside its outline the drawing is the same.
             const sharp = (await import('sharp')).default, shot = async (dark) => { await q.evaluate((d) => { document.documentElement.classList.toggle('dark-mode', d); document.documentElement.classList.toggle('light-mode', !d); document.querySelector('hr.scroll').scrollIntoView({ block: 'center' }); }, dark); await q.waitForTimeout(400); const b = await q.locator('hr.scroll').boundingBox(); return sharp(await q.screenshot({ clip: { x: b.x + b.width * 0.3, y: b.y + b.height * 0.25, width: b.width * 0.4, height: b.height * 0.5 } })).greyscale().raw().toBuffer(); };
             const ink = () => q.evaluate(() => getComputedStyle(document.querySelector('.scroll-text p')).color), day = await shot(false), dayInk = await ink(), night = await shot(true), nightInk = await ink(), mean = (b) => b.reduce((x, y) => x + y, 0) / b.length, apart = day.reduce((x, v, i) => x + Math.abs(v - night[i]), 0) / day.length;
             ok(dayInk !== nightInk && apart < 12 && mean(day) > 50 && mean(day) < 205, `Scroll: bright leaves on a dark ground in light and dark themes alike (text ${dayInk} and ${nightInk}, ${apart.toFixed(1)} of 255 apart, ${mean(day).toFixed(0)} bright)`);
             await shot(false);
             await q.evaluate(() => { document.querySelector('.scroll-text').insertAdjacentHTML('beforeend', '<p style="height:300px">more</p>'); });
-            await q.waitForFunction(() => getComputedStyle(document.querySelector('.scroll-frame')).getPropertyValue('--frame').startsWith('url(blob:'), null, { timeout: 30000 }).catch(() => {});
+            await q.waitForFunction((h) => parseFloat(getComputedStyle(document.querySelector('.scroll-frame')).getPropertyValue('--h')) > h, wide.h, { timeout: 60000 }).catch(() => {}); await q.waitForTimeout(300);
             const grown = await see();
             ok(fit(grown) && grown.from === 'blob:' && grown.real[1] > wide.real[1], `Scroll frame: a page that comes out taller gets one drawn for it there (${JSON.stringify(grown)})`);
         } finally { if (own) await own.close(); if (server) server.close(); await fs.rm(tmp, { recursive: true, force: true }); }

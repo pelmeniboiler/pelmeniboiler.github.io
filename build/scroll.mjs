@@ -11,7 +11,7 @@
 // Shapes: <span class="scroll-shape" data-scroll="star">, from build/scroll-shapes.mjs.
 //
 // The frame: a post whose head says <meta name="scroll" content="frame"> gets one round it, with a headpiece and a
-// tailpiece. bakeFrame wraps the words; build/scroll-frames.mjs draws the frames once every page is finished.
+// tailpiece. bakeFrame wraps the words; the reader's browser draws the frame round them (scripts/scroll-fit.js).
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
