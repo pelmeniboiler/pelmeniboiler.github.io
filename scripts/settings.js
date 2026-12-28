@@ -870,7 +870,6 @@ return { SHAPES, cursorURI };
     async function initialize() {
         // Asynchronously inject SVGs.
         await Promise.all([
-            injectSVG(getElement('logo-img'), '/logo/shzh.svg'),
             injectSVG(getElement('start-menu-logo'), '/logo/shzh.svg'),
             injectSVG(getElement('tray-logo-img'), '/logo/shzh.svg'),
             injectSVG(getElement('info-mark-img'), '/logo/shzh-8.svg')
