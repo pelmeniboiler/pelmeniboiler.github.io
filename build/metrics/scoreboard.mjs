@@ -14,11 +14,15 @@ const FILL = {
     page: 'class="tl-paper tl-st"', styles: 'class="tl-st" fill="url(#tl-cross)"', scripts: 'class="tl-st" fill="url(#tl-horiz)"',
     fonts: 'class="tl-ink"', images: 'class="tl-st" fill="url(#tl-diag)"', data: 'class="tl-st" fill="url(#tl-dots)"',
 };
+// The fills' patterns, and each again in the other colour, for a pressed version, which inverts as the site's buttons do.
+const PATTERN = {
+    dots: (id, ground, ink) => `<pattern id="tl-dots${id}" width="7" height="7" patternUnits="userSpaceOnUse"><rect class="${ground}" width="7" height="7"/><circle class="${ink}" cx="3.5" cy="3.5" r="1.4"/></pattern>`,
+    diag: (id, ground, ink) => `<pattern id="tl-diag${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="${ground}" width="7" height="7"/><rect class="${ink}" width="2.2" height="7"/></pattern>`,
+    horiz: (id, ground, ink) => `<pattern id="tl-horiz${id}" width="7" height="7" patternUnits="userSpaceOnUse"><rect class="${ground}" width="7" height="7"/><rect class="${ink}" width="7" height="2.2"/></pattern>`,
+    cross: (id, ground, ink) => `<pattern id="tl-cross${id}" width="8" height="8" patternUnits="userSpaceOnUse"><rect class="${ground}" width="8" height="8"/><rect class="${ink}" width="8" height="1.6"/><rect class="${ink}" width="1.6" height="8"/></pattern>`,
+};
 const DEFS = `<defs>
-<pattern id="tl-dots" width="7" height="7" patternUnits="userSpaceOnUse"><rect class="tl-paper" width="7" height="7"/><circle class="tl-ink" cx="3.5" cy="3.5" r="1.4"/></pattern>
-<pattern id="tl-diag" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="tl-paper" width="7" height="7"/><rect class="tl-ink" width="2.2" height="7"/></pattern>
-<pattern id="tl-horiz" width="7" height="7" patternUnits="userSpaceOnUse"><rect class="tl-paper" width="7" height="7"/><rect class="tl-ink" width="7" height="2.2"/></pattern>
-<pattern id="tl-cross" width="8" height="8" patternUnits="userSpaceOnUse"><rect class="tl-paper" width="8" height="8"/><rect class="tl-ink" width="8" height="1.6"/><rect class="tl-ink" width="1.6" height="8"/></pattern>
+${['dots', 'diag', 'horiz', 'cross'].map((n) => PATTERN[n]('', 'tl-paper', 'tl-ink') + PATTERN[n]('-inv', 'tl-ink', 'tl-paper')).join('\n')}
 </defs>`;
 // The first three logos sit a little off their pies' middles, where their letters' weight looks centred.
 const NUDGE = { 1: 6, 2: 5, 3: 6 };
