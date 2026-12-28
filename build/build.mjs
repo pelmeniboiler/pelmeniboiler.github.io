@@ -28,6 +28,7 @@ import { fitNavTitles } from './nav-fit.mjs';
 import { postThumb, thumbGlyph, shareImage, THUMB_EMOJI, SHARE_PX } from './thumbs.mjs';
 import { minifyAssets, minifyJs, minifyPages } from './minify.mjs';
 import { writeCacheManifest } from './cache-manifest.mjs';
+import { reportSite } from './site-metrics.mjs';
 import { bakeInitials, bakeDividers, bakeShapes, bakeFrame, plainScroll } from './scroll.mjs';
 
 // Set once per build by main(): what each of her projects' release widgets shows (build/releases.mjs releaseInfo).
@@ -500,6 +501,9 @@ async function main() {
     // After everything that writes a file: each file's hash, the deploy's name, and the worker's list of both.
     console.log('Hashing every file for the browser\'s cache and the service worker...');
     await writeCacheManifest(ROOT_DIR, path.join(SRC_DIR, 'build', 'cache-epochs.json'));
+
+    // Last: how big the site is and how heavy a first visit, against the live site's.
+    await reportSite(ROOT_DIR, SRC_DIR);
 
     console.log(`\n✅ Generated ${generatedCount} RSS feeds and blog-manifest.json.`);
 }

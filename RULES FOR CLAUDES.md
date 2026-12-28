@@ -46,6 +46,13 @@ Every file's address carries its own hash and the service worker checks each cop
 deploys' files. To throw something away anyway (e.g. a script now reads a cached file another way), raise its
 prefix's number in `build/cache-epochs.json` (`"/": n` is everything). It can't reach localStorage.
 
+## Size
+
+The build ends with a table (`build/site-metrics.mjs`): the site's size and its share of GitHub Pages' 1 GB, a first
+visit's weight, and Toasterbench's newest result, each against the live site's, ▲ where it grew. Read it before you
+push, and say in the pull request what a ▲ is for. Toasterbench itself is measured only when it's run
+(`npm run toasterbench`).
+
 ## Translations
 
 `npm run tl:status`, or `/tools/translations.html` on the built site.
