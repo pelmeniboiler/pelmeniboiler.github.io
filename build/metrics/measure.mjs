@@ -10,6 +10,9 @@
 // kilobytes over the wire until 1.5 s after it, the median of three loads (one, when a load takes
 // over 20 s). Dixie_and_Vegas.article has lived at three addresses; the first that answers is
 // measured, and before 2024 it wasn't written yet.
+// Each load's bytes are also split by kind (page, styles, scripts, fonts, images, data) and its
+// requests counted, the median load's kept: chart.mjs draws the home page's as the scoreboard at the
+// top of the post, each version at its lightest.
 // Serve the copy with serve.mjs, which compresses as GitHub Pages does.
 // build/metrics/history.sh runs this on past days; chart.mjs draws it.
 import { createRequire } from 'node:module';
@@ -26,15 +29,27 @@ async function slowPhone(path) {
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    let bytes = 0;
-    cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+    let bytes = 0, requests = 0;
+    const by = { page: 0, styles: 0, scripts: 0, fonts: 0, images: 0, data: 0 }, kindOf = new Map();
+    cdp.on('Network.responseReceived', (e) => {
+        const { type } = e, { url, mimeType: mime = '' } = e.response;
+        kindOf.set(e.requestId, type === 'Document' ? 'page' : /css/.test(mime) ? 'styles' : /javascript|ecmascript/.test(mime) ? 'scripts'
+            : /font|woff|ttf|otf/.test(mime) || /\.(woff2?|ttf|otf)(\?|$)/.test(url) ? 'fonts' : /^image\//.test(mime) ? 'images' : 'data');
+    });
+    cdp.on('Network.loadingFinished', (e) => {
+        bytes += e.encodedDataLength;
+        if (!kindOf.has(e.requestId)) return; // a data: URL, or one the cache answered without asking
+        by[kindOf.get(e.requestId)] += e.encodedDataLength;
+        requests++;
+    });
     const t0 = Date.now();
     let ok = true;
     try { ok = (await page.goto(BASE + path, { waitUntil: 'load', timeout: 240000 })).status() === 200; } catch { ok = false; }
     const ms = Date.now() - t0;
     await page.waitForTimeout(1500); // late requests still count toward the download
     await ctx.close();
-    return { ok, ms, kb: bytes / 1024 };
+    for (const k in by) by[k] = Math.round(by[k] / 1024);
+    return { ok, ms, kb: bytes / 1024, requests, by };
 }
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 async function exists(path) {
@@ -49,7 +64,8 @@ for (const [key, paths] of [['home', ['/']], ['article', ['/blog/dixie_and_vegas
     if (!path) continue;
     const runs = [await slowPhone(path)];
     if (runs[0].ms < 20000) runs.push(await slowPhone(path), await slowPhone(path));
-    out[key] = { path, ok: runs.every((r) => r.ok), s: median(runs.map((r) => r.ms)) / 1000, kb: Math.round(median(runs.map((r) => r.kb))) };
+    const kb = median(runs.map((r) => r.kb)), mid = runs.find((r) => r.kb === kb);
+    out[key] = { path, ok: runs.every((r) => r.ok), s: median(runs.map((r) => r.ms)) / 1000, kb: Math.round(kb), requests: mid.requests, by: mid.by };
 }
 console.log(JSON.stringify(out));
 await browser.close();
