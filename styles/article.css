@@ -628,6 +628,12 @@ figure.sketch text { font-family: var(--font-body); }
 #gallery-window .content span.release-logo.garaflect-logo { font-family: 'Garaflect', var(--font-body); font-size: 76px; }
 #gallery-window .content .garaflect-diagram text { font-family: var(--font-body); font-size: 14px; }
 #gallery-window .content .garaflect-diagram .gd-head { font-size: 18px; font-weight: bold; }
+/* The first diagram drawn twice: three letters across, or (phones) one under another so its labels stay full size. */
+#gallery-window .content .garaflect-diagram.gd-narrow { display: none; }
+@media (max-width: 768px) {
+    #gallery-window .content .garaflect-diagram.gd-wide { display: none; }
+    #gallery-window .content .garaflect-diagram.gd-narrow { display: block; }
+}
 /* Garaflect 2's anatomy figures: guides dashed, leaders and handles hairlines, nodes filled, handle ends open. */
 #gallery-window .content .garaflect-anatomy text { font-size: 22px; }
 #gallery-window .content .garaflect-anatomy .gd-head { font-size: 24px; }
